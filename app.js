@@ -305,18 +305,17 @@
   }
 
   function itemCard(it, r, isOwner) {
-    const meta = [it.price != null ? `<span class="price">${eur(it.price)}</span>` : '', it.store ? esc(it.store) : ''].filter(Boolean).join(' · ');
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
-    const inner = `<div class="pic">${img}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
-      <div class="body"><h3>${esc(it.title)}</h3>${meta ? `<div class="meta">${meta}</div>` : ''}${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
+    const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
+      <div class="body">${it.store ? `<div class="meta">${esc(it.store)}</div>` : ''}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     let foot;
     if (isOwner) {
-      foot = `<button class="btn small fav ${it.favorite ? 'on' : ''}" data-act="fav" data-id="${it.id}">${ICONS.heart}<span>${it.favorite ? 'Priorité' : 'Favori'}</span></button>
-        <div class="btn-row" style="gap:2px"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
+      foot = `<button class="icon-btn fav ${it.favorite ? 'on' : ''}" data-act="fav" data-id="${it.id}" aria-label="Priorité">${ICONS.heart}</button>
+        <div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
     } else if (!r) {
-      foot = `<small>Disponible</small><button class="btn small primary" data-act="reserve" data-id="${it.id}">Je le prends</button>`;
+      foot = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button>`;
     } else if (r.user_id === me.id) {
       foot = `<span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button>`;
     } else {
@@ -363,10 +362,10 @@
       })()}`;
     v.innerHTML = `${sub}
       ${items.length ? `<div class="filters">${chips}</div>
-      <div class="sortbar"><small>Trier :</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner)).join('')}</div>`
         : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : isOwner ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
-      ${isOwner ? `<button class="fab" data-act="new-item" aria-label="Ajouter un cadeau">${ICONS.plus}</button>` : ''}`;
+      ${isOwner ? `<button class="fab add" data-act="new-item" aria-label="Ajouter un cadeau">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
   }
 
   function openItemForm(item) {
