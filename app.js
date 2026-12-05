@@ -604,9 +604,18 @@
   const CM_ALL = [...CM_MAIN, ...CM_MORE];
   const ROWS = [['top', 'Hauts, pulls, chemises', 'M, L (42)…'], ['jacket', 'Vestes et blazers', 'L (42)'], ['bottom', 'Pantalons et jeans', '40 · W30 L30'], ['skirt', 'Jupes', '40', 'f'], ['dress', 'Robes', '40 à 42', 'f'], ['bra', 'Soutien-gorge', '80D · 95D', 'f'], ['shoe_size', 'Chaussures', '39'], ['boots', 'Bottes', 'Tige stretch'], ['wrist', 'Bracelets et montres', '17,5 à 18'], ['ring', 'Bague', '54 à 55'], ['other', 'Autre', 'Col de chemise, tour de tête…']];
 
+  const ADVICE = {
+    'Sablier': ['Marque ta taille : cache-cœur, portefeuille, robes ceinturées, tailles hautes.', 'Pantalons : taille haute, coupe droite ou évasée. Prends la taille qui passe aux hanches, puis fais reprendre à la taille si ça baille.', 'Évite les coupes sans taille (robe sac, pulls très larges et courts) : elles gomment ta silhouette.', 'Hauts ajustés ou fluides rentrés, vestes cintrées qui marquent la taille.'],
+    'Poire': ['Attire le regard vers le haut : col bateau, manches à volants, couleurs claires ou imprimés en haut.', 'Bas plus sobres : jupes trapèze, pantalons droits ou évasés en matière fluide.', 'Vestes qui finissent avant ou au-dessus des hanches, épaules structurées.'],
+    'Triangle inversé': ['Équilibre vers le bas : jupes évasées, plissées ou à volants, pantalons larges ou à poches.', 'Hauts simples : col en V ou rond, tons unis, évite les épaulettes et les volants en haut.', 'Robes évasées à partir de la taille.'],
+    'Rectangle': ['Crée des courbes : ceintures, peplum, cache-cœur, volants, superpositions.', 'Jupes et pantalons avec volume ou poches aux hanches.', 'Robes cintrées ou à smocks plutôt que droites.']
+  };
+  const BEFORE_PAY = ['Compare tes trois chiffres (poitrine, taille, hanches) au tableau de la marque, pas à ta taille habituelle.', 'Pantalon : regarde d’abord les hanches, puis la matière. Sans stretch, prends la taille au-dessus plutôt que de forcer.', 'Soutien-gorge : la bande reste horizontale dans le dos et les bonnets ne débordent pas.', 'Garde le ticket ou l’option retour gratuit pour tout achat en ligne.', 'Refais tes mesures tous les 1 à 3 mois, le matin à jeun.'];
+
   function calcAll(cut, c, shoe) {
     const n = (k) => Number(String(c[k] || '').replace(',', '.')) || 0;
     const rows = {}, info = [], tips = [];
+    let advice = null;
     if (cut === 'h') {
       const letter = (v, cuts) => { const i = cuts.findIndex((x) => v < x); return ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'][i === -1 ? 6 : i]; };
       if (n('chest')) { rows.top = rows.jacket = `${letter(n('chest'), [88, 96, 104, 112, 120, 128])} · EU ${Math.round(n('chest') / 2)}`; }
@@ -631,7 +640,7 @@
       if (n('chest') && n('waist') && n('hips')) {
         const ratio = n('waist') / n('hips');
         const sil = Math.abs(n('hips') - n('chest')) <= 5 ? (n('hips') - n('waist') >= 18 ? 'Sablier' : 'Rectangle') : n('hips') > n('chest') ? 'Poire' : 'Triangle inversé';
-        info.push(['Silhouette', sil], ['Taille / hanches', ratio.toFixed(2).replace('.', ',')]);
+        info.push(['Silhouette', sil], ['Taille / hanches', ratio.toFixed(2).replace('.', ',')]); advice = ADVICE[sil];
       }
     }
     if (n('calf')) rows.boots = `Tige ≥ ${String(n('calf')).replace('.', ',')} cm`;
@@ -645,7 +654,7 @@
     }
     if (n('inseam') && n('inseam') < 73) tips.push('Entrejambe : pour un pantalon, mesure jusqu’au sol (environ 6 cm de plus que jusqu’à la cheville). J’ai ajouté ça au calcul.');
     if (n('finger')) tips.push('Doigt : mesuré le matin, les doigts sont plus fins. Refais-le en fin d’après-midi avant de commander une alliance.');
-    return { rows, info, tips };
+    return { rows, info, tips, advice };
   }
 
   async function viewProfile(quiet) {
@@ -674,6 +683,7 @@
             <div class="sizes two-col">${CM_MAIN.map(cmInput).join('')}</div>
             <details class="more"><summary>Autres mesures</summary><div class="sizes two-col">${CM_MORE.map(cmInput).join('')}</div></details>
             <div class="calc" id="calc"></div>
+            <div class="advice" id="advice"></div>
           </details>
 
           <h2 class="section-title">Mes goûts</h2>${picker('tastes', d.tastes)}
@@ -685,7 +695,7 @@
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>
         <button class="btn block" data-act="logout">Me déconnecter</button>`;
       const f = $('#profForm'), file = $('#avIn');
-      let cut = sz.cut === 'h' ? 'h' : 'f', last = { rows: {}, info: [], tips: [] };
+      let cut = sz.cut === 'h' ? 'h' : 'f', last = { rows: {}, info: [], tips: [], advice: null };
       const readCm = () => Object.fromEntries(CM_ALL.map(([k]) => [k, f.elements['cm_' + k].value.trim()]));
       const labelOf = Object.fromEntries(ROWS.map(([k, l]) => [k, l]));
       const paintCalc = () => {
@@ -695,6 +705,7 @@
         $('#calc').innerHTML = R.length || last.info.length
           ? `<b>Tes tailles (indicatif)</b>${R.map(([k, x]) => `<div><span>${labelOf[k]}</span><strong>${esc(x)}</strong></div>`).join('')}${last.info.length ? '<hr>' : ''}${last.info.map(([k, x]) => `<div><span>${k}</span><strong>${esc(x)}</strong></div>`).join('')}${last.tips.map((t) => `<p class="tip">⚠ ${esc(t)}</p>`).join('')}${R.length ? '<button type="button" class="btn small" id="fillSizes">Remplir mes tailles avec ça</button>' : ''}<small>Ça varie selon les marques : compare toujours avec leur tableau.</small>`
           : '<small>Entre tes mesures : les tailles se calculent toutes seules.</small>';
+        $('#advice').innerHTML = (last.advice ? `<h3>Conseils pour ta morphologie</h3><ul>${last.advice.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '') + (Object.keys(last.rows).length ? `<h3>Avant de payer</h3><ul>${BEFORE_PAY.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
       };
       paintCalc();
       f.addEventListener('input', (e) => { if (e.target.name && (e.target.name.startsWith('cm_') || e.target.name === 'r_shoe_size')) paintCalc(); });
