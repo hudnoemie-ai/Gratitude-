@@ -24,6 +24,7 @@
   const fmtDay = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
 
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d.split('|').map((p) => `<path d="${p}"/>`).join('')}</svg>`;
+  const LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#f6f8fc" stroke-width="7" stroke-linejoin="round"><rect x="24" y="52" width="72" height="50" rx="6"/><rect x="18" y="38" width="84" height="16" rx="5"/><path d="M60 38C48 14 26 20 38 34 42 38 52 38 60 38Z"/><path d="M60 38C72 14 94 20 82 34 78 38 68 38 60 38Z"/></g><rect x="54" y="38" width="12" height="64" fill="#4c9dd4"/></svg>';
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
@@ -153,7 +154,7 @@
       root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav><button class="fab cam" data-act="quick-photo" aria-label="Photo rapide d’une idée de cadeau">${ICONS.camera}</button>`;
       v = $('#view');
     }
-    $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">🙏</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
+    $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
     const t = (id, href, icon, label) => `<a href="${href}" class="${tab === id ? 'on' : ''}">${icon}<span>${label}</span></a>`;
     $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('profile', '#/profile', ICONS.user, 'Profil');
     return v;
@@ -174,7 +175,7 @@
 
   /* ------------------------------------------------------------ écran de configuration */
   function renderSetup() {
-    root.innerHTML = `<div class="auth setup"><div class="auth-card"><div class="logo big">🙏</div><h1>Presque prêt</h1>
+    root.innerHTML = `<div class="auth setup"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Presque prêt</h1>
       <p class="muted">Il manque la connexion à Supabase. Ouvre <b>config.js</b> dans ton dépôt GitHub et remplace les deux valeurs :</p>
       <pre>SUPABASE_URL: 'https://xxxx.supabase.co'\nSUPABASE_ANON_KEY: 'ta-clé-anon'</pre>
       <p class="muted">Tu les trouves dans Supabase → Project Settings → API.</p></div></div>`;
@@ -186,7 +187,7 @@
     const invited = !!localStorage.getItem('pendingJoin');
     const draw = () => {
       root.innerHTML = `<div class="auth"><div class="auth-card">
-        <div class="logo big">🙏</div>
+        <div class="logo big">${LOGO}</div>
         <h1>Gratitude</h1>
         <p class="muted">${invited ? 'Tu es invité(e) à rejoindre un groupe. Crée ton compte ou connecte-toi.' : 'Les listes de la famille, sans spoiler.'}</p>
         <form id="authForm">
@@ -244,10 +245,10 @@
 
   /* ------------------------------------------------------------ accueil : mes listes */
   const visLabel = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `Groupe : ${l.grp?.name || '?'}` : 'Personnes choisies');
-  const listCard = (l, own) => `<a class="card list-card" href="#/list/${l.id}">
-      <div class="ic">${ICONS.gift}</div>
-      <div class="grow"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `de ${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></div>
-      <span class="count">${l.items?.[0]?.count ?? 0}</span></a>`;
+  const listCard = (l, own) => `<a class="tile" href="#/list/${l.id}">
+      <b class="n">${l.items?.[0]?.count ?? 0}</b>
+      <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `de ${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
+  const newTile = '<button class="tile new" data-act="new-list">' + ICONS.plus + 'Nouvelle liste</button>';
 
   async function viewHome(quiet) {
     const gen = ++renderGen;
@@ -266,12 +267,11 @@
         .map((r) => ({ name: r.p.first_name, day: r.p.birthday, n: daysToBirthday(r.p.birthday) }))
         .filter((b) => b.n != null && b.n <= 45)
         .sort((a, b) => a.n - b.n);
-      const bdayHtml = bdays.length ? `<h2 class="section-title">Anniversaires à venir</h2>${bdays.map((b) => `<div class="card bday"><span class="cake">🎂</span><div class="grow"><strong>${esc(b.name)}</strong><small>${fmtDay(b.day)}</small></div><span class="count">${b.n === 0 ? 'Aujourd’hui' : b.n === 1 ? 'Demain' : `dans ${b.n} j`}</span></div>`).join('')}` : '';
+      const bdayHtml = bdays.length ? `<h2 class="section-title">Anniversaires à venir</h2>${bdays.map((b) => `<div class="bday"><div class="grow"><strong>${esc(b.name)}</strong><small>${fmtDay(b.day)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}` : '';
       v.innerHTML = bdayHtml + `
-        <h2 class="section-title">Mes listes</h2>
-        ${mine.length ? mine.map((l) => listCard(l, true)).join('') : `<div class="card empty">${ICONS.gift}<p>Pas encore de liste.</p><p><button class="btn primary" data-act="new-list">Créer ma première liste</button></p></div>`}
+        <div class="tiles">${mine.map((l) => listCard(l, true)).join('')}${newTile}</div>
         <h2 class="section-title">Chez mes proches</h2>
-        ${others.length ? others.map((l) => listCard(l, false)).join('') : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
+        ${others.length ? `<div class="tiles">${others.map((l) => listCard(l, false)).join('')}</div>` : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
 
