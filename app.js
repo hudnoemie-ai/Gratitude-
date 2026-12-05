@@ -111,59 +111,67 @@
   };
   const INBOX = 'Carnet d’idées';
 
-  /* Idée rapide : une note (avec ou sans photo, sans lien) range un cadeau en deux secondes */
-  async function openQuickItem() {
+  /* Photo rapide : un cliché pris en magasin ou dans la rue devient une idée de cadeau */
+  async function openQuickItem(file) {
     const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
-    const inbox = lists.find((l) => l.title === INBOX);
-    const opts = `<option value="${inbox ? inbox.id : '__inbox'}">${esc(INBOX)} (en vrac, à trier plus tard)</option>`
-      + lists.filter((l) => l !== inbox).map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('');
-    const st = { file: null, url: '' };
-    const body = openModal('Idée rapide', `
+    const hasInbox = lists.some((l) => l.title === INBOX);
+    const url = URL.createObjectURL(file);
+    const opts = lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('') + (hasInbox ? '' : `<option value="__inbox">${esc(INBOX)} (en vrac, à trier plus tard)</option>`);
+    const body = openModal('Nouvelle idée', `
       <form id="quickForm">
-        <label>C’est quoi ?<input name="title" required maxlength="160" placeholder="Ex : écharpe verte vue chez Zara" autocomplete="off"></label>
+        <div class="preview"><img src="${esc(url)}" alt=""></div>
+        <label>Nom du cadeau<input name="title" required maxlength="160" placeholder="Ex : écharpe verte"></label>
         <div class="two">
           <label>Prix (€)<input name="price" inputmode="decimal" placeholder="25"></label>
           <label>Magasin<input name="store"></label>
         </div>
-        <label>Note<textarea name="note" placeholder="Taille, couleur, pour qui…"></textarea></label>
-        <div class="preview" id="qpv" hidden></div>
-        <div class="btn-row"><button type="button" class="btn small" id="qPhoto">${ICONS.camera} Ajouter une photo</button></div>
-        <input type="file" id="qFile" accept="image/*" hidden>
         <label>Dans quelle liste ?<select name="list">${opts}</select></label>
+        <label>Note<textarea name="note" placeholder="Taille, couleur, pour qui…"></textarea></label>
         <button class="btn primary block" type="submit">Ajouter l’idée</button>
       </form>`);
-    const f = $('#quickForm', body), fi = $('#qFile', body);
-    setTimeout(() => f.elements.title.focus(), 150);
-    $('#qPhoto', body).onclick = () => fi.click();
-    fi.onchange = () => {
-      st.file = fi.files[0] || null;
-      if (st.url) URL.revokeObjectURL(st.url);
-      st.url = st.file ? URL.createObjectURL(st.file) : '';
-      const pv = $('#qpv', body);
-      pv.hidden = !st.file; pv.innerHTML = st.file ? `<img src="${st.url}" alt="">` : '';
-    };
+    const f = $('#quickForm', body);
     f.onsubmit = async (e) => {
       e.preventDefault();
       const btn = $('button[type=submit]', f); btn.disabled = true;
       try {
         let listId = f.elements.list.value;
         if (listId === '__inbox') listId = (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
-        const image = st.file ? await uploadPhoto(st.file) : null;
+        const image = await uploadPhoto(file);
         await q(sb.from('items').insert({
           list_id: listId, title: f.elements.title.value.trim(), image_url: image,
           price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null
         }));
-        if (st.url) URL.revokeObjectURL(st.url);
-        closeModal(); toast('Idée ajoutée ✓'); refresh();
+        URL.revokeObjectURL(url);
+        closeModal(); toast('Idée ajoutée 📸'); refresh();
       } catch (err) { fail(err); btn.disabled = false; }
     };
+  }
+
+  /* Liste rapide : on tape, Entrée, c'est ajouté (comme une liste de courses) */
+  const quickBar = (target) => `<form class="qa" data-target="${target}"><input name="t" placeholder="Idée rapide : tape et valide…" maxlength="160" autocomplete="off" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Ajouter">${ICONS.plus}</button></form>`;
+  async function quickAdd(form) {
+    const input = form.elements.t, title = input.value.trim();
+    if (!title) return;
+    input.disabled = true;
+    try {
+      let listId = form.dataset.target;
+      if (listId === 'inbox') {
+        const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id));
+        const box = lists.find((l) => l.title === INBOX);
+        listId = box ? box.id : (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
+        toast('Ajouté à ton ' + INBOX);
+      }
+      const row = await q(sb.from('items').insert({ list_id: listId, title }).select().single());
+      if (cur && cur.list && cur.list.id === listId) { cur.items.unshift(row); paintList(); setTimeout(() => { const i = $('.qa input'); if (i) i.focus(); }, 30); }
+      else { input.value = ''; input.disabled = false; refresh(); }
+    } catch (err) { fail(err); input.disabled = false; }
   }
 
   /* ------------------------------------------------------------ squelette */
   function shell({ title, back, tab, actions = '' }) {
     let v = $('#view');
     if (!v) {
-      root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav><button class="fab cam" data-act="quick-photo" aria-label="Idée rapide : une note ou une photo">${ICONS.edit}</button>`;
+      root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav><button class="fab cam" data-act="quick-photo" aria-label="Photo rapide d’une idée de cadeau">${ICONS.camera}</button>`;
       v = $('#view');
     }
     $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
@@ -280,7 +288,7 @@
         .filter((b) => b.n != null && b.n <= 45)
         .sort((a, b) => a.n - b.n);
       const bdayHtml = bdays.length ? `<h2 class="section-title">Anniversaires à venir</h2>${bdays.map((b) => `<div class="bday"><div class="grow"><strong>${esc(b.name)}</strong><small>${fmtDay(b.day)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}` : '';
-      v.innerHTML = bdayHtml + `
+      v.innerHTML = quickBar('inbox') + bdayHtml + `
         <div class="tiles">${mine.map((l) => listCard(l, true)).join('')}${newTile}</div>
         <h2 class="section-title">Chez mes proches</h2>
         ${others.length ? `<div class="tiles">${others.map((l) => listCard(l, false)).join('')}</div>` : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
@@ -333,7 +341,7 @@
     } else {
       foot = `<span class="who">Réservé par ${esc(r.who?.first_name || '…')}</span>`;
     }
-    return `<article class="item ${r && !isOwner ? 'taken' : ''}">${open}<div class="foot">${foot}</div></article>`;
+    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}">${open}<div class="foot">${foot}</div></article>`;
   }
 
   async function viewList(id, quiet) {
@@ -373,6 +381,7 @@
         return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
       })()}`;
     v.innerHTML = `${sub}
+      ${isOwner ? quickBar(list.id) : ''}
       ${items.length ? `<div class="filters">${chips}</div>
       <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner)).join('')}</div>`
@@ -588,7 +597,7 @@
   /* Tailles indicatives calculées à partir des mensurations (ça varie selon les marques) */
   const LETTERS = { 32: 'XXS', 34: 'XXS', 36: 'XS', 38: 'S', 40: 'M', 42: 'L', 44: 'XL', 46: 'XXL', 48: '3XL', 50: '4XL', 52: '5XL' };
   const frFrom = (cm, base, step) => Math.min(52, Math.max(32, 34 + Math.round((cm - base) / step) * 2));
-  const L2 = (n) => (LETTERS[n] ? `${n} (${LETTERS[n]})` : String(n));
+  const L2 = (n) => (LETTERS[n] ? `${LETTERS[n]} (${n})` : String(n));
   function calcSizes(cut, m) {
     const out = [];
     const n = (k) => Number(m[k]) || 0;
@@ -604,7 +613,7 @@
     if (n('waist')) out.push(['Jean', `W${Math.round(n('waist') / 2.54)}${n('inseam') ? ' L' + Math.round(n('inseam') / 2.54) : ''}`]);
     return out;
   }
-  const SIZE_FIELDS = [['height', 'Hauteur'], ['chest', 'Poitrine'], ['waist', 'Taille'], ['hips', 'Hanches'], ['inseam', 'Entrejambe']];
+  const CM_FIELDS = [['chest', 'Poitrine'], ['waist', 'Taille'], ['hips', 'Hanches'], ['inseam', 'Entrejambe']];
 
   async function viewProfile(quiet) {
     const gen = ++renderGen;
@@ -615,15 +624,27 @@
       if (gen !== renderGen) return;
       const st = { file: null };
       const sz = d.sizes || {};
+      const known = !!(sz.top || sz.bottom);
       v.innerHTML = `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle n’est visible que dans les groupes où tu l’as autorisé (réglage dans chaque groupe).</p>
 
-          <h2 class="section-title">Mensurations (en cm)</h2>
-          <div class="seg" id="cutSeg"><button type="button" class="chip ${sz.cut === 'h' ? '' : 'on'}" data-cut="f">Femme</button><button type="button" class="chip ${sz.cut === 'h' ? 'on' : ''}" data-cut="h">Homme</button></div>
-          <div class="sizes">${SIZE_FIELDS.map(([k, l]) => `<label>${l}<input name="sz_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz[k] ?? '')}"></label>`).join('')}<label>Pointure<input name="shoe_size" inputmode="decimal" value="${esc(d.shoe_size || '')}"></label></div>
-          <div class="calc" id="calc"></div>
+          <h2 class="section-title">Mes tailles</h2>
+          <div class="sizes">
+            <label>Haut<input name="sz_top" placeholder="M" value="${esc(sz.top || '')}"></label>
+            <label>Bas<input name="sz_bottom" placeholder="38" value="${esc(sz.bottom || '')}"></label>
+            <label>Chaussures<input name="shoe_size" inputmode="decimal" placeholder="39" value="${esc(d.shoe_size || '')}"></label>
+            <label>Poignet<input name="sz_wrist" placeholder="15 cm" value="${esc(sz.wrist || '')}"></label>
+            <label class="wide">Autre<input name="sz_other" placeholder="Bague 52, tour de tête…" value="${esc(sz.other || '')}"></label>
+          </div>
+          <details class="calcbox" ${known ? '' : 'open'}>
+            <summary>Je ne connais pas mes tailles : les calculer</summary>
+            <div class="seg" id="cutSeg"><button type="button" class="chip ${sz.cut === 'h' ? '' : 'on'}" data-cut="f">Femme</button><button type="button" class="chip ${sz.cut === 'h' ? 'on' : ''}" data-cut="h">Homme</button></div>
+            <p class="muted" style="font-size:.85rem">Mesure-toi avec un mètre souple, en cm.</p>
+            <div class="sizes">${CM_FIELDS.map(([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz[k] ?? '')}"></label>`).join('')}</div>
+            <div class="calc" id="calc"></div>
+          </details>
 
           <h2 class="section-title">Mes goûts</h2>${picker('tastes', d.tastes)}
           <h2 class="section-title">Mes hobbies</h2>${picker('hobbies', d.hobbies)}
@@ -634,15 +655,24 @@
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>
         <button class="btn block" data-act="logout">Me déconnecter</button>`;
       const f = $('#profForm'), file = $('#avIn');
-      let cut = sz.cut === 'h' ? 'h' : 'f';
-      const readSizes = () => Object.fromEntries(SIZE_FIELDS.map(([k]) => [k, f.elements['sz_' + k].value.trim()]));
+      let cut = sz.cut === 'h' ? 'h' : 'f', last = [];
+      const readCm = () => Object.fromEntries(CM_FIELDS.map(([k]) => [k, f.elements['cm_' + k].value.trim()]));
       const paintCalc = () => {
-        const r = calcSizes(cut, readSizes());
-        $('#calc').innerHTML = r.length ? `<b>Tes tailles (indicatif)</b>${r.map(([k, x]) => `<div><span>${k}</span><strong>${esc(x)}</strong></div>`).join('')}<small>Ça varie selon les marques : vérifie leur guide des tailles.</small>` : '<small>Entre tes mesures : les tailles se calculent toutes seules.</small>';
+        last = calcSizes(cut, readCm());
+        $('#calc').innerHTML = last.length
+          ? `<b>Tes tailles (indicatif)</b>${last.map(([k, x]) => `<div><span>${k}</span><strong>${esc(x)}</strong></div>`).join('')}<button type="button" class="btn small" id="fillSizes">Remplir mes tailles avec ça</button><small>Ça varie selon les marques : vérifie leur guide des tailles.</small>`
+          : '<small>Entre tes mesures : les tailles se calculent toutes seules.</small>';
       };
       paintCalc();
-      f.addEventListener('input', paintCalc);
+      f.addEventListener('input', (e) => { if (e.target.name && e.target.name.startsWith('cm_')) paintCalc(); });
       f.addEventListener('click', (e) => {
+        if (e.target.closest('#fillSizes')) {
+          const hv = last.find(([k]) => k === 'Haut'), bv = last.find(([k]) => k.startsWith('Bas') || k === 'Pantalon');
+          if (hv) f.elements.sz_top.value = hv[1];
+          if (bv) f.elements.sz_bottom.value = bv[1];
+          toast('Tailles remplies ✓');
+          return;
+        }
         const c = e.target.closest('.chip');
         if (!c) return;
         if (c.dataset.cut) { cut = c.dataset.cut; $$('#cutSeg .chip', f).forEach((x) => x.classList.toggle('on', x === c)); paintCalc(); }
@@ -658,12 +688,10 @@
           let avatar = profile.avatar_url || null;
           if (st.file) avatar = await uploadPhoto(st.file);
           profile = await q(sb.from('profiles').update({ first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null, avatar_url: avatar }).eq('id', me.id).select().single());
-          const raw = readSizes();
-          const labels = { height: 'Hauteur', chest: 'Poitrine', waist: 'Taille', hips: 'Hanches', inseam: 'Entrejambe' };
-          const measures = SIZE_FIELDS.filter(([k]) => raw[k]).map(([k]) => `${labels[k]} ${raw[k]} cm`);
-          const calc = calcSizes(cut, raw).map(([k, x]) => `${k} ${x}`);
-          const text = [measures.join(' · '), calc.length ? 'Tailles : ' + calc.join(' · ') : ''].filter(Boolean).join('\n') || null;
-          const sizes = { cut, ...Object.fromEntries(Object.entries(raw).filter(([, x]) => x)) };
+          const t = { top: val('sz_top'), bottom: val('sz_bottom'), wrist: val('sz_wrist'), other: val('sz_other') };
+          const cm = readCm();
+          const text = [t.top && `Haut ${t.top}`, t.bottom && `Bas ${t.bottom}`, t.wrist && `Poignet ${t.wrist}`, t.other].filter(Boolean).join(' · ') || null;
+          const sizes = { cut, ...Object.fromEntries(Object.entries({ ...t, ...cm }).filter(([, x]) => x)) };
           await q(sb.from('profile_details').upsert({ user_id: me.id, measurements: text, sizes, shoe_size: val('shoe_size'), tastes: pickValue(f, 'tastes'), hobbies: pickValue(f, 'hobbies'), allergies: pickValue(f, 'allergies'), dislikes: pickValue(f, 'dislikes') }));
           toast('Profil enregistré ✓'); viewProfile(true);
         } catch (err) { fail(err); } finally { btn.disabled = false; }
@@ -675,7 +703,12 @@
   const acts = {
     'close-modal': () => closeModal(),
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
-    'quick-photo': () => openQuickItem().catch(fail),
+    'quick-photo': () => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+      inp.onchange = () => { if (inp.files[0]) openQuickItem(inp.files[0]).catch(fail); };
+      inp.click();
+    },
     'new-list': () => openListForm(null),
     'edit-list': () => openListForm(cur.list),
     'del-list': async () => {
@@ -734,6 +767,7 @@
     logout: async () => { await sb.auth.signOut(); me = null; profile = null; cur = null; location.hash = '#/'; route(); }
   };
 
+  document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('form.qa'); if (f) { e.preventDefault(); quickAdd(f); } });
   document.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-act]');
     if (!el || !acts[el.dataset.act]) return;
