@@ -1,0 +1,652 @@
+/* Gratitude — PWA de listes de cadeaux (HTML + JS + Supabase) */
+(() => {
+  'use strict';
+
+  const cfg = window.APP_CONFIG || {};
+  const root = document.getElementById('app');
+  let sb = null, me = null, profile = null, channel = null;
+  let renderGen = 0, routeId = 0, rerender = null, cur = null;
+  const ui = { bucket: 'all', sort: 'fav' };
+
+  /* ------------------------------------------------------------ utilitaires */
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+  const normUrl = (u) => { u = (u || '').trim(); if (!u) return null; return /^https?:\/\//i.test(u) ? u : 'https://' + u; };
+  const parsePrice = (v) => {
+    const s = String(v ?? '').replace(',', '.').replace(/[^\d.]/g, '');
+    if (!s) return null;
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : null;
+  };
+  const eur = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+  const fmtDay = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
+
+  const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d.split('|').map((p) => `<path d="${p}"/>`).join('')}</svg>`;
+  const ICONS = {
+    heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
+    plus: ic('M12 5v14|M5 12h14'),
+    edit: ic('M12 20h9|M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'),
+    trash: ic('M3 6h18|M8 6V4h8v2|M19 6l-1 14H6L5 6|M10 11v6|M14 11v6'),
+    back: ic('M15 18l-6-6 6-6'),
+    gift: ic('M20 12v10H4V12|M2 7h20v5H2z|M12 22V7|M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z|M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z'),
+    users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
+    user: ic('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
+    ext: ic('M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6|M15 3h6v6|M10 14L21 3'),
+    lock: ic('M5 11h14v10H5z|M8 11V7a4 4 0 0 1 8 0v4'),
+    camera: ic('M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z|M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
+    share: ic('M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8|M16 6l-4-4-4 4|M12 2v13'),
+    copy: ic('M9 9h11v11H9z|M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1')
+  };
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 2600);
+    setTimeout(() => t.remove(), 3000);
+  }
+  function frError(m = '') {
+    if (/Invalid login/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+    if (/already registered/i.test(m)) return 'Un compte existe déjà avec cet e-mail.';
+    if (/Code invalide/i.test(m)) return "Ce code d'invitation n'existe pas.";
+    if (/not confirmed/i.test(m)) return "Confirme d'abord ton e-mail (lien reçu par mail).";
+    if (/row-level security/i.test(m)) return 'Action non autorisée.';
+    if (/Password should/i.test(m)) return 'Mot de passe trop court (6 caractères minimum).';
+    if (/rate limit/i.test(m)) return 'Trop de tentatives, réessaie dans un moment.';
+    if (/duplicate key/i.test(m)) return 'Déjà pris (quelqu’un vient peut-être de le réserver).';
+    return m;
+  }
+  const fail = (e) => { console.error(e); toast(frError((e && e.message) || String(e))); };
+  async function q(promise) { const { data, error } = await promise; if (error) throw error; return data; }
+
+  /* ------------------------------------------------------------ fenêtres */
+  function openModal(title, html) {
+    closeModal();
+    const m = document.createElement('div');
+    m.className = 'modal';
+    m.innerHTML = `<div class="sheet"><div class="sheet-head"><h2>${esc(title)}</h2><button class="icon-btn" data-act="close-modal" aria-label="Fermer">×</button></div><div class="sheet-body">${html}</div></div>`;
+    m.addEventListener('click', (e) => { if (e.target === m) closeModal(); });
+    document.body.appendChild(m);
+    document.body.classList.add('noscroll');
+    return $('.sheet-body', m);
+  }
+  function closeModal() { $('.modal')?.remove(); document.body.classList.remove('noscroll'); }
+
+  /* ------------------------------------------------------------ photos / liens */
+  async function resizeImage(file, max = 900) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Image illisible'))), 'image/jpeg', 0.82));
+  }
+  async function uploadPhoto(file) {
+    const blob = await resizeImage(file);
+    const path = `${me.id}/${crypto.randomUUID()}.jpg`;
+    await q(sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }));
+    return sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+  }
+  // Les navigateurs ne peuvent pas lire une page d'un autre site : on passe par microlink.io (gratuit, quota limité).
+  async function fetchMeta(url) {
+    const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(url));
+    if (!r.ok) throw new Error('meta');
+    const j = await r.json();
+    if (j.status !== 'success') throw new Error('meta');
+    const d = j.data || {};
+    return { title: d.title || '', image: (d.image && d.image.url) || (d.logo && d.logo.url) || '', store: d.publisher || '' };
+  }
+  const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
+
+  /* ------------------------------------------------------------ squelette */
+  function shell({ title, back, tab, actions = '' }) {
+    let v = $('#view');
+    if (!v) {
+      root.innerHTML = '<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav>';
+      v = $('#view');
+    }
+    $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">🙏</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
+    const t = (id, href, icon, label) => `<a href="${href}" class="${tab === id ? 'on' : ''}">${icon}<span>${label}</span></a>`;
+    $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('profile', '#/profile', ICONS.user, 'Profil');
+    return v;
+  }
+  const loading = '<p class="empty">Chargement…</p>';
+  const errBox = '<p class="empty">Oups, impossible de charger. Réessaie dans un instant.</p>';
+
+  /* ------------------------------------------------------------ temps réel */
+  function live(specs, cb) {
+    channel = sb.channel('rt-' + Math.random().toString(36).slice(2));
+    let t;
+    const fire = () => { clearTimeout(t); t = setTimeout(cb, 300); };
+    specs.forEach((s) => channel.on('postgres_changes', { event: '*', schema: 'public', table: s.table, ...(s.filter ? { filter: s.filter } : {}) }, fire));
+    channel.subscribe();
+  }
+  function unsub() { if (channel) { sb.removeChannel(channel); channel = null; } }
+  const refresh = () => { if (rerender) rerender(true); };
+
+  /* ------------------------------------------------------------ écran de configuration */
+  function renderSetup() {
+    root.innerHTML = `<div class="auth setup"><div class="auth-card"><div class="logo big">🙏</div><h1>Presque prêt</h1>
+      <p class="muted">Il manque la connexion à Supabase. Ouvre <b>config.js</b> dans ton dépôt GitHub et remplace les deux valeurs :</p>
+      <pre>SUPABASE_URL: 'https://xxxx.supabase.co'\nSUPABASE_ANON_KEY: 'ta-clé-anon'</pre>
+      <p class="muted">Tu les trouves dans Supabase → Project Settings → API.</p></div></div>`;
+  }
+
+  /* ------------------------------------------------------------ connexion */
+  function renderAuth() {
+    let mode = 'login';
+    const invited = !!localStorage.getItem('pendingJoin');
+    const draw = () => {
+      root.innerHTML = `<div class="auth"><div class="auth-card">
+        <div class="logo big">🙏</div>
+        <h1>Gratitude</h1>
+        <p class="muted">${invited ? 'Tu es invité(e) à rejoindre un groupe. Crée ton compte ou connecte-toi.' : 'Les listes de la famille, sans spoiler.'}</p>
+        <form id="authForm">
+          ${mode === 'signup' ? '<label>Prénom<input name="first_name" required autocomplete="given-name"></label>' : ''}
+          <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+          <label>Mot de passe<input name="password" type="password" required minlength="6" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
+          <button class="btn primary block" type="submit">${mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}</button>
+        </form>
+        <button class="link" id="switchMode">${mode === 'signup' ? 'J’ai déjà un compte' : 'Pas encore de compte ? Créer le mien'}</button>
+        <p id="authMsg" class="msg"></p></div></div>`;
+      $('#switchMode').onclick = () => { mode = mode === 'login' ? 'signup' : 'login'; draw(); };
+      $('#authForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target, msg = (t, ok) => { const m = $('#authMsg'); m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); };
+        const email = f.elements.email.value.trim(), password = f.elements.password.value;
+        const btn = $('button[type=submit]', f); btn.disabled = true; msg('');
+        try {
+          if (mode === 'signup') {
+            const { data, error } = await sb.auth.signUp({ email, password, options: { data: { first_name: f.elements.first_name.value.trim() } } });
+            if (error) throw error;
+            if (!data.session) { msg('Compte créé ! Confirme ton e-mail (lien reçu par mail), puis connecte-toi.', true); btn.disabled = false; return; }
+            me = data.session.user;
+          } else {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            me = data.user;
+          }
+          await loadProfile();
+          route();
+        } catch (err) { msg(frError(err.message)); btn.disabled = false; }
+      };
+    };
+    draw();
+  }
+
+  async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); }
+
+  function renderProfileSetup() {
+    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${ICONS.user}</div><h1>Bienvenue !</h1>
+      <p class="muted">Dis-nous qui tu es. Tu pourras compléter ta fiche (pointure, goûts…) plus tard.</p>
+      <form id="setupForm">
+        <label>Prénom<input name="first_name" required value="${esc(me.user_metadata?.first_name || '')}"></label>
+        <label>Anniversaire<input name="birthday" type="date"></label>
+        <button class="btn primary block" type="submit">C’est parti</button>
+      </form></div></div>`;
+    $('#setupForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, btn = $('button', f); btn.disabled = true;
+      try {
+        profile = await q(sb.from('profiles').insert({ id: me.id, first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null }).select().single());
+        route();
+      } catch (err) { fail(err); btn.disabled = false; }
+    };
+  }
+
+  /* ------------------------------------------------------------ accueil : mes listes */
+  const visLabel = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `Groupe : ${l.grp?.name || '?'}` : 'Personnes choisies');
+  const listCard = (l, own) => `<a class="card list-card" href="#/list/${l.id}">
+      <div class="ic">${ICONS.gift}</div>
+      <div class="grow"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `de ${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></div>
+      <span class="count">${l.items?.[0]?.count ?? 0}</span></a>`;
+
+  async function viewHome(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
+    if (!quiet) v.innerHTML = loading;
+    try {
+      const [mine, others] = await Promise.all([
+        q(sb.from('lists').select('*, items(count), grp:group_id(name)').eq('owner_id', me.id).order('created_at', { ascending: false })),
+        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false }))
+      ]);
+      if (gen !== renderGen) return;
+      v.innerHTML = `
+        <h2 class="section-title">Mes listes</h2>
+        ${mine.length ? mine.map((l) => listCard(l, true)).join('') : `<div class="card empty">${ICONS.gift}<p>Pas encore de liste.</p><p><button class="btn primary" data-act="new-list">Créer ma première liste</button></p></div>`}
+        <h2 class="section-title">Chez mes proches</h2>
+        ${others.length ? others.map((l) => listCard(l, false)).join('') : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
+  /* ------------------------------------------------------------ une liste */
+  const num = (p) => (p == null ? null : Number(p));
+  const BUCKETS = [
+    ['all', 'Tous', () => true],
+    ['fav', '♥ Priorités', (i) => i.favorite],
+    ['u20', '< 20 €', (i) => num(i.price) != null && num(i.price) < 20],
+    ['b20', '20–50 €', (i) => num(i.price) != null && num(i.price) >= 20 && num(i.price) < 50],
+    ['b50', '50–100 €', (i) => num(i.price) != null && num(i.price) >= 50 && num(i.price) < 100],
+    ['o100', '100 € et +', (i) => num(i.price) != null && num(i.price) >= 100],
+    ['none', 'Sans prix', (i) => num(i.price) == null]
+  ];
+  const SORTS = { fav: 'Priorités d’abord', asc: 'Prix croissant', desc: 'Prix décroissant', new: 'Plus récents' };
+
+  function sortItems(arr) {
+    const byNew = (a, b) => (a.created_at < b.created_at ? 1 : -1);
+    const price = (a, b, dir) => {
+      const pa = num(a.price), pb = num(b.price);
+      if (pa == null && pb == null) return byNew(a, b);
+      if (pa == null) return 1;
+      if (pb == null) return -1;
+      return pa === pb ? byNew(a, b) : (pa - pb) * dir;
+    };
+    const out = [...arr];
+    if (ui.sort === 'asc') return out.sort((a, b) => price(a, b, 1));
+    if (ui.sort === 'desc') return out.sort((a, b) => price(a, b, -1));
+    if (ui.sort === 'new') return out.sort(byNew);
+    return out.sort((a, b) => (a.favorite === b.favorite ? byNew(a, b) : a.favorite ? -1 : 1));
+  }
+
+  function itemCard(it, r, isOwner) {
+    const meta = [it.price != null ? `<span class="price">${eur(it.price)}</span>` : '', it.store ? esc(it.store) : ''].filter(Boolean).join(' · ');
+    const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift;
+    const href = safeUrl(it.url);
+    const inner = `<div class="pic">${img}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
+      <div class="body"><h3>${esc(it.title)}</h3>${meta ? `<div class="meta">${meta}</div>` : ''}${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
+    const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
+    let foot;
+    if (isOwner) {
+      foot = `<button class="btn small fav ${it.favorite ? 'on' : ''}" data-act="fav" data-id="${it.id}">${ICONS.heart}<span>${it.favorite ? 'Priorité' : 'Favori'}</span></button>
+        <div class="btn-row" style="gap:2px"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
+    } else if (!r) {
+      foot = `<small>Disponible</small><button class="btn small primary" data-act="reserve" data-id="${it.id}">Je le prends</button>`;
+    } else if (r.user_id === me.id) {
+      foot = `<span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button>`;
+    } else {
+      foot = `<span class="who">Réservé par ${esc(r.who?.first_name || '…')}</span>`;
+    }
+    return `<article class="item ${r && !isOwner ? 'taken' : ''}">${open}<div class="foot">${foot}</div></article>`;
+  }
+
+  async function viewList(id, quiet) {
+    const gen = ++renderGen;
+    if (!quiet) shell({ title: '…', back: '#/' }).innerHTML = loading;
+    try {
+      const list = await q(sb.from('lists').select('*, owner:owner_id(first_name), grp:group_id(name)').eq('id', id).maybeSingle());
+      if (gen !== renderGen) return;
+      if (!list) { shell({ title: 'Liste', back: '#/' }).innerHTML = '<div class="card empty"><p>Cette liste n’existe pas, ou elle n’est pas partagée avec toi.</p></div>'; return; }
+      const isOwner = list.owner_id === me.id;
+      const items = await q(sb.from('items').select('*').eq('list_id', id).order('created_at', { ascending: false }));
+      let res = [];
+      if (!isOwner && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
+      if (gen !== renderGen) return;
+      cur = { list, items, res, isOwner };
+      paintList();
+    } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
+  }
+
+  function paintList() {
+    if (!cur) return;
+    const { list, items, res, isOwner } = cur;
+    const resBy = new Map(res.map((r) => [r.item_id, r]));
+    const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
+    const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
+    const shown = sortItems(items.filter(bucket[2]));
+    const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter(fn).length }))
+      .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
+      .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
+    const sub = isOwner
+      ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
+      : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>`;
+    v.innerHTML = `${sub}
+      ${items.length ? `<div class="filters">${chips}</div>
+      <div class="sortbar"><small>Trier :</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner)).join('')}</div>`
+        : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : isOwner ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
+      ${isOwner ? `<button class="fab" data-act="new-item" aria-label="Ajouter un cadeau">${ICONS.plus}</button>` : ''}`;
+  }
+
+  function openItemForm(item) {
+    const listId = cur.list.id;
+    const st = { image: item?.image_url || '', file: null };
+    const body = openModal(item ? 'Modifier le cadeau' : 'Ajouter un cadeau', `
+      <form id="itemForm">
+        <label>Lien du produit<input name="url" type="url" inputmode="url" placeholder="Colle l’adresse de la page ici" value="${esc(item?.url || '')}"></label>
+        <p class="spinner" id="metaState"></p>
+        <div class="preview" id="pv"></div>
+        <div class="btn-row">
+          <button type="button" class="btn small" id="pickPhoto">${ICONS.camera} Photo</button>
+          <button type="button" class="btn small" id="noImage">Retirer l’image</button>
+          <input type="file" id="photoIn" accept="image/*" hidden>
+        </div>
+        <label>Nom du cadeau<input name="title" required maxlength="160" value="${esc(item?.title || '')}"></label>
+        <div class="two">
+          <label>Prix (€)<input name="price" inputmode="decimal" placeholder="25" value="${item?.price ?? ''}"></label>
+          <label>Magasin<input name="store" value="${esc(item?.store || '')}"></label>
+        </div>
+        <label>Note (taille, couleur…)<textarea name="note">${esc(item?.note || '')}</textarea></label>
+        <label>Adresse de l’image<input name="image" type="url" placeholder="Remplie automatiquement" value="${esc(item?.image_url || '')}"></label>
+        <button class="btn primary block" type="submit">Enregistrer</button>
+      </form>`);
+    const f = $('#itemForm', body), pv = $('#pv', body), ms = $('#metaState', body), file = $('#photoIn', body);
+    const drawPv = (src) => { pv.innerHTML = safeUrl(src) || (src || '').startsWith('blob:') ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Pas d’image'; };
+    drawPv(st.image);
+    let last = item?.url || '';
+    const doMeta = async () => {
+      const u = normUrl(f.elements.url.value);
+      if (!u || u === last) return;
+      last = u; ms.textContent = 'Recherche de l’image et du nom…';
+      try {
+        const m = await fetchMeta(u);
+        if (!f.elements.title.value.trim() && m.title) f.elements.title.value = m.title.slice(0, 160);
+        if (!f.elements.store.value.trim() && m.store) f.elements.store.value = m.store;
+        if (!st.image && !st.file && m.image) { st.image = m.image; f.elements.image.value = m.image; drawPv(m.image); }
+        ms.textContent = m.image ? 'Image trouvée ✓' : 'Pas d’image sur cette page : ajoute une photo.';
+      } catch (_) { ms.textContent = 'Le site ne se laisse pas lire (ou quota atteint) : ajoute une photo ou l’adresse de l’image.'; }
+    };
+    f.elements.url.addEventListener('change', doMeta);
+    f.elements.url.addEventListener('paste', () => setTimeout(doMeta, 60));
+    f.elements.image.addEventListener('input', () => { st.image = f.elements.image.value.trim(); st.file = null; drawPv(st.image); });
+    $('#pickPhoto', body).onclick = () => file.click();
+    file.onchange = () => { if (file.files[0]) { st.file = file.files[0]; drawPv(URL.createObjectURL(st.file)); } };
+    $('#noImage', body).onclick = () => { st.image = ''; st.file = null; f.elements.image.value = ''; drawPv(''); };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = $('button[type=submit]', f); btn.disabled = true;
+      try {
+        let image = safeUrl(st.image) || null;
+        if (st.file) image = await uploadPhoto(st.file);
+        const row = {
+          title: f.elements.title.value.trim(), url: normUrl(f.elements.url.value), image_url: image,
+          price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null
+        };
+        if (item) await q(sb.from('items').update(row).eq('id', item.id));
+        else await q(sb.from('items').insert({ ...row, list_id: listId }));
+        closeModal(); refresh();
+      } catch (err) { fail(err); btn.disabled = false; }
+    };
+  }
+
+  async function openListForm(list) {
+    const groups = (await q(sb.from('group_members').select('group:group_id(id,name)').eq('user_id', me.id))).map((r) => r.group).filter(Boolean);
+    let viewers = new Set();
+    if (list) viewers = new Set((await q(sb.from('list_viewers').select('user_id').eq('list_id', list.id))).map((r) => r.user_id));
+    const vis0 = list?.visibility || 'private';
+    const body = openModal(list ? 'Réglages de la liste' : 'Nouvelle liste', `
+      <form id="listForm">
+        <label>Nom de la liste<input name="title" required maxlength="80" placeholder="Noël 2026, Anniversaire…" value="${esc(list?.title || '')}"></label>
+        <label>Occasion (facultatif)<input name="occasion" maxlength="80" value="${esc(list?.occasion || '')}"></label>
+        <label>Qui peut la voir ?
+          <select name="visibility">
+            <option value="private" ${vis0 === 'private' ? 'selected' : ''}>Privée : juste moi</option>
+            <option value="group" ${vis0 === 'group' ? 'selected' : ''}>Visible par tout un groupe</option>
+            <option value="restricted" ${vis0 === 'restricted' ? 'selected' : ''}>Seulement les personnes que je choisis</option>
+          </select></label>
+        <label id="grpWrap">Groupe
+          <select name="group_id">${groups.length ? groups.map((g) => `<option value="${g.id}" ${list?.group_id === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('') : '<option value="">— crée d’abord un groupe —</option>'}</select></label>
+        <div id="viewersWrap"></div>
+        <button class="btn primary block" type="submit">Enregistrer</button>
+        ${list ? '<button type="button" class="btn danger block" data-act="del-list">Supprimer la liste</button>' : ''}
+      </form>`);
+    const f = $('#listForm', body), gw = $('#grpWrap', body), vw = $('#viewersWrap', body);
+    const sync = async () => {
+      const vis = f.elements.visibility.value;
+      gw.style.display = vis === 'private' ? 'none' : '';
+      if (vis !== 'restricted') { vw.innerHTML = ''; return; }
+      const gid = f.elements.group_id.value;
+      if (!gid) { vw.innerHTML = '<p class="hint">Choisis d’abord un groupe.</p>'; return; }
+      try {
+        const mem = await q(sb.from('group_members').select('user_id, p:user_id(first_name)').eq('group_id', gid).neq('user_id', me.id));
+        vw.innerHTML = `<div class="checks"><span class="section-title">Qui peut la voir ?</span>${mem.map((m) => `<label class="check"><input type="checkbox" value="${m.user_id}" ${viewers.has(m.user_id) ? 'checked' : ''}> ${esc(m.p?.first_name || '?')}</label>`).join('') || '<p class="hint">Personne d’autre dans ce groupe pour l’instant.</p>'}</div>`;
+      } catch (e) { fail(e); }
+    };
+    vw.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.checked ? viewers.add(e.target.value) : viewers.delete(e.target.value); });
+    f.elements.visibility.onchange = sync; f.elements.group_id.onchange = sync;
+    sync();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const vis = f.elements.visibility.value;
+      const gid = vis === 'private' ? null : f.elements.group_id.value || null;
+      if (vis !== 'private' && !gid) return toast('Choisis un groupe (ou crée-en un dans l’onglet Groupes).');
+      const btn = $('button[type=submit]', f); btn.disabled = true;
+      try {
+        const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gid };
+        let id = list?.id;
+        if (list) await q(sb.from('lists').update(row).eq('id', id));
+        else id = (await q(sb.from('lists').insert({ ...row, owner_id: me.id }).select('id').single())).id;
+        await q(sb.from('list_viewers').delete().eq('list_id', id));
+        if (vis === 'restricted') {
+          const ids = $$('#viewersWrap input:checked', body).map((i) => i.value);
+          if (ids.length) await q(sb.from('list_viewers').insert(ids.map((u) => ({ list_id: id, user_id: u }))));
+        }
+        closeModal();
+        if (list) refresh(); else location.hash = '#/list/' + id;
+      } catch (err) { fail(err); btn.disabled = false; }
+    };
+  }
+
+  /* ------------------------------------------------------------ groupes */
+  async function viewGroups(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Groupes', tab: 'groups', actions: `<button class="icon-btn" data-act="new-group" aria-label="Créer un groupe">${ICONS.plus}</button>` });
+    if (!quiet) v.innerHTML = loading;
+    try {
+      const rows = await q(sb.from('group_members').select('group:group_id(id,name,owner_id)').eq('user_id', me.id));
+      if (gen !== renderGen) return;
+      const groups = rows.map((r) => r.group).filter(Boolean);
+      v.innerHTML = `
+        ${groups.length ? groups.map((g) => `<a class="card list-card" href="#/group/${g.id}"><div class="ic">${ICONS.users}</div><div class="grow"><strong>${esc(g.name)}</strong><small>${g.owner_id === me.id ? 'Tu l’as créé' : 'Membre'}</small></div></a>`).join('')
+          : `<div class="card empty">${ICONS.users}<p>Tu n’as pas encore de groupe.<br>Crée « Famille de maman », « Amis »… ou rejoins-en un avec un code.</p></div>`}
+        <div class="btn-row"><button class="btn primary" data-act="new-group">${ICONS.plus} Créer un groupe</button><button class="btn" data-act="join-group">Rejoindre avec un code</button></div>`;
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
+  async function viewGroup(id, quiet) {
+    const gen = ++renderGen;
+    if (!quiet) shell({ title: '…', back: '#/groups', tab: 'groups' }).innerHTML = loading;
+    try {
+      const grp = await q(sb.from('groups').select('*').eq('id', id).maybeSingle());
+      if (gen !== renderGen) return;
+      if (!grp) { shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = '<div class="card empty"><p>Groupe introuvable.</p></div>'; return; }
+      const [mem, lists] = await Promise.all([
+        q(sb.from('group_members').select('user_id, share_details, p:user_id(first_name, avatar_url, birthday)').eq('group_id', id)),
+        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name)').eq('group_id', id).order('created_at', { ascending: false }))
+      ]);
+      const shared = mem.filter((m) => m.share_details).map((m) => m.user_id);
+      const det = shared.length ? await q(sb.from('profile_details').select('*').in('user_id', shared)) : [];
+      if (gen !== renderGen) return;
+      const mine = mem.find((m) => m.user_id === me.id);
+      const link = `${location.origin}${location.pathname}#/join/${grp.invite_code}`;
+      const labels = { measurements: 'Mensurations', shoe_size: 'Pointure', tastes: 'Goûts', hobbies: 'Hobbies', allergies: 'Allergies', dislikes: 'À éviter' };
+      const memberHtml = (m) => {
+        const d = det.find((x) => x.user_id === m.user_id);
+        const lines = d ? Object.keys(labels).filter((k) => d[k]).map((k) => `<div><b>${labels[k]} :</b> ${esc(d[k])}</div>`).join('') : '';
+        return `<div class="card"><div class="row">${avatarHtml(m.p)}<div class="grow"><strong>${esc(m.p?.first_name || '?')}${m.user_id === me.id ? ' (toi)' : ''}</strong>${m.p?.birthday ? `<br><small>Anniversaire : ${fmtDay(m.p.birthday)}</small>` : ''}</div></div>${lines ? `<details><summary>Voir sa fiche</summary><div class="member-details">${lines}</div></details>` : ''}</div>`;
+      };
+      const v = shell({ title: grp.name, back: '#/groups', tab: 'groups' });
+      v.innerHTML = `
+        <div class="card" style="display:grid;gap:10px">
+          <strong>Inviter quelqu’un</strong>
+          <small>Envoie ce lien : la personne crée son profil puis rejoint le groupe. Code : <b>${esc(grp.invite_code)}</b></small>
+          <div class="invite"><input readonly value="${esc(link)}" onfocus="this.select()"><button class="icon-btn" data-act="copy-link" data-link="${esc(link)}" aria-label="Copier">${ICONS.copy}</button><button class="icon-btn" data-act="share-link" data-link="${esc(link)}" data-name="${esc(grp.name)}" aria-label="Partager">${ICONS.share}</button></div>
+        </div>
+        <label class="card check"><input type="checkbox" id="shareDetails" ${mine?.share_details ? 'checked' : ''}> Montrer ma fiche (mensurations, pointure, goûts…) à ce groupe</label>
+        <h2 class="section-title">Listes du groupe</h2>
+        ${lists.length ? lists.map((l) => listCard({ ...l, grp: { name: grp.name } }, l.owner_id === me.id)).join('') : '<div class="card empty"><p>Aucune liste partagée ici pour l’instant.<br>Crée une liste puis choisis ce groupe.</p></div>'}
+        <h2 class="section-title">Membres (${mem.length})</h2>
+        ${mem.map(memberHtml).join('')}
+        <div class="btn-row">${grp.owner_id === me.id ? '<button class="btn danger" data-act="del-group">Supprimer le groupe</button>' : '<button class="btn danger" data-act="leave-group">Quitter le groupe</button>'}</div>`;
+      $('#shareDetails').onchange = async (e) => {
+        try { await q(sb.from('group_members').update({ share_details: e.target.checked }).eq('group_id', id).eq('user_id', me.id)); toast(e.target.checked ? 'Ta fiche est visible dans ce groupe' : 'Ta fiche est cachée dans ce groupe'); refresh(); } catch (err) { fail(err); }
+      };
+      cur = { group: grp };
+    } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = errBox; }
+  }
+
+  async function doJoin(code) {
+    try {
+      const gid = await q(sb.rpc('join_group', { p_code: code }));
+      toast('Groupe rejoint 🎉');
+      location.replace('#/group/' + gid);
+    } catch (e) { fail(e); location.replace('#/groups'); }
+  }
+
+  /* ------------------------------------------------------------ profil */
+  async function viewProfile(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Mon profil', tab: 'profile' });
+    if (!quiet) v.innerHTML = loading;
+    try {
+      const d = (await q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle())) || {};
+      if (gen !== renderGen) return;
+      const st = { file: null };
+      v.innerHTML = `<form id="profForm" class="card">
+          <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
+          <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
+          <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle n’est visible que dans les groupes où tu l’as autorisé (réglage dans chaque groupe).</p>
+          <label>Mensurations<textarea name="measurements" placeholder="Haut, taille, hanches, jambes…">${esc(d.measurements || '')}</textarea></label>
+          <label>Pointure<input name="shoe_size" value="${esc(d.shoe_size || '')}"></label>
+          <label>Goûts<textarea name="tastes" placeholder="Couleurs, styles, marques…">${esc(d.tastes || '')}</textarea></label>
+          <label>Hobbies<textarea name="hobbies">${esc(d.hobbies || '')}</textarea></label>
+          <label>Allergies<input name="allergies" value="${esc(d.allergies || '')}"></label>
+          <label>Ce que je ne veux surtout pas<textarea name="dislikes">${esc(d.dislikes || '')}</textarea></label>
+          <button class="btn primary block" type="submit">Enregistrer</button>
+        </form>
+        <p class="muted" style="text-align:center">${esc(me.email || '')}</p>
+        <button class="btn block" data-act="logout">Me déconnecter</button>`;
+      const f = $('#profForm'), file = $('#avIn');
+      $('#pickAv').onclick = () => file.click();
+      file.onchange = () => { st.file = file.files[0] || null; if (st.file) toast('Photo prête : enregistre pour valider'); };
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $('button[type=submit]', f); btn.disabled = true;
+        try {
+          const val = (n) => f.elements[n].value.trim() || null;
+          let avatar = profile.avatar_url || null;
+          if (st.file) avatar = await uploadPhoto(st.file);
+          profile = await q(sb.from('profiles').update({ first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null, avatar_url: avatar }).eq('id', me.id).select().single());
+          await q(sb.from('profile_details').upsert({ user_id: me.id, measurements: val('measurements'), shoe_size: val('shoe_size'), tastes: val('tastes'), hobbies: val('hobbies'), allergies: val('allergies'), dislikes: val('dislikes') }));
+          toast('Profil enregistré ✓'); viewProfile(true);
+        } catch (err) { fail(err); } finally { btn.disabled = false; }
+      };
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
+  /* ------------------------------------------------------------ actions (clics) */
+  const acts = {
+    'close-modal': () => closeModal(),
+    chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
+    'new-list': () => openListForm(null),
+    'edit-list': () => openListForm(cur.list),
+    'del-list': async () => {
+      if (!confirm('Supprimer cette liste et tous ses cadeaux ?')) return;
+      await q(sb.from('lists').delete().eq('id', cur.list.id));
+      closeModal(); location.hash = '#/';
+    },
+    'new-item': () => openItemForm(null),
+    'edit-item': (el) => openItemForm(cur.items.find((i) => i.id === el.dataset.id)),
+    'del-item': async (el) => {
+      if (!confirm('Supprimer ce cadeau ?')) return;
+      await q(sb.from('items').delete().eq('id', el.dataset.id));
+      cur.items = cur.items.filter((i) => i.id !== el.dataset.id); paintList();
+    },
+    fav: async (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id);
+      await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
+      it.favorite = !it.favorite; paintList();
+    },
+    reserve: async (el) => {
+      try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast('C’est réservé pour toi 🎁'); }
+      catch (e) { fail(e); }
+      refresh();
+    },
+    unreserve: async (el) => { await q(sb.from('reservations').delete().eq('item_id', el.dataset.id)); toast('Réservation annulée'); refresh(); },
+    'new-group': () => {
+      const body = openModal('Nouveau groupe', `<form id="grpForm"><label>Nom du groupe<input name="name" required maxlength="60" placeholder="Famille de maman, Amis, Belle-famille…"></label><button class="btn primary block" type="submit">Créer</button></form>`);
+      $('#grpForm', body).onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $('button', e.target); btn.disabled = true;
+        try {
+          const g = await q(sb.from('groups').insert({ name: e.target.elements.name.value.trim(), owner_id: me.id }).select('id').single());
+          closeModal(); location.hash = '#/group/' + g.id;
+        } catch (err) { fail(err); btn.disabled = false; }
+      };
+    },
+    'join-group': () => {
+      const body = openModal('Rejoindre un groupe', `<form id="joinForm"><label>Code d’invitation<input name="code" required placeholder="a1b2c3d4" autocapitalize="none" autocomplete="off"></label><button class="btn primary block" type="submit">Rejoindre</button></form>`);
+      $('#joinForm', body).onsubmit = (e) => { e.preventDefault(); const c = e.target.elements.code.value.trim(); closeModal(); doJoin(c); };
+    },
+    'copy-link': async (el) => { try { await navigator.clipboard.writeText(el.dataset.link); toast('Lien copié'); } catch (_) { toast('Sélectionne le lien et copie-le'); } },
+    'share-link': async (el) => {
+      if (navigator.share) { try { await navigator.share({ title: 'Gratitude', text: `Rejoins « ${el.dataset.name} » sur Gratitude`, url: el.dataset.link }); } catch (_) { /* annulé */ } }
+      else acts['copy-link'](el);
+    },
+    'leave-group': async () => {
+      if (!confirm('Quitter ce groupe ?')) return;
+      await q(sb.from('group_members').delete().eq('group_id', cur.group.id).eq('user_id', me.id));
+      location.hash = '#/groups';
+    },
+    'del-group': async () => {
+      if (!confirm('Supprimer ce groupe pour tout le monde ? Les listes redeviennent invisibles pour les autres.')) return;
+      await q(sb.from('groups').delete().eq('id', cur.group.id));
+      location.hash = '#/groups';
+    },
+    logout: async () => { await sb.auth.signOut(); me = null; profile = null; cur = null; location.hash = '#/'; route(); }
+  };
+
+  document.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || !acts[el.dataset.act]) return;
+    e.preventDefault();
+    try { await acts[el.dataset.act](el, e); } catch (err) { fail(err); }
+  });
+  document.addEventListener('change', (e) => { if (e.target.id === 'sortSel') { ui.sort = e.target.value; paintList(); } });
+  document.addEventListener('error', (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'IMG' && t.classList.contains('pimg')) { const s = document.createElement('span'); s.innerHTML = ICONS.gift; t.replaceWith(s); }
+  }, true);
+
+  /* ------------------------------------------------------------ routeur */
+  async function route() {
+    closeModal(); unsub(); rerender = null; cur = null;
+    const rid = ++routeId;
+    const hash = location.hash.replace(/^#/, '') || '/';
+    const [, a, b] = hash.split('/');
+    if (!me) { if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
+    if (!profile) return renderProfileSetup();
+    if (a === 'join' && b) return doJoin(b);
+    const pj = localStorage.getItem('pendingJoin');
+    if (pj) { localStorage.removeItem('pendingJoin'); return doJoin(pj); }
+
+    const run = async (render, specs) => {
+      rerender = async (quiet = true) => { const y = window.scrollY; await render(quiet); if (quiet) window.scrollTo(0, y); };
+      await render(false);
+      if (rid !== routeId || !specs) return;
+      live(typeof specs === 'function' ? specs() : specs, () => rerender(true));
+    };
+    window.scrollTo(0, 0);
+    if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }] : [])]);
+    if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
+    if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
+    if (a === 'profile') return run((qu) => viewProfile(qu));
+    return run((qu) => viewHome(qu), [{ table: 'lists' }]);
+  }
+
+  /* ------------------------------------------------------------ démarrage */
+  async function init() {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (!cfg.SUPABASE_URL || /VOTRE/.test(cfg.SUPABASE_URL) || !cfg.SUPABASE_ANON_KEY || /VOTRE/.test(cfg.SUPABASE_ANON_KEY)) return renderSetup();
+    if (!window.supabase) { root.innerHTML = '<p class="empty">Impossible de charger Supabase (connexion internet ?).</p>'; return; }
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) { me = session.user; await loadProfile(); }
+    } catch (e) { console.error(e); }
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  init();
+})();
