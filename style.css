@@ -94,6 +94,12 @@ main { max-width: 760px; margin: 0 auto; padding: 14px; display: grid; gap: 14px
   display: grid; place-items: center; box-shadow: 0 8px 20px rgba(60, 90, 55, .35); cursor: pointer;
 }
 .fab svg { width: 26px; height: 26px; }
+/* bouton photo rapide : toujours visible, au-dessus du bouton + */
+.fab.cam { bottom: calc(154px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 16px; background: var(--surface); color: var(--sage-deep); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.fab.cam svg { width: 22px; height: 22px; }
+.bday { display: flex; align-items: center; gap: 12px; }
+.bday .cake { font-size: 1.4rem; }
+.bday small { display: block; color: var(--muted); }
 
 /* ---- formulaires ---- */
 label { display: grid; gap: 5px; font-size: .88rem; font-weight: 600; color: var(--sage-deep); }
