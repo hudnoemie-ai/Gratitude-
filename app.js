@@ -100,11 +100,57 @@
   }
   const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
 
+  const daysToBirthday = (s) => {
+    if (!s) return null;
+    const [, m, d] = s.split('-').map(Number);
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    let n = new Date(t.getFullYear(), m - 1, d);
+    if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d);
+    return Math.round((n - t) / 864e5);
+  };
+  const INBOX = 'Carnet d’idées';
+
+  /* Photo rapide : un cliché pris en magasin ou dans la rue devient une idée de cadeau */
+  async function openQuickItem(file) {
+    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
+    const hasInbox = lists.some((l) => l.title === INBOX);
+    const url = URL.createObjectURL(file);
+    const opts = lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('') + (hasInbox ? '' : `<option value="__inbox">${esc(INBOX)} (en vrac, à trier plus tard)</option>`);
+    const body = openModal('Nouvelle idée', `
+      <form id="quickForm">
+        <div class="preview"><img src="${esc(url)}" alt=""></div>
+        <label>Nom du cadeau<input name="title" required maxlength="160" placeholder="Ex : écharpe verte"></label>
+        <div class="two">
+          <label>Prix (€)<input name="price" inputmode="decimal" placeholder="25"></label>
+          <label>Magasin<input name="store"></label>
+        </div>
+        <label>Dans quelle liste ?<select name="list">${opts}</select></label>
+        <label>Note<textarea name="note" placeholder="Taille, couleur, pour qui…"></textarea></label>
+        <button class="btn primary block" type="submit">Ajouter l’idée</button>
+      </form>`);
+    const f = $('#quickForm', body);
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = $('button[type=submit]', f); btn.disabled = true;
+      try {
+        let listId = f.elements.list.value;
+        if (listId === '__inbox') listId = (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
+        const image = await uploadPhoto(file);
+        await q(sb.from('items').insert({
+          list_id: listId, title: f.elements.title.value.trim(), image_url: image,
+          price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null
+        }));
+        URL.revokeObjectURL(url);
+        closeModal(); toast('Idée ajoutée 📸'); refresh();
+      } catch (err) { fail(err); btn.disabled = false; }
+    };
+  }
+
   /* ------------------------------------------------------------ squelette */
   function shell({ title, back, tab, actions = '' }) {
     let v = $('#view');
     if (!v) {
-      root.innerHTML = '<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav>';
+      root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav><button class="fab cam" data-act="quick-photo" aria-label="Photo rapide d’une idée de cadeau">${ICONS.camera}</button>`;
       v = $('#view');
     }
     $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">🙏</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
@@ -208,12 +254,20 @@
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [mine, others] = await Promise.all([
+      const [mine, others, people] = await Promise.all([
         q(sb.from('lists').select('*, items(count), grp:group_id(name)').eq('owner_id', me.id).order('created_at', { ascending: false })),
-        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false }))
+        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false })),
+        q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => [])
       ]);
       if (gen !== renderGen) return;
-      v.innerHTML = `
+      const seen = new Set();
+      const bdays = people
+        .filter((r) => r.user_id !== me.id && r.p?.birthday && !seen.has(r.user_id) && seen.add(r.user_id))
+        .map((r) => ({ name: r.p.first_name, day: r.p.birthday, n: daysToBirthday(r.p.birthday) }))
+        .filter((b) => b.n != null && b.n <= 45)
+        .sort((a, b) => a.n - b.n);
+      const bdayHtml = bdays.length ? `<h2 class="section-title">Anniversaires à venir</h2>${bdays.map((b) => `<div class="card bday"><span class="cake">🎂</span><div class="grow"><strong>${esc(b.name)}</strong><small>${fmtDay(b.day)}</small></div><span class="count">${b.n === 0 ? 'Aujourd’hui' : b.n === 1 ? 'Demain' : `dans ${b.n} j`}</span></div>`).join('')}` : '';
+      v.innerHTML = bdayHtml + `
         <h2 class="section-title">Mes listes</h2>
         ${mine.length ? mine.map((l) => listCard(l, true)).join('') : `<div class="card empty">${ICONS.gift}<p>Pas encore de liste.</p><p><button class="btn primary" data-act="new-list">Créer ma première liste</button></p></div>`}
         <h2 class="section-title">Chez mes proches</h2>
@@ -300,7 +354,13 @@
       .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
-      : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>`;
+      : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>${(() => {
+        const taken = res.filter((r) => r.user_id === me.id).map((r) => items.find((i) => i.id === r.item_id)).filter(Boolean);
+        if (!taken.length) return '';
+        const total = taken.reduce((s, i) => s + (num(i.price) || 0), 0);
+        const noPrice = taken.filter((i) => num(i.price) == null).length;
+        return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
+      })()}`;
     v.innerHTML = `${sub}
       ${items.length ? `<div class="filters">${chips}</div>
       <div class="sortbar"><small>Trier :</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
@@ -539,6 +599,12 @@
   const acts = {
     'close-modal': () => closeModal(),
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
+    'quick-photo': () => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+      inp.onchange = () => { if (inp.files[0]) openQuickItem(inp.files[0]).catch(fail); };
+      inp.click();
+    },
     'new-list': () => openListForm(null),
     'edit-list': () => openListForm(cur.list),
     'del-list': async () => {
