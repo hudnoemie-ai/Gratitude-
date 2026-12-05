@@ -1,6 +1,6 @@
 :root {
-  --bg: #f6f8fc;
-  --surface: #ffffff;
+  --bg: #d1eaf0;
+  --surface: #eaf5f9;
   --ink: #082567;
   --ink-2: #33487a;
   --blue: #005a92;
@@ -9,8 +9,8 @@
   --queen: #436b95;
   --sky: #4c9dd4;
   --lav: #ccccff;
-  --line: #c9d3e8;
-  --soft: #e4e8f7;
+  --line: #9cc3d6;
+  --soft: #b4d6e4;
   --heart: #c0394d;
   --danger: #b3261e;
   --font: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -134,7 +134,7 @@ main { max-width: 760px; margin: 0 auto; padding: 4px 16px 16px; display: grid; 
 /* ---- formulaires ---- */
 label { display: grid; gap: 5px; font-size: .85rem; font-weight: 800; color: var(--ink); }
 input, select, textarea {
-  width: 100%; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--line);
+  width: 100%; font: inherit; color: var(--ink); background: #f4fafc; border: 2px solid var(--line);
   border-radius: 0; padding: 11px 12px; outline: none;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--blue); }
@@ -189,7 +189,7 @@ form { display: grid; gap: 12px; }
 .item .pic { aspect-ratio: 1 / 1; background: var(--bg); border-radius: 14px; display: grid; place-items: center; color: var(--queen); overflow: hidden; position: relative; }
 .item .pic img { width: 100%; height: 100%; object-fit: contain; padding: 8px; mix-blend-mode: multiply; }
 .item .pic svg { width: 38px; height: 38px; }
-.item .pill { position: absolute; left: 8px; bottom: 8px; background: #fff; color: var(--ink); font-weight: 800; font-size: .9rem; padding: 4px 11px; border-radius: 999px; box-shadow: 0 1px 4px rgba(8, 37, 103, .15); }
+.item .pill { position: absolute; left: 8px; bottom: 8px; background: var(--surface); color: var(--ink); font-weight: 800; font-size: .9rem; padding: 4px 11px; border-radius: 999px; box-shadow: 0 1px 4px rgba(8, 37, 103, .15); }
 .item .pic .ext { position: absolute; right: 6px; top: 6px; background: #fff; color: var(--ink); border-radius: 50%; padding: 5px; display: grid; }
 .item .pic .ext svg { width: 14px; height: 14px; }
 .item .body { padding: 8px 6px 2px; display: grid; gap: 2px; }
@@ -222,3 +222,16 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .invite input { font-family: ui-monospace, monospace; }
 .setup pre { white-space: pre-wrap; background: var(--soft); padding: 12px; font-size: .85rem; text-align: left; }
 .spinner { font-size: .85rem; color: var(--ink-2); }
+
+/* ---- profil : suggestions et tailles ---- */
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks .chip, .seg .chip { padding: 7px 13px; }
+.seg { display: flex; gap: 8px; }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sizes input { padding: 10px 8px; text-align: center; font-weight: 700; }
+.calc { background: var(--ink); color: #fff; padding: 12px 14px; display: grid; gap: 6px; }
+.calc div { display: flex; justify-content: space-between; align-items: baseline; }
+.calc strong { font-size: 1.15rem; color: var(--lav); }
+.calc small { color: #c3d3ee; }
+.member-details { white-space: pre-line; }
+.preview[hidden] { display: none; }
