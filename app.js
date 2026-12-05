@@ -683,6 +683,7 @@
             <div class="sizes two-col">${CM_MAIN.map(cmInput).join('')}</div>
             <details class="more"><summary>Autres mesures</summary><div class="sizes two-col">${CM_MORE.map(cmInput).join('')}</div></details>
             <div class="calc" id="calc"></div>
+            <label class="check tick"><input type="checkbox" name="show_advice" ${sz.show_advice ? 'checked' : ''}> Afficher les conseils (morphologie, avant de payer)</label>
             <div class="advice" id="advice"></div>
           </details>
 
@@ -705,10 +706,10 @@
         $('#calc').innerHTML = R.length || last.info.length
           ? `<b>Tes tailles (indicatif)</b>${R.map(([k, x]) => `<div><span>${labelOf[k]}</span><strong>${esc(x)}</strong></div>`).join('')}${last.info.length ? '<hr>' : ''}${last.info.map(([k, x]) => `<div><span>${k}</span><strong>${esc(x)}</strong></div>`).join('')}${last.tips.map((t) => `<p class="tip">⚠ ${esc(t)}</p>`).join('')}${R.length ? '<button type="button" class="btn small" id="fillSizes">Remplir mes tailles avec ça</button>' : ''}<small>Ça varie selon les marques : compare toujours avec leur tableau.</small>`
           : '<small>Entre tes mesures : les tailles se calculent toutes seules.</small>';
-        $('#advice').innerHTML = (last.advice ? `<h3>Conseils pour ta morphologie</h3><ul>${last.advice.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '') + (Object.keys(last.rows).length ? `<h3>Avant de payer</h3><ul>${BEFORE_PAY.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+        $('#advice').innerHTML = !f.elements.show_advice.checked ? '' : (last.advice ? `<h3>Conseils pour ta morphologie</h3><ul>${last.advice.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '') + (Object.keys(last.rows).length ? `<h3>Avant de payer</h3><ul>${BEFORE_PAY.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
       };
       paintCalc();
-      f.addEventListener('input', (e) => { if (e.target.name && (e.target.name.startsWith('cm_') || e.target.name === 'r_shoe_size')) paintCalc(); });
+      f.addEventListener('input', (e) => { if (e.target.name && (e.target.name.startsWith('cm_') || e.target.name === 'r_shoe_size' || e.target.name === 'show_advice')) paintCalc(); });
       f.addEventListener('click', (e) => {
         if (e.target.closest('#fillSizes')) {
           Object.entries(last.rows).forEach(([k, x]) => { f.elements['r_' + k].value = x; });
@@ -733,7 +734,7 @@
           const rows = Object.fromEntries(ROWS.filter(([k]) => k !== 'shoe_size').map(([k]) => [k, val('r_' + k)]));
           const text = ROWS.filter(([k]) => k !== 'shoe_size' && rows[k]).map(([k, l]) => (k === 'other' ? rows[k] : `${l} : ${rows[k]}`)).join('\n') || null;
           const cm = Object.fromEntries(Object.entries(readCm()).filter(([, x]) => x).map(([k, x]) => ['cm_' + k, x]));
-          const sizes = { cut, ...Object.fromEntries(Object.entries(rows).filter(([, x]) => x)), ...cm };
+          const sizes = { cut, ...(f.elements.show_advice.checked ? { show_advice: true } : {}), ...Object.fromEntries(Object.entries(rows).filter(([, x]) => x)), ...cm };
           await q(sb.from('profile_details').upsert({ user_id: me.id, measurements: text, sizes, shoe_size: val('r_shoe_size'), tastes: pickValue(f, 'tastes'), hobbies: pickValue(f, 'hobbies'), allergies: pickValue(f, 'allergies'), dislikes: pickValue(f, 'dislikes') }));
           toast('Profil enregistré ✓'); viewProfile(true);
         } catch (err) { fail(err); } finally { btn.disabled = false; }

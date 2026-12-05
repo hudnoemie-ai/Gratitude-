@@ -264,3 +264,5 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .advice h3 { font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: 12px 0 6px; }
 .advice ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .92rem; }
 .advice:not(:empty) { background: var(--lav); padding: 4px 14px 14px; }
+
+.check.tick { font-weight: 700; }
