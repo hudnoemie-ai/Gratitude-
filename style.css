@@ -251,3 +251,12 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .item.note .body .meta { display: none; }
 .item.note h3 { font-size: 1rem; -webkit-line-clamp: 3; }
 .item.note .foot { padding: 0; margin: 0; flex: none; }
+
+.sizes.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sizes.two-col input { text-align: left; font-weight: 600; }
+.calcbox > summary { font-size: 1rem; }
+.more { margin-top: -2px; }
+.more > summary { font-size: .85rem; }
+.calc hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .25); width: 100%; margin: 4px 0; }
+.calc .tip { margin: 4px 0 0; font-size: .85rem; color: var(--lav); }
+.calc div span { padding-right: 8px; }

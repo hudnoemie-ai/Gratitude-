@@ -540,7 +540,7 @@
       if (gen !== renderGen) return;
       const mine = mem.find((m) => m.user_id === me.id);
       const link = `${location.origin}${location.pathname}#/join/${grp.invite_code}`;
-      const labels = { measurements: 'Mensurations', shoe_size: 'Pointure', tastes: 'Goûts', hobbies: 'Hobbies', allergies: 'Allergies', dislikes: 'À éviter' };
+      const labels = { measurements: 'Tailles', shoe_size: 'Pointure', tastes: 'Goûts', hobbies: 'Hobbies', allergies: 'Allergies', dislikes: 'À éviter' };
       const memberHtml = (m) => {
         const d = det.find((x) => x.user_id === m.user_id);
         const lines = d ? Object.keys(labels).filter((k) => d[k]).map((k) => `<div><b>${labels[k]} :</b> ${esc(d[k])}</div>`).join('') : '';
@@ -594,26 +594,59 @@
     return [...on, ...splitList(f.elements[name + '_x'].value)].join(', ') || null;
   };
 
-  /* Tailles indicatives calculées à partir des mensurations (ça varie selon les marques) */
+  /* ---- Ma fiche : mesures → tailles par vêtement (indicatif, ça varie selon les marques) ---- */
   const LETTERS = { 32: 'XXS', 34: 'XXS', 36: 'XS', 38: 'S', 40: 'M', 42: 'L', 44: 'XL', 46: 'XXL', 48: '3XL', 50: '4XL', 52: '5XL' };
   const frFrom = (cm, base, step) => Math.min(52, Math.max(32, 34 + Math.round((cm - base) / step) * 2));
   const L2 = (n) => (LETTERS[n] ? `${LETTERS[n]} (${n})` : String(n));
-  function calcSizes(cut, m) {
-    const out = [];
-    const n = (k) => Number(m[k]) || 0;
+  const CUPS = [[12, 'A'], [14, 'B'], [16, 'C'], [18, 'D'], [20, 'E'], [22, 'F'], [24, 'G'], [26, 'H']];
+  const CM_MAIN = [['height', 'Taille debout'], ['chest', 'Tour de poitrine'], ['under', 'Sous la poitrine'], ['waist', 'Taille naturelle'], ['hips', 'Hanches'], ['inseam', 'Entrejambe (au sol)'], ['calf', 'Tour de mollet'], ['wristcm', 'Tour de poignet'], ['finger', 'Doigt (mm)'], ['foot', 'Pied (longueur)']];
+  const CM_MORE = [['shoulders', 'Épaules'], ['arm', 'Tour de bras'], ['sleeve', 'Longueur de manche'], ['back', 'Longueur du dos'], ['neck', 'Tour de cou'], ['thigh', 'Tour de cuisse'], ['navel', 'Nombril']];
+  const CM_ALL = [...CM_MAIN, ...CM_MORE];
+  const ROWS = [['top', 'Hauts, pulls, chemises', 'M, L (42)…'], ['jacket', 'Vestes et blazers', 'L (42)'], ['bottom', 'Pantalons et jeans', '40 · W30 L30'], ['skirt', 'Jupes', '40', 'f'], ['dress', 'Robes', '40 à 42', 'f'], ['bra', 'Soutien-gorge', '80D · 95D', 'f'], ['shoe_size', 'Chaussures', '39'], ['boots', 'Bottes', 'Tige stretch'], ['wrist', 'Bracelets et montres', '17,5 à 18'], ['ring', 'Bague', '54 à 55'], ['other', 'Autre', 'Col de chemise, tour de tête…']];
+
+  function calcAll(cut, c, shoe) {
+    const n = (k) => Number(String(c[k] || '').replace(',', '.')) || 0;
+    const rows = {}, info = [], tips = [];
     if (cut === 'h') {
-      const letter = (c, cuts) => { const i = cuts.findIndex((x) => c < x); return ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'][i === -1 ? 6 : i]; };
-      if (n('chest')) out.push(['Haut', `${letter(n('chest'), [88, 96, 104, 112, 120, 128])} · EU ${Math.round(n('chest') / 2)}`]);
-      if (n('waist')) out.push(['Pantalon', `${letter(n('waist'), [74, 82, 90, 98, 106, 114])} · EU ${Math.round(n('waist') / 2)}`]);
+      const letter = (v, cuts) => { const i = cuts.findIndex((x) => v < x); return ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'][i === -1 ? 6 : i]; };
+      if (n('chest')) { rows.top = rows.jacket = `${letter(n('chest'), [88, 96, 104, 112, 120, 128])} · EU ${Math.round(n('chest') / 2)}`; }
+      if (n('waist')) rows.bottom = `${letter(n('waist'), [74, 82, 90, 98, 106, 114])} · EU ${Math.round(n('waist') / 2)} · W${Math.round(n('waist') / 2.54)}`;
     } else {
-      if (n('chest')) out.push(['Haut', L2(frFrom(n('chest'), 80, 4))]);
-      const bas = Math.max(n('waist') ? frFrom(n('waist'), 62, 4) : 0, n('hips') ? frFrom(n('hips'), 88, 4) : 0);
-      if (bas) out.push(['Bas / pantalon', L2(bas)]);
+      const haut = n('chest') ? frFrom(n('chest'), 80, 4) : 0;
+      const bas = n('hips') ? frFrom(n('hips'), 88, 4) : (n('waist') ? frFrom(n('waist'), 62, 4) : 0);
+      if (haut) rows.top = rows.jacket = L2(haut);
+      if (bas) {
+        const L = n('inseam') ? Math.round((n('inseam') < 73 ? n('inseam') + 6.5 : n('inseam')) / 2.54) : 0;
+        rows.bottom = `${bas}${n('waist') ? ` · W${Math.round(n('waist') / 2.54)}` : ''}${L ? ` L${L}` : ''}`;
+        rows.skirt = String(bas);
+      }
+      if (haut || bas) rows.dress = haut && bas && haut !== bas ? `${Math.min(haut, bas)} à ${Math.max(haut, bas)}` : String(haut || bas);
+      if (n('chest') && n('under')) {
+        const gap = Math.round(n('chest') - n('under'));
+        const cup = gap < 12 ? 'AA' : (CUPS.filter(([g]) => gap >= g).pop() || [0, 'A'])[1];
+        const back = Math.round(n('under') / 5) * 5;
+        rows.bra = `${back}${cup} · ${back + 15}${cup}`;
+        info.push(['Bonnet', `${cup} (écart ${gap} cm)`], ['Taille de dos', String(back)]);
+      }
+      if (n('chest') && n('waist') && n('hips')) {
+        const ratio = n('waist') / n('hips');
+        const sil = Math.abs(n('hips') - n('chest')) <= 5 ? (n('hips') - n('waist') >= 18 ? 'Sablier' : 'Rectangle') : n('hips') > n('chest') ? 'Poire' : 'Triangle inversé';
+        info.push(['Silhouette', sil], ['Taille / hanches', ratio.toFixed(2).replace('.', ',')]);
+      }
     }
-    if (n('waist')) out.push(['Jean', `W${Math.round(n('waist') / 2.54)}${n('inseam') ? ' L' + Math.round(n('inseam') / 2.54) : ''}`]);
-    return out;
+    if (n('calf')) rows.boots = `Tige ≥ ${String(n('calf')).replace('.', ',')} cm`;
+    if (n('wristcm')) rows.wrist = `${String(n('wristcm') + 0.5).replace('.', ',')} à ${String(n('wristcm') + 1).replace('.', ',')}`;
+    if (n('finger')) rows.ring = `${n('finger')} à ${n('finger') + 1}`;
+    if (n('neck')) info.push(['Col de chemise', `${n('neck') + 1} cm`]);
+    if (n('foot')) {
+      const p = Math.round((n('foot') + 1) * 1.5);
+      if (shoe && Math.abs(p - Number(String(shoe).replace(',', '.'))) >= 2) tips.push(`Pied mesuré (${n('foot')} cm) : ça donne plutôt du ${p}, pas ton ${shoe}. Refais la mesure, talon contre le mur, le soir.`);
+      else rows.shoe_size = String(p);
+    }
+    if (n('inseam') && n('inseam') < 73) tips.push('Entrejambe : pour un pantalon, mesure jusqu’au sol (environ 6 cm de plus que jusqu’à la cheville). J’ai ajouté ça au calcul.');
+    if (n('finger')) tips.push('Doigt : mesuré le matin, les doigts sont plus fins. Refais-le en fin d’après-midi avant de commander une alliance.');
+    return { rows, info, tips };
   }
-  const CM_FIELDS = [['chest', 'Poitrine'], ['waist', 'Taille'], ['hips', 'Hanches'], ['inseam', 'Entrejambe']];
 
   async function viewProfile(quiet) {
     const gen = ++renderGen;
@@ -624,25 +657,22 @@
       if (gen !== renderGen) return;
       const st = { file: null };
       const sz = d.sizes || {};
-      const known = !!(sz.top || sz.bottom);
+      const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
+      const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
+      const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
       v.innerHTML = `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
-          <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle n’est visible que dans les groupes où tu l’as autorisé (réglage dans chaque groupe).</p>
+          <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
 
-          <h2 class="section-title">Mes tailles</h2>
-          <div class="sizes">
-            <label>Haut<input name="sz_top" placeholder="M" value="${esc(sz.top || '')}"></label>
-            <label>Bas<input name="sz_bottom" placeholder="38" value="${esc(sz.bottom || '')}"></label>
-            <label>Chaussures<input name="shoe_size" inputmode="decimal" placeholder="39" value="${esc(d.shoe_size || '')}"></label>
-            <label>Poignet<input name="sz_wrist" placeholder="15 cm" value="${esc(sz.wrist || '')}"></label>
-            <label class="wide">Autre<input name="sz_other" placeholder="Bague 52, tour de tête…" value="${esc(sz.other || '')}"></label>
-          </div>
+          <h2 class="section-title">Mes tailles par vêtement</h2>
+          <div class="sizes two-col">${ROWS.map(rowInput).join('')}</div>
           <details class="calcbox" ${known ? '' : 'open'}>
-            <summary>Je ne connais pas mes tailles : les calculer</summary>
+            <summary>Calculer mes tailles depuis mes mesures</summary>
             <div class="seg" id="cutSeg"><button type="button" class="chip ${sz.cut === 'h' ? '' : 'on'}" data-cut="f">Femme</button><button type="button" class="chip ${sz.cut === 'h' ? 'on' : ''}" data-cut="h">Homme</button></div>
-            <p class="muted" style="font-size:.85rem">Mesure-toi avec un mètre souple, en cm.</p>
-            <div class="sizes">${CM_FIELDS.map(([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz[k] ?? '')}"></label>`).join('')}</div>
+            <p class="muted" style="font-size:.85rem">Mètre souple, en cm, le matin à jeun. Pas besoin de tout remplir.</p>
+            <div class="sizes two-col">${CM_MAIN.map(cmInput).join('')}</div>
+            <details class="more"><summary>Autres mesures</summary><div class="sizes two-col">${CM_MORE.map(cmInput).join('')}</div></details>
             <div class="calc" id="calc"></div>
           </details>
 
@@ -655,21 +685,22 @@
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>
         <button class="btn block" data-act="logout">Me déconnecter</button>`;
       const f = $('#profForm'), file = $('#avIn');
-      let cut = sz.cut === 'h' ? 'h' : 'f', last = [];
-      const readCm = () => Object.fromEntries(CM_FIELDS.map(([k]) => [k, f.elements['cm_' + k].value.trim()]));
+      let cut = sz.cut === 'h' ? 'h' : 'f', last = { rows: {}, info: [], tips: [] };
+      const readCm = () => Object.fromEntries(CM_ALL.map(([k]) => [k, f.elements['cm_' + k].value.trim()]));
+      const labelOf = Object.fromEntries(ROWS.map(([k, l]) => [k, l]));
       const paintCalc = () => {
-        last = calcSizes(cut, readCm());
-        $('#calc').innerHTML = last.length
-          ? `<b>Tes tailles (indicatif)</b>${last.map(([k, x]) => `<div><span>${k}</span><strong>${esc(x)}</strong></div>`).join('')}<button type="button" class="btn small" id="fillSizes">Remplir mes tailles avec ça</button><small>Ça varie selon les marques : vérifie leur guide des tailles.</small>`
+        $$('.fem', f).forEach((x) => { x.style.display = cut === 'h' ? 'none' : ''; });
+        last = calcAll(cut, readCm(), f.elements.r_shoe_size.value.trim());
+        const R = Object.entries(last.rows);
+        $('#calc').innerHTML = R.length || last.info.length
+          ? `<b>Tes tailles (indicatif)</b>${R.map(([k, x]) => `<div><span>${labelOf[k]}</span><strong>${esc(x)}</strong></div>`).join('')}${last.info.length ? '<hr>' : ''}${last.info.map(([k, x]) => `<div><span>${k}</span><strong>${esc(x)}</strong></div>`).join('')}${last.tips.map((t) => `<p class="tip">⚠ ${esc(t)}</p>`).join('')}${R.length ? '<button type="button" class="btn small" id="fillSizes">Remplir mes tailles avec ça</button>' : ''}<small>Ça varie selon les marques : compare toujours avec leur tableau.</small>`
           : '<small>Entre tes mesures : les tailles se calculent toutes seules.</small>';
       };
       paintCalc();
-      f.addEventListener('input', (e) => { if (e.target.name && e.target.name.startsWith('cm_')) paintCalc(); });
+      f.addEventListener('input', (e) => { if (e.target.name && (e.target.name.startsWith('cm_') || e.target.name === 'r_shoe_size')) paintCalc(); });
       f.addEventListener('click', (e) => {
         if (e.target.closest('#fillSizes')) {
-          const hv = last.find(([k]) => k === 'Haut'), bv = last.find(([k]) => k.startsWith('Bas') || k === 'Pantalon');
-          if (hv) f.elements.sz_top.value = hv[1];
-          if (bv) f.elements.sz_bottom.value = bv[1];
+          Object.entries(last.rows).forEach(([k, x]) => { f.elements['r_' + k].value = x; });
           toast('Tailles remplies ✓');
           return;
         }
@@ -688,11 +719,11 @@
           let avatar = profile.avatar_url || null;
           if (st.file) avatar = await uploadPhoto(st.file);
           profile = await q(sb.from('profiles').update({ first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null, avatar_url: avatar }).eq('id', me.id).select().single());
-          const t = { top: val('sz_top'), bottom: val('sz_bottom'), wrist: val('sz_wrist'), other: val('sz_other') };
-          const cm = readCm();
-          const text = [t.top && `Haut ${t.top}`, t.bottom && `Bas ${t.bottom}`, t.wrist && `Poignet ${t.wrist}`, t.other].filter(Boolean).join(' · ') || null;
-          const sizes = { cut, ...Object.fromEntries(Object.entries({ ...t, ...cm }).filter(([, x]) => x)) };
-          await q(sb.from('profile_details').upsert({ user_id: me.id, measurements: text, sizes, shoe_size: val('shoe_size'), tastes: pickValue(f, 'tastes'), hobbies: pickValue(f, 'hobbies'), allergies: pickValue(f, 'allergies'), dislikes: pickValue(f, 'dislikes') }));
+          const rows = Object.fromEntries(ROWS.filter(([k]) => k !== 'shoe_size').map(([k]) => [k, val('r_' + k)]));
+          const text = ROWS.filter(([k]) => k !== 'shoe_size' && rows[k]).map(([k, l]) => (k === 'other' ? rows[k] : `${l} : ${rows[k]}`)).join('\n') || null;
+          const cm = Object.fromEntries(Object.entries(readCm()).filter(([, x]) => x).map(([k, x]) => ['cm_' + k, x]));
+          const sizes = { cut, ...Object.fromEntries(Object.entries(rows).filter(([, x]) => x)), ...cm };
+          await q(sb.from('profile_details').upsert({ user_id: me.id, measurements: text, sizes, shoe_size: val('r_shoe_size'), tastes: pickValue(f, 'tastes'), hobbies: pickValue(f, 'hobbies'), allergies: pickValue(f, 'allergies'), dislikes: pickValue(f, 'dislikes') }));
           toast('Profil enregistré ✓'); viewProfile(true);
         } catch (err) { fail(err); } finally { btn.disabled = false; }
       };
