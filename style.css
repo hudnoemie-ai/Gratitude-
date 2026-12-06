@@ -288,6 +288,8 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 /* ---- proches ---- */
 .people { display: grid; gap: 12px; }
 .person { background: var(--surface); border-left: 6px solid var(--blue); padding: 12px 14px; display: grid; gap: 10px; }
+.person.go { cursor: pointer; }
+.person.go:active { background: var(--soft); }
 .person.sel { border-left-color: var(--ink); }
 .pname { display: block; font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
 .pgroups { display: block; margin-top: 3px; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--queen); }

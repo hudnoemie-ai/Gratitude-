@@ -305,7 +305,7 @@
     });
     return `<div class="people">${[...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => {
       const n = p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
-      return `<div class="person"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><span class="count">${n}</span></div>
+      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><span class="count">${n}</span></div>
         <div class="plists">${p.lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div></div>`;
     }).join('')}</div>`;
   }
@@ -895,7 +895,7 @@
 
   /* Tiroirs : on ouvre ce qu'on veut, le reste reste rangé */
   const drawer = (title, n, inner) => `<details class="drawer"><summary><span>${title}</span>${n ? `<em>${n}</em>` : ''}</summary><div class="dbody">${inner}</div></details>`;
-  const drawerOpen = (title, n, inner) => `<details class="drawer" ${n ? '' : 'open'}><summary><span>${title}</span>${n ? `<em>${n}</em>` : ''}</summary><div class="dbody">${inner}</div></details>`;
+  const drawerOpen = (title, n, inner) => `<details class="drawer"><summary><span>${title}</span>${n ? `<em>${n}</em>` : ''}</summary><div class="dbody">${inner}</div></details>`;
 
   /* Mes réservations : tous les cadeaux que j'ai pris, avec le total */
   function reservationsHtml(resv) {
@@ -905,7 +905,7 @@
     const noPrice = rows.filter((r) => num(r.it.price) == null).length;
     const by = new Map();
     rows.forEach((r) => { const k = r.it.list?.owner?.first_name || '?'; (by.get(k) || by.set(k, []).get(k)).push(r); });
-    return `<details class="drawer resv" open><summary><span>Mes cadeaux à offrir</span><em>${rows.length} · ${eur(total)}</em></summary><div class="dbody">
+    return `<details class="drawer resv"><summary><span>Mes cadeaux à offrir</span><em>${rows.length} · ${eur(total)}</em></summary><div class="dbody">
       ${[...by.entries()].map(([name, rs]) => `<div class="rgroup"><strong>${esc(name)}</strong><span>${eur(rs.reduce((s, r) => s + (num(r.it.price) || 0), 0))}</span></div>${rs.map((r) => `<div class="rrow"><a href="#/list/${r.it.list?.id}">${esc(r.it.title)}</a><b>${num(r.it.price) != null ? eur(r.it.price) : '—'}</b><button class="icon-btn" data-act="unreserve" data-id="${r.item_id}" aria-label="Annuler">${ICONS.trash}</button></div>`).join('')}`).join('')}
       <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div>${noPrice ? `<small>${noPrice} cadeau${noPrice > 1 ? 'x' : ''} sans prix, non compté${noPrice > 1 ? 's' : ''}.</small>` : ''}
     </div></details>`;
@@ -935,7 +935,7 @@
 
           ${drawerOpen('Mes tailles', ROWS.filter(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k])).length, `
           <div class="sizes two-col">${ROWS.map(rowInput).join('')}</div>
-          <details class="calcbox" ${known ? '' : 'open'}>
+          <details class="calcbox">
             <summary>Calculer mes tailles depuis mes mesures</summary>
             <div class="seg" id="cutSeg"><button type="button" class="chip ${sz.cut === 'h' ? '' : 'on'}" data-cut="f">Femme</button><button type="button" class="chip ${sz.cut === 'h' ? 'on' : ''}" data-cut="h">Homme</button></div>
             <p class="muted" style="font-size:.85rem">Mètre souple, en cm, le matin à jeun. Pas besoin de tout remplir.</p>
@@ -1093,6 +1093,13 @@
   };
 
   document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('form.qa'); if (f) { e.preventDefault(); quickAdd(f); } });
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]');
+    if (g && !e.target.closest('a, button')) location.hash = g.dataset.go;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches?.('[data-go]')) location.hash = e.target.dataset.go;
+  });
   document.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-act]');
     if (!el || !acts[el.dataset.act]) return;
