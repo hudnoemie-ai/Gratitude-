@@ -17,6 +17,7 @@ language sql stable security definer set search_path = public as $$
       and (l.for_user_id is null or l.for_user_id <> auth.uid())
       and (
         l.owner_id = auth.uid()
+        or (l.visibility = 'group' and l.group_id is not null and is_group_member(l.group_id))
         or (l.visibility = 'group' and exists (
               select 1 from list_groups lg join group_members gm on gm.group_id = lg.group_id
               where lg.list_id = l.id and gm.user_id = auth.uid()))
