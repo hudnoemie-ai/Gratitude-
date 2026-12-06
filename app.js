@@ -1534,7 +1534,7 @@
     news: () => openNews(true),
     legal: () => openModal('Mentions légales', `
       <h3 class="news-date">Éditeur</h3>
-      <p>Gratitude est une application créée par <b>Isara</b>, nom de groupe de Samuel Strentz et Noémie Hudry. Isara est un projet personnel : ce n’est pas une société ni une association. Contact : <a href="mailto:hud.noemie@gmail.com">hud.noemie@gmail.com</a></p>
+      <p>Gratitude est une application créée par <b>Isara</b>, nom de groupe de Samuel Strentz et Noémie Hudry. Isara est un projet personnel : ce n’est pas une société ni une association. Contact : <a href="mailto:isara.app.groupe@gmail.com">isara.app.groupe@gmail.com</a></p>
       <h3 class="news-date">Hébergement</h3>
       <p>Le site est hébergé par GitHub Pages (GitHub Inc., États-Unis). Les données sont stockées chez Supabase.</p>
       <h3 class="news-date">Données personnelles</h3>
