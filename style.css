@@ -509,3 +509,12 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .about small b { color:var(--ink); letter-spacing:.08em; }
 
 .blabel { display:block; color:var(--ink-2); margin-top:8px; }
+
+/* Fiche : Maison et fondamentaux */
+.fsub { font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); margin: 16px 0 8px; }
+.frow .cp, .rrow .cp, .fline .cp { flex: none; margin-left: 8px; width: 34px; height: 34px; display: inline-grid; place-items: center; background: none; border: 2px solid var(--line); color: var(--blue); cursor: pointer; padding: 0; }
+.frow .cp svg, .rrow .cp svg, .fline .cp svg { width: 16px; height: 16px; }
+.fline { position: relative; }
+.fline .cp { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+.frow { align-items: center; }
+.frow b { flex: 1; text-align: right; }

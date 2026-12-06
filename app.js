@@ -121,7 +121,7 @@
         ${DM.item('Casque audio', 79, `<span class="btn small primary block" data-demo="take">Je le prends</span><div class="icons"><span class="icon-btn" data-demo="coin">${ICONS.coins}</span><span class="icon-btn" data-demo="chat">${ICONS.chat}</span><span></span></div>`, o.wave ? `<span class="wpill on-card">${WAVE}Demande de cagnotte : réponds</span>` : '')}
         ${DM.item('Pull en laine', 50, `<div class="rline"><span class="who">Réservé</span></div><div class="icons"><span></span><span class="icon-btn">${ICONS.chat}</span><span></span></div>`)}
       </div></main>${DM.tabs('home')}`,
-    fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div></main>${DM.tabs('home')}`,
+    fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div><div class="card" style="display:grid;gap:8px"><h3>Maison</h3><div class="rrow"><span class="grow">Housse de couette</span><b>240×260</b><span class="cp">${ICONS.copy}</span></div><div class="rrow"><span class="grow">Coussins</span><b>45×45</b><span class="cp">${ICONS.copy}</span></div></div></main>${DM.tabs('home')}`,
     pot: () => DEMO_SCREENS.friend({ wave: true }) + `<div class="modal" style="z-index:1"><div class="sheet"><div class="sheet-head"><h2>Cagnotte</h2></div><div class="sheet-body"><p class="fiche-item"><b>Casque audio</b><br><small>Prix 79 € · réuni 30 € · reste 49 €</small></p><span class="bar big"><i style="width:38%"></i></span><div class="rrow"><span class="grow">Marie</span><b>30 €</b></div><label>Ma participation (€)<input value="20" disabled></label><button class="btn primary block" data-demo="part">Je participe</button><button class="btn block" style="margin-top:8px">Je ne participe pas</button><button class="btn block" style="margin-top:8px">Je suis partant(e)</button></div></div></div>`,
     profile: () => `<header class="top"><span class="logo">${LOGO}</span><h1>Mon profil</h1><div class="top-actions"><span class="icon-btn" data-demo="gear">${ICONS.gear}</span><span class="icon-btn bell">${ICONS.bell}</span></div></header><main><div class="card"><p class="muted">Ta fiche : prénom, anniversaire, tailles, goûts…</p></div></main>${DM.tabs('profile')}`,
     budget: () => `${DM.hdr('Budget', false)}<main>
@@ -143,7 +143,7 @@
     { s: () => DEMO_SCREENS.home({ pinned: false }), id: 'pin', k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
     { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
     { s: () => DEMO_SCREENS.friend(), k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
-    { s: () => DEMO_SCREENS.fiche(), k: 'tab-home', t: 'Retour à la liste', p: 'Voilà sa fiche : pointure, goûts, ce qu’il n’aime pas. Reviens à la liste avec l’onglet <b>Listes</b>.' },
+    { s: () => DEMO_SCREENS.fiche(), k: 'tab-home', t: 'Retour à la liste', p: 'Voilà sa fiche : pointure, goûts, ce qu’il n’aime pas, et sa <b>Maison</b> (taille du lit, couette, coussins…) avec un bouton <b>Copier</b> sur chaque dimension. Reviens à la liste avec l’onglet <b>Listes</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'take', t: 'Réserve un cadeau', p: '<b>Je le prends</b> : le cadeau devient « réservé » pour tous les autres, donc pas de doublon. <b>Samuel, lui, ne voit jamais</b> qui a réservé quoi. Appuie dessus.' },
     { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06d';
+  const APP_VERSION = '2026.12.06e';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   function applyTheme() {
     const t = getTheme();
@@ -747,12 +747,15 @@
   }
   const sizeKeyOf = (title) => { const t = norm(title); const f = SIZE_TYPES.find(([, res]) => res.some((r) => r.test(t))); return f ? f[0] : null; };
   /* Fiche d'un proche, telle qu'il l'a partagée */
+  const copyBtn = (v) => `<button type="button" class="cp" data-act="copy-val" data-v="${esc(v)}" aria-label="Copier ${esc(v)}">${ICONS.copy}</button>`;
   function ficheBody(d, name, focus) {
-    const sz = d?.sizes || {};
+    const sz = d?.sizes || {}, hm = d?.home || {}, ex = d?.extra || {};
     const rows = d ? ROWS.filter(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k])).map(([k, l]) => `<div class="frow ${k === focus ? 'focus' : ''}"><span>${esc(l)}</span><b>${esc(k === 'shoe_size' ? d.shoe_size : sz[k])}</b></div>`).join('') : '';
     const lines = d ? [['tastes', 'Goûts'], ['hobbies', 'Hobbies'], ['allergies', 'Allergies'], ['dislikes', 'À éviter']].filter(([k]) => d[k]).map(([k, l]) => `<div class="fline ${k === 'dislikes' || k === 'allergies' ? 'warn' : ''}"><b>${l}</b><span>${esc(d[k])}</span></div>`).join('') : '';
-    if (!rows && !lines) return `<p class="muted">${esc(name)} n’a pas (encore) partagé sa fiche avec toi, ou ne l’a pas remplie.</p>`;
-    return `${rows ? `<div class="fsizes">${rows}</div>` : ''}${lines}`;
+    const maison = HOME_ROWS.filter(([k]) => hm[k]).map(([k, l]) => `<div class="frow"><span>${esc(l)}</span><b>${esc(hm[k])}</b>${copyBtn(hm[k])}</div>`).join('');
+    const basics = [['phone', 'Téléphone', 1], ['colors_like', 'Couleurs aimées'], ['colors_avoid', 'Couleurs à éviter', 0, 1], ['brands', 'Marques et boutiques']].filter(([k]) => ex[k]).map(([k, l, cp, warn]) => `<div class="fline ${warn ? 'warn' : ''}"><b>${l}</b><span>${esc(ex[k])}</span>${cp ? copyBtn(ex[k]) : ''}</div>`).join('');
+    if (!rows && !lines && !maison && !basics) return `<p class="muted">${esc(name)} n’a pas (encore) partagé sa fiche avec toi, ou ne l’a pas remplie.</p>`;
+    return `${rows ? `<div class="fsizes">${rows}</div>` : ''}${lines}${basics}${maison ? `<h3 class="fsub">Maison</h3><div class="fsizes">${maison}</div>` : ''}`;
   }
   async function ownerFiche() {
     if (cur.det === undefined) cur.det = await q(sb.from('profile_details').select('*').eq('user_id', cur.list.owner_id).maybeSingle()).catch(() => null);
@@ -1392,6 +1395,45 @@
     allergies: ['Gluten', 'Lactose', 'Fruits à coque', 'Arachides', 'Œufs', 'Fruits de mer', 'Nickel', 'Parfums', 'Latex', 'Laine'],
     dislikes: ['Parfum', 'Bijoux fantaisie', 'Vêtements', 'Peluches', 'Bougies', 'Cartes cadeaux', 'Chocolat', 'Alcool', 'Objets de déco', 'Gadgets', 'Doublons']
   };
+  /* ---- Maison et fondamentaux : suggestions toutes prêtes ---- */
+  const SZ_COUETTE = ['140×200', '200×200', '220×240', '240×260', '260×240', '260×300'];
+  const HOME_ONE = {
+    bed: ['90 cm', '120 cm', '140 cm', '160 cm', '180 cm', '200 cm'],
+    duvet: SZ_COUETTE,
+    duvet_thick: ['Été', 'Mi-saison', 'Hiver', '4 saisons'],
+    cover: SZ_COUETTE,
+    fitted: ['90×190', '90×200', '120×190', '140×190', '140×200', '160×200', '180×200', '200×200'],
+    pillow: ['40×60', '50×70', '60×60', '65×65', '40×40'],
+    pillowcase: ['40×60', '50×70', '60×60', '65×65', '40×40'],
+    cushion_size: ['30×50', '40×40', '45×45', '50×50', '60×60'],
+    throw: ['130×170', '150×200', '180×220', '200×220'],
+    sofa: ['Fauteuil', '2 places', '3 places', '4 places', 'Angle'],
+    curtains: ['80 cm', '100 cm', '140 cm', '180 cm', '240 cm'],
+    phone: ['iPhone 17', 'iPhone 16', 'iPhone 15', 'iPhone 14', 'Galaxy S26', 'Galaxy S25', 'Pixel 10', 'Xiaomi']
+  };
+  Object.assign(PICKS, {
+    cushion_style: ['Neutre', 'Pastel', 'Coloré', 'Velours', 'Lin', 'Imprimé', 'Bohème', 'Scandinave'],
+    bath: ['Serviette 50×100', 'Serviette 70×140', 'Drap de bain 100×150', 'Gant de toilette', 'Peignoir'],
+    colors_like: ['Bleu', 'Vert', 'Rose', 'Noir', 'Blanc', 'Beige', 'Rouge', 'Jaune', 'Violet', 'Gris', 'Marron', 'Orange', 'Pastel'],
+    colors_avoid: ['Bleu', 'Vert', 'Rose', 'Noir', 'Blanc', 'Beige', 'Rouge', 'Jaune', 'Violet', 'Gris', 'Marron', 'Orange', 'Fluo'],
+    brands: ['Zara', 'H&M', 'Kiabi', 'Decathlon', 'Sephora', 'Fnac', 'Amazon', 'IKEA', 'Maisons du Monde', 'Nature & Découvertes', 'Leroy Merlin', 'Action']
+  });
+  /* taille du lit → tailles de linge couramment associées (indicatif, modifiable) */
+  const BED_AUTO = {
+    '90 cm': { duvet: '140×200', cover: '140×200', fitted: '90×190' },
+    '120 cm': { duvet: '200×200', cover: '200×200', fitted: '120×190' },
+    '140 cm': { duvet: '220×240', cover: '220×240', fitted: '140×190' },
+    '160 cm': { duvet: '240×260', cover: '240×260', fitted: '160×200' },
+    '180 cm': { duvet: '260×240', cover: '260×240', fitted: '180×200' },
+    '200 cm': { duvet: '260×240', cover: '260×240', fitted: '200×200' }
+  };
+  const HOME_ROWS = [['bed', 'Lit'], ['duvet', 'Couette'], ['duvet_thick', 'Épaisseur de la couette'], ['cover', 'Housse de couette'], ['fitted', 'Drap-housse'], ['pillow', 'Oreiller'], ['pillowcase', 'Taie d’oreiller'], ['cushion_size', 'Coussins'], ['cushion_style', 'Style des coussins'], ['throw', 'Plaid'], ['sofa', 'Canapé'], ['curtains', 'Rideaux (largeur de la fenêtre)'], ['bath', 'Linge de bain']];
+  const oneChips = (name, value, auto) => {
+    const v = String(value || '').trim(), has = HOME_ONE[name].includes(v);
+    return `<div class="picks one" data-one="${name}" ${auto ? 'data-auto="1"' : ''}>${HOME_ONE[name].map((o) => `<button type="button" class="chip ${o === v ? 'on' : ''}" data-ov="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <input name="${name}_x" placeholder="Autre…" value="${esc(has ? '' : v)}">`;
+  };
+  const oneValue = (f, name) => ($(`[data-one="${name}"] .chip.on`, f)?.dataset.ov) || f.elements[name + '_x'].value.trim() || null;
   const splitList = (t) => String(t || '').split(/\s*[,;]\s*/).filter(Boolean);
   const picker = (name, value) => {
     const cur = splitList(value);
@@ -1524,14 +1566,14 @@
       mySizesCache = d.sizes ? { ...d.sizes, shoe_size: d.shoe_size } : (d.shoe_size ? { shoe_size: d.shoe_size } : {});
       if (gen !== renderGen) return;
       const st = { file: null };
-      const sz = d.sizes || {};
+      const sz = d.sizes || {}, hm = d.home || {}, ex = d.extra || {};
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
       v.innerHTML = reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
-          <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
+          <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle est montrée (tailles, maison, goûts…) seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
 
           ${drawerOpen('Mes tailles', ROWS.filter(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k])).length, `
           <div class="sizes two-col">${ROWS.map(rowInput).join('')}</div>
@@ -1545,6 +1587,26 @@
             <label class="check tick"><input type="checkbox" name="show_advice" ${sz.show_advice ? 'checked' : ''}> Afficher les conseils (morphologie, avant de payer)</label>
             <div class="advice" id="advice"></div>
           </details>`)}
+          ${drawer('Maison', HOME_ROWS.filter(([k]) => hm[k]).length, `<p class="hint">Pour t’offrir du linge ou de la déco à la bonne taille. Les tailles du linge se proposent toutes seules d’après ton lit, et tu peux les changer.</p>
+            <small class="blabel">Lit</small>${oneChips('bed', hm.bed)}
+            <small class="blabel">Couette</small>${oneChips('duvet', hm.duvet, !hm.duvet)}
+            <small class="blabel">Épaisseur de la couette</small>${oneChips('duvet_thick', hm.duvet_thick)}
+            <small class="blabel">Housse de couette</small>${oneChips('cover', hm.cover, !hm.cover)}
+            <small class="blabel">Drap-housse</small>${oneChips('fitted', hm.fitted, !hm.fitted)}
+            <small class="blabel">Oreiller</small>${oneChips('pillow', hm.pillow)}
+            <small class="blabel">Taie d’oreiller</small>${oneChips('pillowcase', hm.pillowcase)}
+            <small class="blabel">Coussins : dimensions</small>${oneChips('cushion_size', hm.cushion_size)}
+            <small class="blabel">Coussins : style ou couleurs</small>${picker('cushion_style', hm.cushion_style)}
+            <small class="blabel">Plaid</small>${oneChips('throw', hm.throw)}
+            <small class="blabel">Canapé</small>${oneChips('sofa', hm.sofa)}
+            <details class="more"><summary>Rideaux et linge de bain</summary>
+              <small class="blabel">Rideaux : largeur de la fenêtre</small>${oneChips('curtains', hm.curtains)}
+              <small class="blabel">Linge de bain</small>${picker('bath', hm.bath)}</details>`)}
+          ${drawer('Mes fondamentaux', [ex.phone, ex.colors_like, ex.colors_avoid, ex.brands].filter(Boolean).length, `<p class="hint">Ta bague, ton bracelet et ton tour de cou sont dans « Mes tailles ».</p>
+            <small class="blabel">Modèle de téléphone (pour les coques)</small>${oneChips('phone', ex.phone)}
+            <small class="blabel">Couleurs que j’aime</small>${picker('colors_like', ex.colors_like)}
+            <small class="blabel">Couleurs à éviter</small>${picker('colors_avoid', ex.colors_avoid)}
+            <small class="blabel">Marques et boutiques préférées</small>${picker('brands', ex.brands)}`)}
           ${drawer('Mes goûts', splitList(d.tastes).length, picker('tastes', d.tastes))}
           ${drawer('Mes hobbies', splitList(d.hobbies).length, picker('hobbies', d.hobbies))}
           ${drawer('Allergies', splitList(d.allergies).length, picker('allergies', d.allergies))}
@@ -1577,6 +1639,27 @@
         if (!c) return;
         if (c.dataset.cut) { cut = c.dataset.cut; $$('#cutSeg .chip', f).forEach((x) => x.classList.toggle('on', x === c)); paintCalc(); }
         else if (c.dataset.opt) c.classList.toggle('on');
+        else if (c.dataset.ov !== undefined) {
+          const grp = c.closest('[data-one]'), name = grp.dataset.one, was = c.classList.contains('on');
+          $$('.chip', grp).forEach((x) => x.classList.remove('on'));
+          if (!was) { c.classList.add('on'); f.elements[name + '_x'].value = ''; }
+          delete grp.dataset.auto;
+          if (name === 'bed' && !was && BED_AUTO[c.dataset.ov]) {
+            Object.entries(BED_AUTO[c.dataset.ov]).forEach(([k, val]) => {
+              const g = $(`[data-one="${k}"]`, f);
+              if (g && (g.dataset.auto === '1' || (!$('.chip.on', g) && !f.elements[k + '_x'].value.trim()))) {
+                $$('.chip', g).forEach((x) => x.classList.toggle('on', x.dataset.ov === val));
+                f.elements[k + '_x'].value = ''; g.dataset.auto = '1';
+              }
+            });
+          }
+        }
+      });
+      f.addEventListener('input', (e) => {
+        const n = e.target.name || '';
+        if (!n.endsWith('_x')) return;
+        const g = $(`[data-one="${n.slice(0, -2)}"]`, f);
+        if (g && e.target.value.trim()) { $$('.chip', g).forEach((x) => x.classList.remove('on')); delete g.dataset.auto; }
       });
       $('#pickAv').onclick = () => file.click();
       file.onchange = () => { st.file = file.files[0] || null; if (st.file) toast('Photo prête : enregistre pour valider'); };
@@ -1592,7 +1675,10 @@
           const text = ROWS.filter(([k]) => k !== 'shoe_size' && rows[k]).map(([k, l]) => (k === 'other' ? rows[k] : `${l} : ${rows[k]}`)).join('\n') || null;
           const cm = Object.fromEntries(Object.entries(readCm()).filter(([, x]) => x).map(([k, x]) => ['cm_' + k, x]));
           const sizes = { cut, ...(f.elements.show_advice.checked ? { show_advice: true } : {}), ...Object.fromEntries(Object.entries(rows).filter(([, x]) => x)), ...cm };
-          await q(sb.from('profile_details').upsert({ user_id: me.id, measurements: text, sizes, shoe_size: val('r_shoe_size'), tastes: pickValue(f, 'tastes'), hobbies: pickValue(f, 'hobbies'), allergies: pickValue(f, 'allergies'), dislikes: pickValue(f, 'dislikes') }));
+          const compact = (o) => { const r = Object.fromEntries(Object.entries(o).filter(([, x]) => x)); return Object.keys(r).length ? r : null; };
+          const home = compact({ bed: oneValue(f, 'bed'), duvet: oneValue(f, 'duvet'), duvet_thick: oneValue(f, 'duvet_thick'), cover: oneValue(f, 'cover'), fitted: oneValue(f, 'fitted'), pillow: oneValue(f, 'pillow'), pillowcase: oneValue(f, 'pillowcase'), cushion_size: oneValue(f, 'cushion_size'), cushion_style: pickValue(f, 'cushion_style'), throw: oneValue(f, 'throw'), sofa: oneValue(f, 'sofa'), curtains: oneValue(f, 'curtains'), bath: pickValue(f, 'bath') });
+          const extra = compact({ phone: oneValue(f, 'phone'), colors_like: pickValue(f, 'colors_like'), colors_avoid: pickValue(f, 'colors_avoid'), brands: pickValue(f, 'brands') });
+          await q(sb.from('profile_details').upsert({ user_id: me.id, home, extra, measurements: text, sizes, shoe_size: val('r_shoe_size'), tastes: pickValue(f, 'tastes'), hobbies: pickValue(f, 'hobbies'), allergies: pickValue(f, 'allergies'), dislikes: pickValue(f, 'dislikes') }));
           toast('Profil enregistré ✓'); viewProfile(true);
         } catch (err) { fail(err); } finally { btn.disabled = false; }
       };
@@ -1871,6 +1957,7 @@
       const body = openModal('Rejoindre un groupe', `<form id="joinForm"><label>Code d’invitation<input name="code" required placeholder="a1b2c3d4" autocapitalize="none" autocomplete="off"></label><button class="btn primary block" type="submit">Rejoindre</button></form>`);
       $('#joinForm', body).onsubmit = (e) => { e.preventDefault(); const c = e.target.elements.code.value.trim(); closeModal(); doJoin(c); };
     },
+    'copy-val': async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copié : ' + el.dataset.v); } catch (_) { toast('Sélectionne le texte et copie-le'); } },
     'copy-link': async (el) => { try { await navigator.clipboard.writeText(el.dataset.link); toast('Lien copié'); } catch (_) { toast('Sélectionne le lien et copie-le'); } },
     'share-link': async (el) => {
       if (navigator.share) { try { await navigator.share({ title: 'Gratitude', text: `Rejoins « ${el.dataset.name} » sur Gratitude`, url: el.dataset.link }); } catch (_) { /* annulé */ } }
