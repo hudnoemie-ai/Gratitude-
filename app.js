@@ -109,15 +109,15 @@
       </div></main>${DM.tabs('home')}`,
     list: () => `${DM.hdr('Noël 2026', true)}<main>
       <form class="qa" data-demo="quick"><input placeholder="Idée rapide : tape et valide…" disabled><button class="btn primary" type="button">${ICONS.plus}</button></form>
-      <div class="items">${DM.item('Casque audio', 79, `<button class="icon-btn fav on">${ICONS.heart}</button><div class="btn-row" style="gap:6px"><span class="icon-btn">${ICONS.edit}</span></div>`)}${DM.item('Plaid gris', 35, `<button class="icon-btn fav">${ICONS.heart}</button><div class="btn-row" style="gap:6px"><span class="icon-btn">${ICONS.edit}</span></div>`)}</div></main>${DM.tabs('home')}`,
+      <div class="items">${DM.item('Casque audio', 79, `<span class="btn small primary block">${ICONS.heart} Priorité</span><div class="icons"><span></span><span></span><span class="icon-btn" data-demo="menu">${ICONS.more}</span></div>`)}${DM.item('Plaid gris', 35, `<span class="btn small block">${ICONS.heart} Marquer prioritaire</span><div class="icons"><span></span><span></span><span class="icon-btn">${ICONS.more}</span></div>`)}</div></main>${DM.tabs('home')}`,
     groups: () => `${DM.hdr('Groupes', false)}<main>
       <div class="card"><h3>Famille</h3><small>4 membres</small>
         <div class="rrow" style="margin-top:10px"><span class="grow">Code d’invitation</span><b data-demo="code" style="letter-spacing:.15em;padding:4px 10px;background:var(--lavender)">K7M2QX</b></div></div></main>${DM.tabs('groups')}`,
     friend: (o = {}) => `${DM.hdr('Samuel', true)}<main>
       <div class="row"><span class="badge">${ICONS.user}Liste de Samuel</span><span class="btn small" data-demo="fiche" style="margin-left:auto">${ICONS.card} Voir sa fiche</span></div>
       <div class="items">
-        ${DM.item('Casque audio', 79, `<span class="btn small primary block" data-demo="take">Je le prends</span><span class="icon-btn" data-demo="coin">${ICONS.coins}</span><span class="icon-btn" data-demo="chat">${ICONS.chat}</span>`, o.wave ? `<span class="wpill on-card">${WAVE}Demande de cagnotte : réponds</span>` : '')}
-        ${DM.item('Pull en laine', 50, `<span class="who">Réservé</span><span class="icon-btn">${ICONS.chat}</span>`)}
+        ${DM.item('Casque audio', 79, `<span class="btn small primary block" data-demo="take">Je le prends</span><div class="icons"><span class="icon-btn" data-demo="coin">${ICONS.coins}</span><span class="icon-btn" data-demo="chat">${ICONS.chat}</span><span></span></div>`, o.wave ? `<span class="wpill on-card">${WAVE}Demande de cagnotte : réponds</span>` : '')}
+        ${DM.item('Pull en laine', 50, `<div class="rline"><span class="who">Réservé</span></div><div class="icons"><span></span><span class="icon-btn">${ICONS.chat}</span><span></span></div>`)}
       </div></main>${DM.tabs('home')}`,
     fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div></main>${DM.tabs('home')}`,
     pot: () => DEMO_SCREENS.friend({ wave: true }) + `<div class="modal" style="z-index:1"><div class="sheet"><div class="sheet-head"><h2>Cagnotte</h2></div><div class="sheet-body"><p class="fiche-item"><b>Casque audio</b><br><small>Prix 79 € · réuni 30 € · reste 49 €</small></p><span class="bar big"><i style="width:38%"></i></span><div class="rrow"><span class="grow">Marie</span><b>30 €</b></div><label>Ma participation (€)<input value="20" disabled></label><button class="btn primary block" data-demo="part">Je participe</button><button class="btn block" style="margin-top:8px">Je ne participe pas</button><button class="btn block" style="margin-top:8px">Je suis partant(e)</button></div></div></div>`,
@@ -134,21 +134,22 @@
     { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
     { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
     { s: () => DEMO_SCREENS.list(), k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici, ou colle le <b>lien d’un site</b> : l’appli récupère la photo, le nom et le prix toute seule. Tu peux aussi utiliser « Partager » depuis ton navigateur. Appuie ici.' },
-    { s: () => DEMO_SCREENS.home({ pinned: false }), k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
+    { s: () => DEMO_SCREENS.list(), id: 'menu', k: 'menu', t: 'Modifier ou supprimer', p: 'Le menu <b>⋯</b> de chaque carte permet de <b>modifier</b> ou de <b>supprimer</b> un cadeau (avec une confirmation avant de supprimer). Appuie dessus.' },
+    { s: () => DEMO_SCREENS.home({ pinned: false }), id: 'pin', k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
     { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
     { s: () => DEMO_SCREENS.friend(), k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
     { s: () => DEMO_SCREENS.fiche(), k: 'tab-home', t: 'Retour à la liste', p: 'Voilà sa fiche : pointure, goûts, ce qu’il n’aime pas. Reviens à la liste avec l’onglet <b>Listes</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'take', t: 'Réserve un cadeau', p: '<b>Je le prends</b> : le cadeau devient « réservé » pour tous les autres, donc pas de doublon. <b>Samuel, lui, ne voit jamais</b> qui a réservé quoi. Appuie dessus.' },
-    { s: () => DEMO_SCREENS.friend(), k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
+    { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
     { s: () => DEMO_SCREENS.budget(), k: 'slider', t: 'Un budget en fourchettes', p: 'Dans <b>Budget</b>, tu règles pour chaque personne une fourchette avec deux poignées (ici 20 à 50 €). L’appli te propose des cadeaux de leurs listes qui rentrent dedans. Appuie ici.' },
-    { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
+    { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → Revoir la visite guidée</b>.' }
   ];
-  function openTour() {
+  function openTour(startAt) {
     document.getElementById('demo')?.remove();
-    let i = 0;
+    let i = Math.max(0, DEMO_STEPS.findIndex((x) => x.id === startAt));
     const el = document.createElement('div');
     el.id = 'demo';
     el.innerHTML = '<div class="d-screen"></div><div class="d-block"></div><div class="d-spot" hidden></div><div class="d-tip"></div>';
@@ -191,6 +192,31 @@
     });
     addEventListener('resize', place);
     paint();
+  }
+
+  /* ------------------------------------------------------------ nouveautés */
+  // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
+  const NEWS = [
+    { id: '2026-12-06', big: true, date: '6 décembre 2026', title: 'Quoi de neuf ?', items: [
+      { t: 'Cagnotte sur proposition', p: 'Propose une cagnotte pour un gros cadeau : chacun répond « Je participe », « Je ne participe pas » ou « Je suis partant(e) ». Une main ✋ te prévient quand on attend ta réponse.', step: 'pot' },
+      { t: 'Notifications en bandeau', p: 'Quand l’appli est ouverte, un bandeau saumon t’avertit : nouvelle idée, cagnotte, message. Les cagnottes et messages restent dans la cloche.', step: 'notif' },
+      { t: 'Cartes plus claires', p: 'Un bouton « Je le prends » pleine largeur, puis cagnotte, discussion et menu ⋯ (modifier, supprimer) sur une ligne.', step: 'menu' },
+      { t: 'Listes épinglées', p: 'Épingle ta liste principale : elle passe en grande tuile en haut, les autres deviennent des bandeaux compacts.', step: 'pin' },
+      { t: 'Visite guidée', p: 'Une fausse appli te montre où appuyer et pourquoi. Tu peux la refaire dans Profil.', step: null }
+    ] }
+  ];
+  const lastBig = () => NEWS.find((n) => n.big);
+  async function markNewsSeen() {
+    const n = lastBig();
+    if (!n || !profile || profile.news_seen === n.id) return;
+    profile.news_seen = n.id;
+    try { await sb.from('profiles').update({ news_seen: n.id }).eq('id', me.id); } catch { /* reproposé */ }
+  }
+  function openNews(history) {
+    const list = history ? NEWS : [lastBig()];
+    const body = openModal(history ? 'Nouveautés' : 'Quoi de neuf ?', list.map((n) => `${history ? `<h3 class="news-date">${n.date}</h3>` : ''}${n.items.map((x) => `<div class="news-card"><strong>${x.t}</strong><p>${x.p}</p>${x.step ? `<button class="btn small" data-act="news-tour" data-step="${x.step}">Voir comment ça marche</button>` : ''}</div>`).join('')}`).join('') + (history ? '' : '<button class="btn primary block" data-act="close-modal" style="margin-top:6px">Compris</button>'));
+    if (!history) { markNewsSeen(); }
+    return body;
   }
 
   /* ------------------------------------------------------------ photos / liens */
@@ -1375,7 +1401,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a><button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>` + reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a><button class="card bilan-link" data-act="news" style="width:100%;text-align:left;font:inherit"><strong>Nouveautés</strong><small>Tout ce qui a changé dans Gratitude</small></button><button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>` + reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -1451,6 +1477,8 @@
   const acts = {
     'close-modal': () => closeModal(),
     tour: () => openTour(),
+    news: () => openNews(true),
+    'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
     'quick-photo': () => {
       const inp = document.createElement('input');
@@ -1842,7 +1870,8 @@
     window.addEventListener('online', () => { flushOutbox().then(() => route()); });
     window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
-    if (me && profile && !profile.tour_done && !localStorage.getItem('tourSkip:' + me.id)) setTimeout(() => openTour(true), 700);
+    if (me && profile && !profile.tour_done) { markNewsSeen(); setTimeout(() => openTour(), 700); }
+    else if (me && profile && lastBig() && profile.news_seen !== lastBig().id) setTimeout(() => openNews(false), 900);
     if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => refreshNotifs()).subscribe(); }
   }
   init();
