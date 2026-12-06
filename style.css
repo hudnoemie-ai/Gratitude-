@@ -100,7 +100,6 @@ main { max-width: 760px; margin: 0 auto; padding: 4px 16px 16px; display: grid; 
 }
 .fab svg { width: 26px; height: 26px; }
 /* photo rapide : toujours visible, au-dessus du bouton + */
-.fab.cam { bottom: calc(92px + env(safe-area-inset-bottom)); }
 
 /* ---- tuiles ruban (accueil) ---- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -211,8 +210,6 @@ form { display: grid; gap: 12px; }
 .fav-flag svg { width: 14px; height: 14px; fill: currentColor; }
 .fab.add { display: flex; align-items: center; width: auto; padding: 0 22px; border-radius: 999px; gap: 8px; background: var(--blue); font: inherit; font-weight: 700; box-shadow: 0 6px 16px rgba(8, 37, 103, .3); }
 .fab.add svg { width: 22px; height: 22px; }
-.fab.cam { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 6px 16px rgba(8, 37, 103, .3); }
-main:has(.fab.add) ~ .fab.cam { bottom: calc(160px + env(safe-area-inset-bottom)); }
 main { padding-bottom: 110px; }
 
 /* ---- aperçu image du formulaire ---- */
@@ -246,7 +243,7 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 /* ---- liste rapide ---- */
 .qa { display: flex; gap: 8px; }
 .qa input { flex: 1; border-color: var(--ink); }
-.qa .btn { width: 48px; padding: 0; }
+.qa .btn { width: 48px; padding: 0; flex: none; }
 .item.note { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; border-left: 6px solid var(--blue); }
 .item.note .open { flex: 1; min-width: 0; }
 .item.note .pic { display: none; }
