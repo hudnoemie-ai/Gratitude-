@@ -277,25 +277,29 @@
   function banner(n, more) {
     let b = $('#banner');
     if (!b) { b = document.createElement('div'); b.id = 'banner'; document.body.appendChild(b); }
-    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id : '#/'}">${n.title.startsWith('Proposition de cagnotte') || n.title.startsWith('Dernier rappel') ? WAVE : ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
+    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id : '#/'}">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE : n.kind === 'msg' ? ICONS.chat : ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
     b.classList.add('on');
     clearTimeout(b._t);
     const hide = () => b.classList.remove('on');
-    b._t = setTimeout(hide, 7000);
+    b._t = setTimeout(hide, 8000);
     b.querySelector('button').onclick = hide;
     b.querySelector('a').onclick = hide;
   }
   async function refreshNotifs() {
     if (!me) return;
     try {
-      const r = await sb.from('notifications').select('id, title, list_id', { count: 'exact' }).is('read_at', null).order('created_at', { ascending: false }).limit(20);
-      nUnread = r.count || 0;
-      const b = $('#topbar .bell .badge');
-      if (b) { b.textContent = nUnread; b.hidden = !nUnread; }
-      const fresh = (r.data || []).filter((n) => !bannered.has(n.id));
+      const r = await sb.from('notifications').select('id, title, list_id, kind', { count: 'exact' }).is('read_at', null).order('created_at', { ascending: false }).limit(30);
+      const rows = r.data || [];
+      const fresh = rows.filter((n) => !bannered.has(n.id));
+      const ideas = fresh.filter((n) => n.kind === 'idea').map((n) => n.id);
+      nUnread = Math.max(0, (r.count || 0) - ideas.length);
+      const bg = $('#topbar .bell .badge');
+      if (bg) { bg.textContent = nUnread; bg.hidden = !nUnread; }
       if (fresh.length && document.visibilityState === 'visible') {
         fresh.forEach((n) => bannered.add(n.id));
         banner(fresh[0], fresh.length - 1);
+        // une nouvelle idée n'apparaît que dans le bandeau : effacée tout de suite
+        if (ideas.length) await sb.from('notifications').delete().in('id', ideas);
       }
     } catch { /* hors ligne */ }
   }
@@ -625,7 +629,7 @@
     } else {
       foot = `<span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span>`;
     }
-    if (!isOwner) foot += `<button class="icon-btn" data-act="thread" data-id="${it.id}" aria-label="Discuter de ce cadeau">${ICONS.chat}</button>`;
+    if (!isOwner) foot += `<button class="icon-btn" data-act="thread" data-id="${it.id}" aria-label="Discuter de ce cadeau">${ICONS.chat}${cur?.unreadMsg?.has(it.id) ? '<b class="dot"></b>' : ''}</button>`;
     if (canEdit && !isOwner) foot += `<div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
     const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
@@ -651,10 +655,12 @@
       if (!isOwner && items.length) con = await q(sb.from('contributions').select('item_id, user_id, amount, who:user_id(first_name)').in('item_id', items.map((i) => i.id))).catch(() => []);
       let myResp = new Set();
       if (!isOwner && items.length) { const ids = items.map((i) => i.id); const [d, pa] = await Promise.all([q(sb.from('pot_declines').select('item_id').eq('user_id', me.id).in('item_id', ids)).catch(() => []), q(sb.from('pot_partants').select('item_id').eq('user_id', me.id).in('item_id', ids)).catch(() => [])]); myResp = new Set([...d, ...pa].map((r) => r.item_id)); }
+      let unreadMsg = new Set();
+      if (!isOwner) unreadMsg = new Set((await q(sb.from('notifications').select('item_id').eq('list_id', id).eq('kind', 'msg').is('read_at', null)).catch(() => [])).map((r) => r.item_id));
       let pots = [];
       if (!isOwner && items.length) pots = await q(sb.from('pots').select('*').in('item_id', items.map((i) => i.id))).catch(() => []);
       if (gen !== renderGen) return;
-      cur = { list, items, res, con, pots, myResp, isOwner, canEdit };
+      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit };
       paintList();
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
   }
@@ -1442,6 +1448,7 @@
       const it = cur.items.find((i) => i.id === el.dataset.id);
       if (!it) return;
       let ch = null;
+      sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('item_id', it.id).eq('kind', 'msg').is('read_at', null).then(() => { cur.unreadMsg?.delete(it.id); refreshNotifs(); });
       const paint = async (box) => {
         const rows = await q(sb.from('item_messages').select('id, user_id, body, created_at, who:user_id(first_name)').eq('item_id', it.id).order('created_at'));
         box.innerHTML = rows.length ? rows.map((m) => `<div class="msg ${m.user_id === me.id ? 'me' : ''}"><small>${m.user_id === me.id ? 'Toi' : esc(m.who?.first_name || 'Quelqu’un')} · ${new Date(m.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p>${esc(m.body)}</p></div>`).join('') : '<p class="muted">Aucun message. Lance la discussion !</p>';
@@ -1469,9 +1476,9 @@
     'pot-del': async (el) => { try { await q(sb.from('contributions').delete().eq('item_id', el.dataset.id).eq('user_id', me.id)); closeModal(); toast('Part retirée'); refresh(); } catch (e) { fail(e); } },
     notifs: async () => {
       let rows = [];
-      try { rows = await q(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40)); } catch (e) { return fail(e); }
+      try { rows = await q(sb.from('notifications').select('*').neq('kind', 'idea').order('created_at', { ascending: false }).limit(40)); } catch (e) { return fail(e); }
       const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `il y a ${Math.max(1, m)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
-      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}" data-act="notif-go" data-id="${n.id}"><span class="grow">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE + ' ' : ''}${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
+      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}" data-act="notif-go" data-id="${n.id}"><span class="grow">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE + ' ' : n.kind === 'msg' ? ICONS.chat + ' ' : ''}${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
       rows.forEach((n) => bannered.add(n.id));
       if (rows.some((n) => !n.read_at)) { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); refreshNotifs(); }
     },
@@ -1636,14 +1643,14 @@
     window.scrollTo(0, 0);
     const vv = $('#view');
     if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
-    if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }] : [])]);
+    if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }, { table: 'pots' }, { table: 'contributions' }, { table: 'pot_declines' }, { table: 'pot_partants' }, { table: 'notifications' }] : [])]);
     if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
     if (a === 'bilan') return run((qu) => viewBilan(qu));
     if (a === 'profile') return run((qu) => viewProfile(qu));
     if (a === 'budget') return run((qu) => viewBudget(qu));
-    return run((qu) => viewHome(qu), [{ table: 'lists' }]);
+    return run((qu) => viewHome(qu), [{ table: 'lists' }, { table: 'pots' }, { table: 'contributions' }, { table: 'pot_declines' }, { table: 'pot_partants' }]);
   }
 
   /* Partage : « Partager > Gratitude » depuis Chrome ou une appli de magasin */
@@ -1711,7 +1718,7 @@
     window.addEventListener('online', () => { flushOutbox().then(() => route()); });
     window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
-    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); }
+    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => refreshNotifs()).subscribe(); }
   }
   init();
 })();
