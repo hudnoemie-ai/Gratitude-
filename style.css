@@ -388,3 +388,17 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .bsum strong.over { color: #b3261e; }
 .rwrap input[type=range] { border: 0; padding: 0; box-shadow: none; outline: none; }
 .card > small.hint { display: block; margin-top: 8px; }
+
+/* ---- fil de discussion, bilan ---- */
+.thread { max-height: 46vh; overflow-y: auto; display: grid; gap: 8px; padding: 4px 0 10px; }
+.msg { background: var(--soft); padding: 8px 10px; max-width: 86%; justify-self: start; }
+.msg.me { background: var(--lavender); justify-self: end; }
+.msg small { display: block; color: var(--blue); font-weight: 700; font-size: .72rem; }
+.msg p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.thr-form { display: flex; gap: 8px; }
+.thr-form input { flex: 1; min-width: 0; }
+.bilan-link { display: block; text-decoration: none; color: inherit; margin-bottom: 12px; border-left: 4px solid var(--blue); }
+.bilan-link strong { display: block; color: var(--ink); }
+.bilan-link small { color: var(--teal); }
+.brow { margin-bottom: 12px; }
+.brow .bar { display: block; margin-top: 4px; }

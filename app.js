@@ -34,6 +34,7 @@
     back: ic('M15 18l-6-6 6-6'),
     gift: ic('M20 12v10H4V12|M2 7h20v5H2z|M12 22V7|M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z|M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z'),
     users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
+    chat: ic('M4 5h16v11H9l-5 4z'),
     bell: ic('M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8|M10.3 20a2 2 0 0 0 3.4 0'),
     coins: ic('M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M14.5 9.5c-.3-.8-1.2-1.3-2.5-1.3-1.5 0-2.5.7-2.5 1.8 0 2.6 5.2 1.2 5.2 3.8 0 1.1-1.1 1.8-2.7 1.8-1.4 0-2.4-.6-2.7-1.5|M12 6.5v1.7|M12 15.8v1.7'),
     card: ic('M3 5h18v14H3z|M7 10h4|M7 14h7|M16 10h1'),
@@ -601,6 +602,7 @@
     } else {
       foot = `<span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span>`;
     }
+    if (!isOwner) foot += `<button class="icon-btn" data-act="thread" data-id="${it.id}" aria-label="Discuter de ce cadeau">${ICONS.chat}</button>`;
     if (canEdit && !isOwner) foot += `<div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
     const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
@@ -1063,7 +1065,7 @@
         ${lists.length ? `<div class="plists" style="margin-bottom:10px">${lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.grp?.name ? ' · ' + esc(l.grp.name) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div>${ideas.length ? thumbs(ideas) : ''}` : '<div class="card empty"><p>Aucune liste partagée avec toi.</p></div>'}
 
         ${todo.length ? `<h2 class="section-title">Ce que tu as réservé pour ${esc(name)}</h2>
-        <div class="card">${todo.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${num(i.price) != null ? eur(i.price) : '—'}</b><button class="btn small" data-act="gh-done" data-id="${i.id}" data-t="${esc(i.title)}">Offert</button></div>`).join('')}
+        <div class="card">${todo.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${num(i.price) != null ? eur(i.price) : '—'}</b><button class="btn small" data-act="gh-done" data-id="${i.id}" data-t="${esc(i.title)}" data-price="${num(i.price) ?? ''}" data-occ="${esc(i.list?.title || '')}">Offert</button></div>`).join('')}
         <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div></div>` : ''}
 
         <h2 class="section-title">Déjà offert par toi</h2>
@@ -1181,6 +1183,30 @@
     </div></details>`;
   }
 
+  async function viewBilan(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Bilan de l’année', back: '#/profile', tab: 'profile' });
+    if (!quiet) v.innerHTML = loading;
+    try {
+      const year = ui.bilanYear || new Date().getFullYear();
+      const rows = await q(sb.from('gift_history').select('id, title, price, occasion, recipient_id, who:recipient_id(first_name)').eq('giver_id', me.id).eq('year', year));
+      const yrs = await q(sb.from('gift_history').select('year').eq('giver_id', me.id));
+      if (gen !== renderGen) return;
+      const years = [...new Set([new Date().getFullYear(), ...yrs.map((r) => r.year)])].sort((a, b) => b - a);
+      const total = rows.reduce((t, r) => t + Number(r.price || 0), 0);
+      const grp = (key, label) => {
+        const m = new Map();
+        rows.forEach((r) => { const k = key(r) || 'Autre'; const o = m.get(k) || { n: 0, t: 0 }; o.n++; o.t += Number(r.price || 0); m.set(k, o); });
+        return [...m].sort((a, b) => b[1].t - a[1].t).map(([k, o]) => ({ k, ...o }));
+      };
+      const bars = (arr) => { const mx = Math.max(1, ...arr.map((a) => a.t)); return arr.map((a) => `<div class="brow"><div class="rgroup"><strong>${esc(a.k)}</strong><span>${eur(a.t)} · ${a.n} cadeau${a.n > 1 ? 'x' : ''}</span></div><span class="bar"><i style="width:${(a.t / mx) * 100}%"></i></span></div>`).join(''); };
+      v.innerHTML = `<div class="seg" style="margin-bottom:10px">${years.map((y) => `<button type="button" class="chip ${y === year ? 'on' : ''}" data-act="byear" data-y="${y}">${y}</button>`).join('')}</div>
+        <div class="card bsum"><div><small>Dépensé</small><strong>${eur(total)}</strong></div><div><small>Cadeaux offerts</small><strong>${rows.length}</strong></div></div>
+        ${rows.length ? `<h2 class="section-title">Par personne</h2><div class="card">${bars(grp((r) => r.who?.first_name))}</div>
+        <h2 class="section-title">Par événement</h2><div class="card">${bars(grp((r) => r.occasion))}</div>` : '<div class="card empty"><p>Rien pour ' + year + '. Sur la fiche d’un proche, appuie sur « Offert » une fois le cadeau donné : il apparaîtra ici.</p></div>'}`;
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
   async function viewProfile(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mon profil', tab: 'profile' });
@@ -1198,7 +1224,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a>` + reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -1294,6 +1320,7 @@
       await q(sb.from('items').delete().eq('id', el.dataset.id));
       cur.items = cur.items.filter((i) => i.id !== el.dataset.id); paintList();
     },
+    byear: (el) => { ui.bilanYear = Number(el.dataset.y); refresh(); },
     bkey: (el) => { bud.cfg.key = el.dataset.k; saveBud(); bud.res = null; paintBudget(); },
     bprio: (el) => { bperson(el.dataset.p).prio = Number(el.dataset.n); saveBud(); bud.res = null; paintBudget(); },
     bplan: () => { bud.res = planBudget(); paintBudget(); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); },
@@ -1313,7 +1340,7 @@
     },
     'gh-done': async (el) => {
       const uid = location.hash.split('/')[2];
-      try { await q(sb.from('gift_history').insert({ recipient_id: uid, title: el.dataset.t })); toast('Ajouté à l’historique 🎁'); } catch (e) { fail(e); }
+      try { await q(sb.from('gift_history').insert({ recipient_id: uid, title: el.dataset.t, price: el.dataset.price ? Number(el.dataset.price) : null, occasion: el.dataset.occ || null })); toast('Ajouté à l’historique 🎁'); } catch (e) { fail(e); }
       refresh();
     },
     'gh-del': async (el) => { try { await q(sb.from('gift_history').delete().eq('id', el.dataset.id)); } catch (e) { fail(e); } refresh(); },
@@ -1340,16 +1367,20 @@
       const mineC = cs.find((c) => c.user_id === me.id);
       const rest = pr ? Math.max(0, pr - got + (mineC ? Number(mineC.amount) : 0)) : 0;
       const mineNo = await q(sb.from('pot_declines').select('item_id').eq('item_id', it.id).eq('user_id', me.id)).then((r) => r.length > 0).catch(() => false);
+      const partants = await q(sb.from('pot_partants').select('user_id, who:user_id(first_name)').eq('item_id', it.id)).catch(() => []);
+      const mineP = partants.some((p) => p.user_id === me.id);
       const nNo = await sb.rpc('pot_decline_count', { p_item: it.id }).then((r) => r.data || 0).catch(() => 0);
       const open = pt.state === 'open', creator = pt.by_user === me.id;
       const dl = pt.deadline ? new Date(pt.deadline + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
       const body = openModal('Cagnotte', `<p class="fiche-item"><b>${esc(it.title)}</b><br><small>${pr ? `Prix ${eur(pr)} · ` : ''}réuni ${eur(got)}${pr ? ` · reste ${eur(Math.max(0, pr - got))}` : ''}${dl ? ` · jusqu’au ${dl}` : ''}${open ? '' : ' · terminée'}</small></p>
         ${pr ? `<span class="bar big"><i style="width:${Math.min(100, (got / pr) * 100)}%"></i></span>` : ''}
         ${cs.length ? cs.map((c) => `<div class="rrow"><span class="grow">${esc(c.who?.first_name || '?')}${c.user_id === me.id ? ' (toi)' : ''}</span><b>${eur(c.amount)}</b></div>`).join('') : '<p class="muted">Personne n’a encore participé.</p>'}
+        ${partants.length ? `<p class="hint">Partant${partants.length > 1 ? 's' : ''} : ${partants.map((p) => esc(p.who?.first_name || 'quelqu’un')).join(', ')}</p>` : ''}
         ${nNo ? `<p class="hint">${nNo} personne${nNo > 1 ? 's' : ''} ne participe${nNo > 1 ? 'nt' : ''} pas.</p>` : ''}
         ${pr && got >= pr ? '<p class="hint">Objectif atteint 🎉 Mettez-vous d’accord sur qui achète.</p>' : ''}
         <p class="hint">L’appli organise, elle ne gère pas l’argent : virement, Lydia ou espèces se règlent entre vous.</p>
         ${open ? `<form id="potForm" style="margin-top:12px"><label>Ma participation (€)<input name="a" inputmode="decimal" required value="${mineC ? esc(String(mineC.amount).replace('.', ',')) : (rest ? Math.ceil(rest / 2) : '')}"></label><button class="btn primary block" type="submit">${mineC ? 'Modifier ma part' : 'Je participe'}</button></form>
+        ${mineC ? '' : `<button class="btn block" data-act="pot-partant" data-id="${it.id}" data-on="${mineP ? 0 : 1}" style="margin-top:8px">${mineP ? 'Je ne suis plus partant(e)' : 'Je suis partant(e)'}</button>`}
         ${mineC ? `<button class="btn block" data-act="pot-del" data-id="${it.id}" style="margin-top:8px">Retirer ma part</button>` : mineNo ? '' : `<button class="btn block" data-act="pot-no" data-id="${it.id}" style="margin-top:8px">Je ne participe pas</button>`}
         ${creator ? `<button class="btn danger block" data-act="pot-close" data-id="${it.id}" style="margin-top:8px">Clôturer la cagnotte</button>` : ''}` : ''}`);
       const pf = $('#potForm', body);
@@ -1369,6 +1400,37 @@
         await q(sb.from('pot_declines').upsert({ item_id: el.dataset.id }, { onConflict: 'item_id,user_id' }));
         closeModal(); toast('Noté'); refresh();
       } catch (e) { fail(e); }
+    },
+    'pot-partant': async (el) => {
+      try {
+        if (el.dataset.on === '1') await q(sb.from('pot_partants').upsert({ item_id: el.dataset.id }, { onConflict: 'item_id,user_id' }));
+        else await q(sb.from('pot_partants').delete().eq('item_id', el.dataset.id).eq('user_id', me.id));
+        closeModal(); refresh();
+      } catch (e) { fail(e); }
+    },
+    thread: async (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id);
+      if (!it) return;
+      let ch = null;
+      const paint = async (box) => {
+        const rows = await q(sb.from('item_messages').select('id, user_id, body, created_at, who:user_id(first_name)').eq('item_id', it.id).order('created_at'));
+        box.innerHTML = rows.length ? rows.map((m) => `<div class="msg ${m.user_id === me.id ? 'me' : ''}"><small>${m.user_id === me.id ? 'Toi' : esc(m.who?.first_name || 'Quelqu’un')} · ${new Date(m.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p>${esc(m.body)}</p></div>`).join('') : '<p class="muted">Aucun message. Lance la discussion !</p>';
+        box.scrollTop = box.scrollHeight;
+      };
+      const body = openModal(`Discussion : ${it.title}`, `<p class="hint">Visible seulement par ceux qui voient les réservations, jamais par ${esc((cur.list.for_user_id ? cur.list.subj?.first_name : cur.list.owner?.first_name) || 'la personne concernée')}.</p><div class="thread" id="thr">…</div>
+        <form id="thrForm" class="thr-form"><input name="m" maxlength="500" placeholder="Ton message" autocomplete="off" required><button class="btn primary" type="submit">Envoyer</button></form>`);
+      const box = $('#thr', body);
+      await paint(box).catch(fail);
+      ch = sb.channel('thr-' + it.id + Math.random().toString(36).slice(2)).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'item_messages', filter: `item_id=eq.${it.id}` }, () => paint(box).catch(() => {})).subscribe();
+      const stop = () => { if (ch) { sb.removeChannel(ch); ch = null; } };
+      new MutationObserver((_, ob) => { if (!document.body.contains(body)) { stop(); ob.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+      $('#thrForm', body).onsubmit = async (e) => {
+        e.preventDefault();
+        const inp = e.target.elements.m, t = inp.value.trim();
+        if (!t) return;
+        inp.value = '';
+        try { await q(sb.from('item_messages').insert({ item_id: it.id, body: t })); await paint(box); } catch (er) { fail(er); }
+      };
     },
     'pot-close': async (el) => {
       if (!confirm('Clôturer la cagnotte ? Le cadeau pourra de nouveau être réservé.')) return;
@@ -1548,6 +1610,7 @@
     if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
+    if (a === 'bilan') return run((qu) => viewBilan(qu));
     if (a === 'profile') return run((qu) => viewProfile(qu));
     if (a === 'budget') return run((qu) => viewBudget(qu));
     return run((qu) => viewHome(qu), [{ table: 'lists' }]);
