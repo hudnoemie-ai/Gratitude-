@@ -21,7 +21,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
 body {
-  margin: 0; color: var(--ink); background: var(--bg);
+  margin: 0; color: var(--ink); background: transparent;
   font: 16px/1.45 var(--font);
   padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
@@ -106,18 +106,18 @@ main { max-width: 760px; margin: 0 auto; padding: 4px 16px 16px; display: grid; 
 @media (min-width: 640px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tile {
   position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-  min-height: 172px; padding: 62px 14px 14px; background: var(--blue); color: #fff; overflow: hidden;
+  min-height: 172px; padding: 62px 14px 14px; background: var(--t1, var(--blue)); color: var(--tile-ink, #fff); overflow: hidden;
 }
-.tile::before, .tile::after { content: ""; position: absolute; background: rgba(255, 255, 255, .22); }
+.tile::before, .tile::after { content: ""; position: absolute; background: var(--ribbon, rgba(255, 255, 255, .22)); }
 .tile::before { top: 0; bottom: 0; right: 30px; width: 20px; }
 .tile::after { left: 0; right: 0; top: 28px; height: 20px; }
-.tile:nth-child(4n+2) { background: var(--denim); }
-.tile:nth-child(4n+3) { background: var(--teal); }
-.tile:nth-child(4n+4) { background: var(--queen); }
+.tile:nth-child(4n+2) { background: var(--t2, var(--denim)); }
+.tile:nth-child(4n+3) { background: var(--t3, var(--teal)); }
+.tile:nth-child(4n+4) { background: var(--t4, var(--queen)); }
 .tile .n { position: relative; z-index: 1; font-size: 2.7rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
 .tile .t { position: relative; z-index: 1; width: calc(100% - 38px); }
 .tile strong { display: block; font-size: 1rem; line-height: 1.15; overflow-wrap: anywhere; }
-.tile small { display: block; color: #e4ecfa; font-size: .78rem; margin-top: 3px; }
+.tile small { display: block; color: var(--tile-ink-2, #e4ecfa); font-size: .78rem; margin-top: 3px; }
 .tile.new { background: transparent; color: var(--queen); border: 2px dashed var(--queen); padding: 14px; align-items: center; justify-content: center; font: inherit; font-weight: 600; cursor: pointer; }
 .tile.new::before, .tile.new::after { display: none; }
 .tile.new svg { width: 32px; height: 32px; }
@@ -493,13 +493,13 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
   color-scheme: dark;
 }
 :root[data-theme=dark] .item .pic img { mix-blend-mode: normal; background: #fff; }
-:root[data-theme=dark] .tile { color: #fff; }
+:root[data-theme=dark] .tile { color: var(--tile-ink, #fff); }
 :root[data-theme=dark] input, :root[data-theme=dark] select, :root[data-theme=dark] textarea { color: var(--ink); }
 :root[data-theme=dark] .item .pic .ext, :root[data-theme=dark] .fav-flag { color: var(--ink); }
 .danger-zone summary { cursor: pointer; font-weight: 700; color: var(--danger); }
 .bday .j { color: #ccccff; }
 .bday small, .bday .when { color: #cfd8f0; }
-.tile small { color: rgba(255, 255, 255, .85); }
+.tile small { color: var(--tile-ink-2, rgba(255, 255, 255, .85)); }
 
 /* À propos (Isara) */
 .about { display:flex; align-items:center; gap:14px; }
@@ -518,3 +518,49 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .fline .cp { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
 .frow { align-items: center; }
 .frow b { flex: 1; text-align: right; }
+
+/* ---- thèmes de saison (couleurs) : le bleu de base reste le défaut, Hiver = bleu + flocons ---- */
+:root[data-season=spring] {
+  --bg: #fdf1f5; --surface: #fff8fb; --soft: #f8dce8; --line: #f1bfd3; --ink: #6b1f3f; --ink-2: #8a4560;
+  --blue: #9b3158; --denim: #b8486f; --teal: #a63a63; --queen: #a5557a; --sky: #f49ab6; --lav: #f8c2da; --lavender: #f8c2da; --strong: #9b3158;
+  --t1: #e7a0b4; --t2: #f49ab6; --t3: #ee8fae; --t4: #f8c2da; --tile-ink: #5a1232; --tile-ink-2: #5a1232; --ribbon: rgba(255,255,255,.45);
+  --sd1: #f8b9ce; --sd2: #f49ab6; --sd3: #fbd0df; --sd4: #c7e3b5;
+}
+:root[data-season=summer] {
+  --bg: #fff9e6; --surface: #fffdf3; --soft: #fcefc4; --line: #f0dda0; --ink: #0b4d66; --ink-2: #2f6f87;
+  --blue: #0e5c7a; --denim: #2c7f9c; --teal: #0e5c7a; --queen: #3c7f96; --sky: #8ccbdd; --lav: #cdeaf2; --lavender: #cdeaf2; --strong: #0e5c7a;
+  --t1: #ffd66e; --t2: #8ccbdd; --t3: #ffc94a; --t4: #b8e0ec; --tile-ink: #0b4d66; --tile-ink-2: #0b4d66; --ribbon: rgba(255,255,255,.5);
+  --sd1: #ffc93c; --sd2: #8ccbdd; --sd3: #f3d9a0; --sd4: #f29e8e;
+}
+:root[data-season=autumn] {
+  --bg: #fff3e6; --surface: #fff9f2; --soft: #fce3cb; --line: #f2cba3; --ink: #7a360c; --ink-2: #94501f;
+  --blue: #a24a12; --denim: #c0661f; --teal: #b35a1a; --queen: #a8602c; --sky: #ffb067; --lav: #ffe0c2; --lavender: #ffe0c2; --strong: #a24a12;
+  --t1: #e8832f; --t2: #f0a050; --t3: #ffb067; --t4: #f5b785; --tile-ink: #4a1f05; --tile-ink-2: #4a1f05; --ribbon: rgba(255,255,255,.4);
+  --sd1: #e8832f; --sd2: #d2691e; --sd3: #a24a12; --sd4: #f4a03c;
+}
+:root[data-season=winter] { --sd1: #c9d8ec; --sd2: #e4ecf7; --sd3: #7fa0c8; --sd4: #bfd0e6; }
+/* mode sombre : mêmes saisons, teintes plus profondes */
+:root[data-season=spring][data-theme=dark] {
+  --bg: #2a0f1c; --surface: #3a1828; --soft: #4a2236; --line: #6a3050; --ink: #fbe3ee; --ink-2: #e5b0c8;
+  --blue: #b23d6a; --denim: #c9507c; --teal: #d9779a; --queen: #e59ab6; --lav: #5a2342; --lavender: #5a2342; --strong: #8c2a52;
+  --t1: #9a2d58; --t2: #a8335f; --t3: #852649; --t4: #721f40; --tile-ink: #fff; --tile-ink-2: #fff; --ribbon: rgba(255,255,255,.18);
+  --sd1: #6a2a48; --sd2: #8a3a5e; --sd3: #4a1d33; --sd4: #2f4a2b;
+}
+:root[data-season=summer][data-theme=dark] {
+  --bg: #06202b; --surface: #0b3040; --soft: #124456; --line: #1d6074; --ink: #fff3cf; --ink-2: #b9dbe6;
+  --blue: #1f86a8; --denim: #2f9bbd; --teal: #6fc0d8; --queen: #8fd0e2; --lav: #124a5e; --lavender: #124a5e; --strong: #14688a;
+  --t1: #8a600f; --t2: #1a6a88; --t3: #7a540d; --t4: #145670; --tile-ink: #fff; --tile-ink-2: #fff; --ribbon: rgba(255,255,255,.18);
+  --sd1: #b8892a; --sd2: #1d6e8a; --sd3: #5b4d2a; --sd4: #a04c3c;
+}
+:root[data-season=autumn][data-theme=dark] {
+  --bg: #24120a; --surface: #34190e; --soft: #46241a; --line: #6a3a22; --ink: #ffe9d6; --ink-2: #e8c4a2;
+  --blue: #c0621f; --denim: #d27a35; --teal: #e09a5a; --queen: #eab07c; --lav: #5a3118; --lavender: #5a3118; --strong: #a24a12;
+  --t1: #9a4a15; --t2: #a65718; --t3: #853c0f; --t4: #743409; --tile-ink: #fff; --tile-ink-2: #fff; --ribbon: rgba(255,255,255,.18);
+  --sd1: #a8571c; --sd2: #8a4414; --sd3: #6b3410; --sd4: #b87a2a;
+}
+:root[data-season=winter][data-theme=dark] { --sd1: #27406f; --sd2: #1a2f5c; --sd3: #3d5f96; --sd4: #34528a; }
+/* décors : derrière le contenu, ne gênent aucun appui */
+#season-decor { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, 760px); transform: translateX(-50%); z-index: 0; pointer-events: none; background: no-repeat left top / 100% calc((100% - 60px - env(safe-area-inset-bottom)) / .898); }
+#app { position: relative; z-index: 1; }
+:root[data-theme=dark] #season-decor { opacity: .75; }
+.seasons { flex-wrap: wrap; }

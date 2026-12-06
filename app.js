@@ -138,19 +138,19 @@
     { s: () => DEMO_SCREENS.form(), k: 'for', t: 'Pour qui ?', p: '<b>Pour moi</b> : tes souhaits, tes proches réservent sans que tu voies qui. <b>Pour quelqu’un</b> : tes idées pour une autre personne, qu’elle ne verra jamais. Appuie ici pour continuer.' },
     { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
     { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
-    { s: () => DEMO_SCREENS.list(), k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici et valide avec <b>+</b>. L’icône <b>appareil photo</b> prend une photo en magasin en un appui. Le bouton flottant <b>Ajouter</b> propose Photo, <b>Lien</b> (l’appli récupère la photo, le nom et le prix toute seule) ou Note rapide. Appuie ici.' },
+    { s: () => DEMO_SCREENS.list(), id: 'ajout', k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici et valide avec <b>+</b>. L’icône <b>appareil photo</b> prend une photo en magasin en un appui. Le bouton flottant <b>Ajouter</b> propose Photo, <b>Lien</b> (l’appli récupère la photo, le nom et le prix toute seule) ou Note rapide. Appuie ici.' },
     { s: () => DEMO_SCREENS.list(), id: 'menu', k: 'menu', t: 'Modifier ou supprimer', p: 'Le menu <b>⋯</b> de chaque carte permet de <b>modifier</b> ou de <b>supprimer</b> un cadeau (avec une confirmation avant de supprimer). Appuie dessus.' },
     { s: () => DEMO_SCREENS.home({ pinned: false }), id: 'pin', k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
     { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
-    { s: () => DEMO_SCREENS.friend(), k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.friend(), id: 'fichemaison', k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
     { s: () => DEMO_SCREENS.fiche(), k: 'tab-home', t: 'Retour à la liste', p: 'Voilà sa fiche : pointure, goûts, ce qu’il n’aime pas, et sa <b>Maison</b> (taille du lit, couette, coussins…) avec un bouton <b>Copier</b> sur chaque dimension. Reviens à la liste avec l’onglet <b>Listes</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'take', t: 'Réserve un cadeau', p: '<b>Je le prends</b> : le cadeau devient « réservé » pour tous les autres, donc pas de doublon. <b>Samuel, lui, ne voit jamais</b> qui a réservé quoi. Appuie dessus.' },
     { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
-    { s: () => DEMO_SCREENS.budget(), k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
+    { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
-    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
   ];
   function openTour(startAt) {
@@ -201,14 +201,33 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06e';
+  const APP_VERSION = '2026.12.06h';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
+  /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
+  const SEASONS = { winter: 'Hiver', spring: 'Printemps', summer: 'Été', autumn: 'Automne' };
+  const seasonNow = (d = new Date()) => { const v = (d.getMonth() + 1) * 100 + d.getDate(); return v >= 1221 || v < 320 ? 'winter' : v < 621 ? 'spring' : v < 922 ? 'summer' : 'autumn'; };
+  const getSeasonPref = () => localStorage.getItem('season') || 'auto';
+  const activeSeason = () => { const p = getSeasonPref(); return p === 'base' ? null : p === 'auto' ? seasonNow() : (SEASONS[p] ? p : null); };
+  function paintDecor(se) {
+    let el = document.getElementById('season-decor');
+    if (!se) { el?.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'season-decor'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
+    if (el.dataset.s !== se) {
+      el.dataset.s = se;
+      el.style.backgroundImage = `url(decor/${se}.png)`;
+    }
+  }
+  const BAR = { light: { spring: '#9b3158', summer: '#0e5c7a', autumn: '#a24a12' }, dark: { spring: '#2a0f1c', summer: '#06202b', autumn: '#24120a' } };
   function applyTheme() {
     const t = getTheme();
     const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0a1530' : '#082567');
+    const se = activeSeason(), root = document.documentElement;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    if (se) root.dataset.season = se; else delete root.dataset.season;
+    paintDecor(se);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', (BAR[dark ? 'dark' : 'light'][se]) || (dark ? '#0a1530' : '#082567'));
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   async function viewSettings() {
     const gen = ++renderGen;
@@ -220,6 +239,9 @@
       <div class="card"><p class="muted" style="margin-bottom:8px">Thème de l’appli</p>
         <div class="seg">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button type="button" class="chip ${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
         <p class="hint" style="margin-top:10px">« Automatique » suit le réglage de ton téléphone.</p></div>
+      <div class="card"><p class="muted" style="margin-bottom:8px">Thème de saison</p>
+        <div class="seg seasons">${[['auto', 'Automatique'], ['base', 'Bleu de base'], ['winter', 'Hiver'], ['spring', 'Printemps'], ['summer', 'Été'], ['autumn', 'Automne']].map(([k, n]) => `<button type="button" class="chip ${getSeasonPref() === k ? 'on' : ''}" data-act="season" data-v="${k}">${n}</button>`).join('')}</div>
+        <p class="hint" style="margin-top:10px">« Automatique » suit la saison (maintenant : ${SEASONS[seasonNow()]}) : couleurs et décors changent le 20 mars, le 21 juin, le 22 septembre et le 21 décembre. « Bleu de base » garde l’appli bleue d’origine, sans décor.</p></div>
       <h2 class="section-title">Bilan</h2>
       <button class="card bilan-link" data-act="bilan-open" data-from="settings" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
       <h2 class="section-title">Aide</h2>
@@ -246,6 +268,12 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-06b', big: true, date: '6 décembre 2026', title: 'Quoi de neuf ?', items: [
+      { t: 'Thèmes de saison', p: 'L’appli change de couleurs et de décors à chaque saison : hiver, printemps, été, automne. Tu peux rester sur le bleu d’origine, ou choisir une saison, dans Réglages → Apparence.', step: 'reglages' },
+      { t: 'Maison et fondamentaux', p: 'Ton profil a deux nouveaux tiroirs : Maison (lit, couette, coussins…) et Mes fondamentaux (téléphone, couleurs, marques). Sur la fiche d’un proche, un bouton Copier sur chaque dimension.', step: 'fichemaison' },
+      { t: 'Budget en 3 propositions', p: 'Un plafond par personne, un nombre de cadeaux si tu veux, et trois propositions : économique, équilibrée, haut de budget.', step: 'budget' },
+      { t: 'Photo et ajout plus discrets', p: 'Plus de bouton rond flottant : l’icône appareil photo est dans la barre « Idée rapide » d’une liste, et « Ajouter » propose Photo, Lien ou Note rapide.', step: 'ajout' }
+    ] },
     { id: '2026-12-06', big: true, date: '6 décembre 2026', title: 'Quoi de neuf ?', items: [
       { t: 'Cagnotte sur proposition', p: 'Propose une cagnotte pour un gros cadeau : chacun répond « Je participe », « Je ne participe pas » ou « Je suis partant(e) ». Une main ✋ te prévient quand on attend ta réponse.', step: 'pot' },
       { t: 'Notifications en bandeau', p: 'Quand l’appli est ouverte, un bandeau saumon t’avertit : nouvelle idée, cagnotte, message. Les cagnottes et messages restent dans la cloche.', step: 'notif' },
@@ -1689,6 +1717,7 @@
   const acts = {
     'close-modal': () => closeModal(),
     tour: () => openTour(),
+    season: (el) => { localStorage.setItem('season', el.dataset.v); applyTheme(); $$('[data-act=season]').forEach((b) => b.classList.toggle('on', b === el)); },
     theme: (el) => { localStorage.setItem('theme', el.dataset.v); applyTheme(); $$('[data-act=theme]').forEach((b) => b.classList.toggle('on', b === el)); },
     'del-account': () => {
       const body = openModal('Supprimer mon compte', `<p>Cette action est <b>définitive</b> : ton profil, tes listes, tes réservations et les groupes que tu as créés seront effacés.</p><p class="hint" style="margin-top:8px">Pour confirmer, écris <b>SUPPRIMER</b> ci-dessous.</p><form id="delForm"><input name="w" autocomplete="off" placeholder="SUPPRIMER"><button class="btn danger block" type="submit" style="margin-top:10px" disabled>Supprimer définitivement</button></form>`);
