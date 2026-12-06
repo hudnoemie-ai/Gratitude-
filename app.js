@@ -201,33 +201,20 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06f';
+  const APP_VERSION = '2026.12.06g';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const SEASONS = { winter: 'Hiver', spring: 'Printemps', summer: 'Été', autumn: 'Automne' };
   const seasonNow = (d = new Date()) => { const v = (d.getMonth() + 1) * 100 + d.getDate(); return v >= 1221 || v < 320 ? 'winter' : v < 621 ? 'spring' : v < 922 ? 'summer' : 'autumn'; };
   const getSeasonPref = () => localStorage.getItem('season') || 'auto';
   const activeSeason = () => { const p = getSeasonPref(); return p === 'base' ? null : p === 'auto' ? seasonNow() : (SEASONS[p] ? p : null); };
-  const sdc = (i) => `style="fill:var(--sd${i})"`;
-  const place = (arr, fn) => arr.map(([x, y, s, r], i) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${fn(i)}</g>`).join('');
-  const FLAKE = (i) => `<g style="stroke:var(--sd${i % 2 ? 3 : 1});fill:none" stroke-width="1.7" stroke-linecap="round"><path d="M0-11V11M-9.5-5.5L9.5 5.5M-9.5 5.5L9.5-5.5M-3-9L0-6L3-9M-3 9L0 6L3 9"/></g>`;
-  const PETAL = (i) => `<path ${sdc((i % 3) + 1)} d="M0 0C-7-4-8-13-3-17L0-14L3-17C8-13 7-4 0 0Z"/>`;
-  const LEAF = (i) => `<path ${sdc((i % 4) + 1)} d="M0-12L3-6L9-8L6-2L12 0L5 3L6 9L0 6L-6 9L-5 3L-12 0L-6-2L-9-8L-3-6Z"/><path d="M0 6V13" style="stroke:var(--sd3)" stroke-width="2" stroke-linecap="round"/>`;
-  const SIDES = [[8, 215, 1.5, 10], [378, 250, 1.3, 30], [10, 300, 1.4, 0], [380, 340, 1.8, 15], [8, 470, 1.6, 20], [378, 560, 1.4, 5], [16, 650, 1.8, 12], [372, 700, 1.5, 0]];
-  const DECOR = {
-    winter: () => ({ main: place(SIDES, FLAKE), bottom: `<path ${sdc(1)} d="M0 110V68C60 46 110 84 190 66S330 44 390 70V110Z"/><path ${sdc(2)} d="M0 110V86C70 70 130 100 210 84S330 72 390 90V110Z"/><g ${sdc(3)}><path d="M40 84L50 60L60 84Z"/><path d="M312 80L324 52L336 80Z"/><path d="M340 86L348 68L356 86Z"/></g>` }),
-    spring: () => ({ main: place(SIDES, PETAL), bottom: `<path ${sdc(4)} d="M0 110V80C70 62 130 92 200 76S330 64 390 82V110Z"/><path ${sdc(4)} opacity=".6" d="M0 110V94C80 82 150 104 230 92S340 86 390 98V110Z"/><g ${sdc(2)}><circle cx="52" cy="76" r="5"/><circle cx="120" cy="84" r="4"/><circle cx="300" cy="72" r="5"/><circle cx="352" cy="80" r="4"/></g>` }),
-    summer: () => ({ main: `<g ${sdc(1)}><circle cx="378" cy="176" r="24"/>${[...Array(12)].map((_, k) => `<path d="M378 144V134" stroke="var(--sd1)" stroke-width="3.5" stroke-linecap="round" transform="rotate(${k * 30} 378 176)"/>`).join('')}</g>`, bottom: `<path ${sdc(3)} d="M0 110V74C80 62 150 84 230 70S340 60 390 72V110Z"/><path ${sdc(2)} d="M0 110V92C40 84 70 98 110 92S180 84 230 94S330 86 390 94V110Z"/><g ${sdc(4)}><path d="M60 80l3 7 7 0-6 5 2 8-6-5-6 5 2-8-6-5 7 0z" transform="translate(-14 -10)"/></g><path ${sdc(4)} opacity=".8" d="M300 78c6-8 18-8 24 0c-4 6-20 6-24 0z"/>` }),
-    autumn: () => ({ main: place(SIDES, LEAF), bottom: `<path ${sdc(3)} opacity=".55" d="M0 110V84C60 70 120 96 200 80S330 70 390 88V110Z"/><path ${sdc(2)} opacity=".8" d="M0 110V96C70 88 140 104 220 94S340 92 390 100V110Z"/>${place([[40, 90, .9, 20], [120, 98, .8, -30], [250, 92, 1, 40], [330, 96, .9, -15], [190, 102, .7, 10]], LEAF)}` })
-  };
   function paintDecor(se) {
     let el = document.getElementById('season-decor');
     if (!se) { el?.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'season-decor'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
     if (el.dataset.s !== se) {
       el.dataset.s = se;
-      const d = DECOR[se]();
-      el.innerHTML = `<svg class="sd-main" viewBox="0 0 390 800" preserveAspectRatio="xMidYMid slice">${d.main}</svg><svg class="sd-bottom" viewBox="0 50 390 60" preserveAspectRatio="xMidYMax meet">${d.bottom}</svg>`;
+      el.innerHTML = ['l', 'r', 'b'].map((k) => `<i class="sd-${k}" style="background-image:url(decor/${se}-${k}.png)"></i>`).join('');
     }
   }
   const BAR = { light: { spring: '#9b3158', summer: '#0e5c7a', autumn: '#a24a12' }, dark: { spring: '#2a0f1c', summer: '#06202b', autumn: '#24120a' } };

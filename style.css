@@ -560,9 +560,11 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 }
 :root[data-season=winter][data-theme=dark] { --sd1: #27406f; --sd2: #1a2f5c; --sd3: #3d5f96; --sd4: #34528a; }
 /* décors : derrière le contenu, ne gênent aucun appui */
-#season-decor { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, 760px); transform: translateX(-50%); z-index: 5; pointer-events: none; overflow: hidden; }
-#season-decor svg { position: absolute; left: 0; width: 100%; stroke: none; }
-#season-decor .sd-main { top: 0; height: 100%; opacity: .9; }
-#season-decor .sd-bottom { bottom: calc(60px + env(safe-area-inset-bottom)); height: auto; opacity: .95; }
+#season-decor { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, 760px); transform: translateX(-50%); z-index: 5; pointer-events: none; overflow: hidden; --hb: calc(min(100vw, 760px) * 0.2453); }
+#season-decor i { position: absolute; background-repeat: no-repeat; background-size: 100% 100%; }
+#season-decor .sd-l, #season-decor .sd-r { top: 0; bottom: calc(60px + env(safe-area-inset-bottom) + var(--hb)); aspect-ratio: 150 / 1075; }
+#season-decor .sd-l { left: 0; }
+#season-decor .sd-r { right: 0; }
+#season-decor .sd-b { left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: var(--hb); }
 :root[data-theme=dark] #season-decor { opacity: .75; }
 .seasons { flex-wrap: wrap; }
