@@ -82,6 +82,54 @@
   }
   function closeModal() { $('.modal')?.remove(); document.body.classList.remove('noscroll'); }
 
+  /* ------------------------------------------------------------ tutoriel */
+  const TOUR = [
+    { ic: 'gift', t: 'Bienvenue dans Gratitude', p: ['Gratitude sert à ne plus jamais se demander quoi offrir : chacun note ses envies, ses proches les voient, et personne n’offre deux fois la même chose.', 'Le principe : <b>la personne qui reçoit ne sait jamais qui a réservé quoi</b>. La surprise est préservée, les autres sont coordonnés.', 'Ce tutoriel dure 2 minutes. Tu pourras le revoir à tout moment depuis <b>Profil → Revoir le tutoriel</b>.'] },
+    { ic: 'plus', t: 'Créer une liste et ajouter des idées', p: ['Dans l’onglet <b>Listes</b>, appuie sur <b>+</b> en haut pour créer une liste (Noël, anniversaire, envies du moment…).', 'Pour ajouter une idée : écris-la dans la barre « Idée rapide », ou ouvre la liste et appuie sur le bouton appareil photo / <b>+</b>. Tu peux coller le <b>lien d’un site</b> : l’appli récupère toute seule le nom, la photo et le prix.', 'Tu peux aussi, depuis ton navigateur ou une boutique, utiliser <b>Partager → Gratitude</b> : l’idée arrive directement dans l’appli.', 'Sur chaque idée, indique la taille, la couleur ou un commentaire, et mets un cœur sur ce que tu veux le plus.'] },
+    { ic: 'user', t: 'Deux types de listes', p: ['<b>Ma liste</b> : ce que toi tu aimerais recevoir. Tes proches la voient et réservent, mais <b>toi, tu ne vois pas qui a réservé</b>. Tu ne vois rien de ce qui est réservé : la surprise reste entière.', '<b>Liste pour quelqu’un</b> : tu notes des idées pour une autre personne (par exemple pour ton conjoint), et tu la partages avec ses proches. <b>La personne concernée ne la voit jamais</b>, mais tous les invités voient les réservations pour s’organiser.', 'Tu choisis ça dans « Pour qui ? » en créant la liste.'] },
+    { ic: 'users', t: 'Les groupes : qui voit quoi', p: ['Un <b>groupe</b> rassemble des gens (Famille, Amis, Collègues…). Dans l’onglet <b>Groupes</b>, crée-en un et partage le <b>code d’invitation</b> ou le lien pour que les autres le rejoignent.', 'Pour chaque liste, tu choisis : <b>Privée</b> (juste toi), <b>visible dans un ou plusieurs groupes</b> (tu cases ceux que tu veux), ou <b>seulement certaines personnes</b>.', 'Une même liste peut être dans plusieurs groupes : une personne présente dans deux groupes ne la voit qu’une fois.', 'Les prénoms de ceux qui réservent ne sont visibles que par les personnes de leur groupe : les autres voient juste « réservé ».'] },
+    { ic: 'lock', t: 'Réserver sans se marcher dessus', p: ['Sur la liste d’un proche, appuie sur <b>« Je le prends »</b> : le cadeau est marqué réservé pour tous les autres, et la personne concernée n’en sait rien.', 'Avant de réserver, l’appli te rappelle sa <b>taille, ses goûts, ses allergies</b> : plus d’erreur de pointure.', 'Tu changes d’avis ? Tu peux annuler ta réservation. Une fois le cadeau donné, appuie sur <b>« Offert »</b> pour le ranger dans l’historique de la personne.', 'Si tu ajoutes un cadeau qui existe déjà, l’appli te prévient pour éviter les doublons.'] },
+    { ic: 'card', t: 'La fiche d’un proche', p: ['Sur la liste de quelqu’un, appuie sur <b>« Voir sa fiche »</b> : tailles, pointure, couleurs et styles préférés, allergies, ce qu’il n’aime pas, anniversaire, et les cadeaux déjà reçus.', 'Tu remplis la tienne dans <b>Profil</b>, et tu choisis par groupe si tu veux la partager ou non.', 'C’est la page à ouvrir <b>juste avant d’acheter</b>.'] },
+    { ic: 'coins', t: 'La cagnotte pour un gros cadeau', p: ['Un cadeau trop cher ? Appuie sur la pièce : <b>« Proposer une cagnotte »</b>, avec une date limite si tu veux. Tous ceux qui voient la liste reçoivent la demande, sauf la personne concernée.', 'Une main qui salue ✋ signale une demande à laquelle tu n’as pas répondu. Tu peux répondre : <b>« Je participe »</b> (avec ton montant), <b>« Je ne participe pas »</b>, ou <b>« Je suis partant(e) »</b> si tu veux juste le dire.', 'On voit le total, ce qu’il reste et qui participe. Celui qui a lancé la cagnotte peut la clôturer. <b>L’appli organise, mais ne gère pas l’argent</b> : virement, Lydia ou espèces se règlent entre vous.', 'Tant qu’une cagnotte est ouverte, personne ne peut réserver le cadeau seul.'] },
+    { ic: 'chat', t: 'Discuter d’un cadeau', p: ['Sur chaque idée d’un proche, la bulle de discussion te permet d’échanger avec les autres invités (« je prends la couleur bleue ? », « qui s’en occupe ? »).', 'Les messages arrivent en direct. <b>La personne concernée ne voit jamais</b> ces discussions.', 'Une pastille orange t’indique un message non lu.'] },
+    { ic: 'bell', t: 'Événements et notifications', p: ['L’accueil affiche les <b>prochains événements</b> avec le compte à rebours : Noël, anniversaires de tes groupes, et ceux que tu ajoutes. Dans un groupe, tu peux aussi organiser un <b>Secret Santa</b> : le tirage au sort est fait par l’appli et chacun ne voit que la personne qu’il doit gâter.', 'Quand l’appli est ouverte, un <b>bandeau saumon</b> apparaît en haut quand il se passe quelque chose : nouvelle idée (il disparaît après 8 secondes), demande de cagnotte ou message (ils restent dans la <b>cloche</b>).', 'Rien n’est jamais envoyé sur ton téléphone en dehors de l’appli, et on ne te dit jamais qui a réservé quoi.'] },
+    { ic: 'wallet', t: 'Le budget malin', p: ['Dans l’onglet <b>Budget</b>, fixe ton budget total pour Noël, les anniversaires ou un événement précis.', 'Coche les personnes à qui offrir, et règle pour chacune une <b>fourchette</b> avec les deux poignées (par exemple 20 à 50 €) ainsi qu’une priorité.', 'Appuie sur <b>« Proposer une sélection »</b> : l’appli choisit dans leurs listes des idées qui rentrent dans ta fourchette, te montre le total prévu face à ton budget, et peut tout réserver d’un coup.'] },
+    { ic: 'pin', t: 'Ton accueil, à ta façon', p: ['Appuie sur la <b>punaise</b> d’une de tes listes pour l’épingler : elle s’affiche en grande tuile tout en haut. Les autres listes sont des bandeaux compacts, un appui les ouvre.', 'Dans <b>Profil → Bilan de l’année</b>, retrouve ce que tu as offert et dépensé, par personne et par événement.', 'Tu peux balayer l’écran à gauche ou à droite pour passer d’un onglet à l’autre.'] },
+    { ic: 'share', t: 'Installer l’appli et l’utiliser hors-ligne', p: ['<b>Sur Android</b> : dans Chrome, menu ⋮ → « Installer l’application ». <b>Sur iPhone</b> : Safari, bouton Partager → « Sur l’écran d’accueil ». Gratitude se lance alors comme une vraie appli.', 'Sans réseau, tu peux toujours consulter tes listes et ajouter des idées : elles sont envoyées automatiquement dès que la connexion revient.', 'Si l’appli semble ne pas se mettre à jour, ferme-la complètement et rouvre-la deux fois.'] },
+    { ic: 'heart', t: 'C’est parti !', p: ['Pour commencer : crée ta première liste, ajoute quelques idées, puis invite tes proches dans un groupe.', 'Tu retrouveras ce guide à tout moment dans <b>Profil → Revoir le tutoriel</b>.'] }
+  ];
+  function openTour(auto) {
+    document.getElementById('tour')?.remove();
+    let i = 0;
+    const el = document.createElement('div');
+    el.id = 'tour';
+    el.innerHTML = '<div class="tour-card"><div class="tour-ic"></div><h2></h2><div class="tour-body"></div><div class="tour-dots"></div><div class="tour-nav"><button class="btn" data-t="prev">Précédent</button><button class="btn primary" data-t="next">Suivant</button></div><button class="tour-skip" data-t="skip">Passer</button></div>';
+    document.body.appendChild(el);
+    document.body.classList.add('noscroll');
+    const done = async () => {
+      el.remove(); document.body.classList.remove('noscroll');
+      if (profile && !profile.tour_done) { try { profile.tour_done = true; await sb.from('profiles').update({ tour_done: true }).eq('id', me.id); } catch { /* sera reproposé */ } }
+    };
+    const paint = () => {
+      const st = TOUR[i];
+      $('.tour-ic', el).innerHTML = ICONS[st.ic];
+      $('h2', el).textContent = st.t;
+      $('.tour-body', el).innerHTML = st.p.map((x) => `<p>${x}</p>`).join('');
+      $('.tour-dots', el).innerHTML = TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+      $('[data-t=prev]', el).style.visibility = i ? 'visible' : 'hidden';
+      $('[data-t=next]', el).textContent = i === TOUR.length - 1 ? 'Terminer' : 'Suivant';
+      $('.tour-skip', el).style.display = i === TOUR.length - 1 ? 'none' : '';
+      $('.tour-card', el).scrollTop = 0;
+    };
+    el.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-t]')?.dataset.t;
+      if (t === 'next') { if (i === TOUR.length - 1) return done(); i++; paint(); }
+      else if (t === 'prev') { i--; paint(); }
+      else if (t === 'skip') done();
+    });
+    paint();
+  }
+
   /* ------------------------------------------------------------ photos / liens */
   async function resizeImage(file, max = 900) {
     const bmp = await createImageBitmap(file);
@@ -1256,7 +1304,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a>` + reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a><button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir le tutoriel</strong><small>Comment fonctionne Gratitude, pas à pas</small></button>` + reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -1331,6 +1379,7 @@
   /* ------------------------------------------------------------ actions (clics) */
   const acts = {
     'close-modal': () => closeModal(),
+    tour: () => openTour(),
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
     'quick-photo': () => {
       const inp = document.createElement('input');
@@ -1718,6 +1767,7 @@
     window.addEventListener('online', () => { flushOutbox().then(() => route()); });
     window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
+    if (me && profile && !profile.tour_done && !localStorage.getItem('tourSkip:' + me.id)) setTimeout(() => openTour(true), 700);
     if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => refreshNotifs()).subscribe(); }
   }
   init();
