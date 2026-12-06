@@ -891,9 +891,17 @@
 
 
   /* ------------------------------------------------------------ budget cadeaux */
-  const bud = { cfg: JSON.parse(localStorage.getItem('budgetCfg') || '{"total":150,"people":{}}'), data: null, res: null };
+  const BKEYS = { noel: 'Noël', anniv: 'Anniversaires', autre: 'Autre' };
+  const bud = { cfg: (() => {
+    const c = JSON.parse(localStorage.getItem('budgetCfg') || '{}');
+    if (!c.sets) return { key: 'noel', sets: { noel: { total: c.total ?? 150, people: c.people || {} } } };
+    return c;
+  })(), data: null, res: null, events: [] };
   const saveBud = () => localStorage.setItem('budgetCfg', JSON.stringify(bud.cfg));
-  const PRIO = { 1: 'Petit', 2: 'Moyen', 3: 'Gros' };
+  const bset = () => (bud.cfg.sets[bud.cfg.key] = bud.cfg.sets[bud.cfg.key] || { total: 100, people: {} });
+  const bperson = (id) => (bset().people[id] = bset().people[id] || { on: false, min: 20, max: 50, prio: 2 });
+  const PRIO = { 1: 'Basse', 2: 'Normale', 3: 'Haute' };
+  const BMAX = 500;
 
   /* sac à dos : meilleure combinaison de prix qui tient dans le budget (favoris privilégiés) */
   function knap(cands, cap) {
@@ -913,21 +921,27 @@
   }
   function planBudget() {
     const { people } = bud.data;
-    const chosen = people.filter((p) => (bud.cfg.people[p.id] || {}).on);
-    const prio = (p) => (bud.cfg.people[p.id] || {}).prio || 2;
-    const already = chosen.reduce((s, p) => s + p.mine.reduce((a, i) => a + (num(i.price) || 0), 0), 0);
-    const eff = Math.max(0, Number(bud.cfg.total || 0) - already);
-    const sumW = chosen.reduce((s, p) => s + prio(p), 0) || 1;
-    const out = chosen.map((p) => ({ p, alloc: eff * prio(p) / sumW, picks: [], spent: 0 }));
-    out.forEach((o) => { o.picks = knap(o.p.cands, o.alloc); o.spent = o.picks.reduce((s, i) => s + i.price, 0); });
-    let left = eff - out.reduce((s, o) => s + o.spent, 0);
-    [...out].sort((a, b) => prio(b.p) - prio(a.p)).forEach((o) => {
-      if (left < 1) return;
-      const rest = o.p.cands.filter((c) => !o.picks.includes(c));
-      const add = knap(rest, Math.min(left, o.alloc * 0.6));
-      add.forEach((i) => { o.picks.push(i); o.spent += i.price; left -= i.price; });
+    const chosen = people.filter((p) => bset().people[p.id]?.on);
+    const prio = (p) => bset().people[p.id].prio || 2;
+    const out = chosen.map((p) => {
+      const c = bset().people[p.id];
+      const already = p.mine.reduce((a, i) => a + (num(i.price) || 0), 0);
+      const cands = p.cands.filter((i) => i.price <= c.max);
+      let picks = knap(cands, c.max - already);
+      let spent = picks.reduce((t, i) => t + i.price, 0);
+      return { p, min: c.min, max: c.max, already, picks, spent, short: already + spent < c.min };
     });
-    return { out, eff, already, left, spent: out.reduce((s, o) => s + o.spent, 0) };
+    const total = Number(bset().total || 0);
+    const planned = () => out.reduce((t, o) => t + o.already + o.spent, 0);
+    // trop cher : on retire d'abord chez les priorités basses, en commençant par le plus cher
+    const dropped = [];
+    while (planned() > total) {
+      const o = [...out].filter((x) => x.picks.length).sort((a, b) => prio(a.p) - prio(b.p) || b.spent - a.spent)[0];
+      if (!o) break;
+      const worst = [...o.picks].sort((a, b) => b.price - a.price)[0];
+      o.picks = o.picks.filter((i) => i !== worst); o.spent -= worst.price; o.short = o.already + o.spent < o.min; dropped.push(worst);
+    }
+    return { out, total, planned: planned(), dropped, spent: out.reduce((t, o) => t + o.spent, 0), already: out.reduce((t, o) => t + o.already, 0) };
   }
 
   async function loadBudget() {
@@ -950,6 +964,7 @@
       if (by) return;
       if (num(i.price) > 0) p.cands.push({ ...i, price: num(i.price) }); else p.noPrice++;
     });
+    bud.events = await q(sb.from('events').select('id, title, event_date').gte('event_date', new Date().toISOString().slice(0, 10)).order('event_date').limit(6)).catch(() => []);
     bud.data = { people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')) };
   }
 
@@ -958,25 +973,40 @@
     if (!v || !bud.data) return;
     const { people } = bud.data;
     const plan = bud.res;
+    const keys = [...Object.entries(BKEYS), ...bud.events.map((e) => ['ev:' + e.id, e.title])];
     v.innerHTML = `
+      <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
       <div class="card" style="display:grid;gap:10px">
-        <label>Mon budget total (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bud.cfg.total)}"></label>
-        <p class="muted" style="font-size:.88rem">Choisis les personnes à qui tu veux offrir quelque chose et leur priorité : plus c’est « gros », plus elles reçoivent une grosse part du budget.</p>
+        <label>Budget global (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bset().total)}"></label>
+        <p class="muted" style="font-size:.88rem">Pour chaque personne, règle une fourchette avec les deux poignées. L’appli choisit dans ses listes ce qui entre dedans. La priorité sert à décider qui garde ses cadeaux si le total dépasse ton budget.</p>
       </div>
       <h2 class="section-title">À qui offrir ?</h2>
       ${people.length ? people.map((p) => {
-        const c = bud.cfg.people[p.id] || {};
+        const c = bset().people[p.id] || {};
         return `<div class="person ${c.on ? 'sel' : ''}"><label class="row pick-row"><input type="checkbox" data-bp="${p.id}" ${c.on ? 'checked' : ''}>${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${[...p.groups].map(esc).join(' · ') || 'Liste partagée'}</small></div><span class="count">${p.cands.length}</span></label>
-          ${c.on ? `<div class="seg">${[1, 2, 3].map((n) => `<button type="button" class="chip ${(c.prio || 2) === n ? 'on' : ''}" data-act="bprio" data-p="${p.id}" data-n="${n}">${PRIO[n]}</button>`).join('')}</div>` : ''}
+          ${c.on ? `<div class="range2" data-p="${p.id}"><div class="rv"><b>${c.min} € – ${c.max >= BMAX ? BMAX + ' €+' : c.max + ' €'}</b></div>
+            <div class="rwrap"><div class="rtrack"><i></i></div><input type="range" class="lo" min="0" max="${BMAX}" step="5" value="${c.min}" aria-label="Minimum"><input type="range" class="hi" min="0" max="${BMAX}" step="5" value="${c.max}" aria-label="Maximum"></div></div>
+          <div class="seg"><small style="align-self:center">Priorité</small>${[1, 2, 3].map((n) => `<button type="button" class="chip ${(c.prio || 2) === n ? 'on' : ''}" data-act="bprio" data-p="${p.id}" data-n="${n}">${PRIO[n]}</button>`).join('')}</div>` : ''}
           ${p.noPrice ? `<small>${p.noPrice} cadeau${p.noPrice > 1 ? 'x' : ''} sans prix : ignoré${p.noPrice > 1 ? 's' : ''}.</small>` : ''}
         </div>`;
       }).join('') : '<div class="card empty"><p>Aucune liste de proche pour l’instant.<br>Rejoins un groupe pour voir leurs listes.</p></div>'}
-      <button class="btn primary block" data-act="bplan" ${people.some((p) => (bud.cfg.people[p.id] || {}).on) ? '' : 'disabled'}>Proposer une sélection</button>
+      <button class="btn primary block" data-act="bplan" ${people.some((p) => bset().people[p.id]?.on) ? '' : 'disabled'}>Proposer une sélection</button>
       ${plan ? `<h2 class="section-title">Ma sélection</h2>
-        <div class="card bsum"><div><small>Total proposé</small><strong>${eur(plan.spent)}</strong></div><div><small>Budget restant</small><strong>${eur(Math.max(0, plan.eff - plan.spent))}</strong></div></div>
-        ${plan.already ? `<p class="hint">Tu as déjà réservé ${eur(plan.already)} pour ces personnes : c’est déduit du budget.</p>` : ''}
-        ${plan.out.map((o) => `<div class="card"><div class="rgroup"><strong>${esc(o.p.name)}</strong><span>${eur(o.spent)} / ${eur(o.alloc)}</span></div>
-          ${o.picks.length ? `<div class="thumbs">${o.picks.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}<b class="tprice">${eur(i.price)}</b></span><small>${esc(i.title)}</small></a>`).join('')}</div>` + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>` : '<small>Rien ne rentre dans la part de budget de cette personne. Augmente le budget ou la priorité.</small>'}</div>`).join('')}` : ''}`;
+        <div class="card bsum"><div><small>Total prévu</small><strong class="${plan.planned > plan.total ? 'over' : ''}">${eur(plan.planned)}</strong></div><div><small>Budget global</small><strong>${eur(plan.total)}</strong></div></div>
+        ${plan.already ? `<p class="hint">Dont ${eur(plan.already)} déjà réservés pour ces personnes.</p>` : ''}
+        ${plan.dropped.length ? `<p class="hint">Pour rester dans ton budget, j’ai retiré ${plan.dropped.length} cadeau${plan.dropped.length > 1 ? 'x' : ''}, d’abord chez les priorités basses.</p>` : ''}
+        ${plan.out.map((o) => `<div class="card"><div class="rgroup"><strong>${esc(o.p.name)}</strong><span>${eur(o.already + o.spent)} · fourchette ${o.min}–${o.max} €</span></div>
+          ${o.picks.length ? `<div class="thumbs">${o.picks.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}<b class="tprice">${eur(i.price)}</b></span><small>${esc(i.title)}</small></a>`).join('')}</div>` + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>` : '<small>Rien ne rentre dans cette fourchette. Élargis-la ou ajoute une idée à sa liste.</small>'}
+          ${o.picks.length && o.short ? `<small class="hint">En dessous de ta fourchette (${o.min} € minimum).</small>` : ''}</div>`).join('')}` : ''}`;
+    $$('.range2', v).forEach(syncRange);
+  }
+  function syncRange(w) {
+    const lo = $('.lo', w), hi = $('.hi', w), c = bset().people[w.dataset.p];
+    const a = Number(lo.value), b = Number(hi.value);
+    $('.rtrack i', w).style.cssText = `left:${(Math.min(a, b) / BMAX) * 100}%;right:${100 - (Math.max(a, b) / BMAX) * 100}%`;
+    const mn = Math.min(a, b), mx = Math.max(a, b);
+    $('.rv b', w).textContent = `${mn} € – ${mx >= BMAX ? BMAX + ' €+' : mx + ' €'}`;
+    return [mn, mx, c];
   }
 
   async function viewBudget(quiet) {
@@ -1264,7 +1294,8 @@
       await q(sb.from('items').delete().eq('id', el.dataset.id));
       cur.items = cur.items.filter((i) => i.id !== el.dataset.id); paintList();
     },
-    bprio: (el) => { (bud.cfg.people[el.dataset.p] = bud.cfg.people[el.dataset.p] || { on: true }).prio = Number(el.dataset.n); saveBud(); bud.res = null; paintBudget(); },
+    bkey: (el) => { bud.cfg.key = el.dataset.k; saveBud(); bud.res = null; paintBudget(); },
+    bprio: (el) => { bperson(el.dataset.p).prio = Number(el.dataset.n); saveBud(); bud.res = null; paintBudget(); },
     bplan: () => { bud.res = planBudget(); paintBudget(); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); },
     breserve: async (el) => {
       const o = bud.res.out.find((x) => x.p.id === el.dataset.p);
@@ -1442,11 +1473,17 @@
     e.preventDefault();
     try { await acts[el.dataset.act](el, e); } catch (err) { fail(err); }
   });
+  document.addEventListener('input', (e) => {
+    const w = e.target.closest?.('.range2');
+    if (!w) return;
+    const [mn, mx, c] = syncRange(w);
+    c.min = mn; c.max = mx; saveBud(); bud.res = null;
+  });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'sortSel') { ui.sort = e.target.value; paintList(); }
-    if (e.target.id === 'budTotal') { bud.cfg.total = Math.max(0, Number(e.target.value) || 0); saveBud(); bud.res = null; paintBudget(); }
+    if (e.target.id === 'budTotal') { bset().total = Math.max(0, Number(e.target.value) || 0); saveBud(); bud.res = null; paintBudget(); }
     if (e.target.dataset && e.target.dataset.bp) {
-      const c = (bud.cfg.people[e.target.dataset.bp] = bud.cfg.people[e.target.dataset.bp] || { prio: 2 });
+      const c = bperson(e.target.dataset.bp);
       c.on = e.target.checked; saveBud(); bud.res = null; paintBudget();
     }
   });
