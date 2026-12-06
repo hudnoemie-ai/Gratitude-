@@ -34,6 +34,7 @@
     back: ic('M15 18l-6-6 6-6'),
     gift: ic('M20 12v10H4V12|M2 7h20v5H2z|M12 22V7|M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z|M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z'),
     users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
+    coins: ic('M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M14.5 9.5c-.3-.8-1.2-1.3-2.5-1.3-1.5 0-2.5.7-2.5 1.8 0 2.6 5.2 1.2 5.2 3.8 0 1.1-1.1 1.8-2.7 1.8-1.4 0-2.4-.6-2.7-1.5|M12 6.5v1.7|M12 15.8v1.7'),
     card: ic('M3 5h18v14H3z|M7 10h4|M7 14h7|M16 10h1'),
     user: ic('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
     ext: ic('M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6|M15 3h6v6|M10 14L21 3'),
@@ -390,10 +391,11 @@
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [mine, others, people] = await Promise.all([
+      const [mine, others, people, evs] = await Promise.all([
         q(sb.from('lists').select('*, items(count), grp:group_id(name)').eq('owner_id', me.id).order('created_at', { ascending: false })),
         q(sb.from('lists').select('*, items(count), owner:owner_id(first_name, avatar_url), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false })),
-        q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => [])
+        q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
+        q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => [])
       ]);
       if (gen !== renderGen) return;
       const seen = new Set();
@@ -402,7 +404,16 @@
         .map((r) => ({ name: r.p.first_name, day: r.p.birthday, n: daysToBirthday(r.p.birthday) }))
         .filter((b) => b.n != null && b.n <= 45)
         .sort((a, b) => a.n - b.n);
-      const bdayHtml = bdays.length ? `<h2 class="section-title">Anniversaires à venir</h2>${bdays.map((b) => `<div class="bday"><div class="grow"><strong>${esc(b.name)}</strong><small>${fmtDay(b.day)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}` : '';
+      const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+      const inDays = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - today0) / 864e5); };
+      let xmas = new Date(today0.getFullYear(), 11, 25); if (xmas < today0) xmas = new Date(today0.getFullYear() + 1, 11, 25);
+      const xn = Math.round((xmas - today0) / 864e5);
+      const evRows = [
+        ...(xn <= 75 ? [{ t: 'Noël', sub: '25 décembre', n: xn }] : []),
+        ...bdays.map((b) => ({ t: 'Anniversaire de ' + b.name, sub: fmtDay(b.day), n: b.n })),
+        ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
+      ].sort((x, y) => x.n - y.n).slice(0, 6);
+      const bdayHtml = evRows.length ? `<h2 class="section-title">Prochains événements</h2>${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}` : '';
       v.innerHTML = quickBar('inbox') + bdayHtml + `
         <div class="tiles">${mine.map((l) => listCard(l, true)).join('')}${newTile}</div>
         <h2 class="section-title">Chez mes proches</h2>
@@ -549,13 +560,16 @@
       foot = `<button class="icon-btn fav ${it.favorite ? 'on' : ''}" data-act="fav" data-id="${it.id}" aria-label="Priorité">${ICONS.heart}</button>
         <div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
     } else if (!r) {
-      foot = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button>`;
+      foot = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button><button class="icon-btn" data-act="pot" data-id="${it.id}" aria-label="Cagnotte : participer à plusieurs">${ICONS.coins}</button>`;
     } else if (r.user_id === me.id) {
       foot = `<span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button>`;
     } else {
       foot = `<span class="who">Réservé par ${esc(r.who?.first_name || '…')}</span>`;
     }
-    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}">${open}<div class="foot">${foot}</div></article>`;
+    const cs = isOwner || r ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
+    const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
+    const pot = cs.length ? `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>` : '';
+    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}">${open}${pot}<div class="foot">${foot}</div></article>`;
   }
 
   async function viewList(id, quiet) {
@@ -569,8 +583,10 @@
       const items = await q(sb.from('items').select('*').eq('list_id', id).order('created_at', { ascending: false }));
       let res = [];
       if (!isOwner && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
+      let con = [];
+      if (!isOwner && items.length) con = await q(sb.from('contributions').select('item_id, user_id, amount, who:user_id(first_name)').in('item_id', items.map((i) => i.id))).catch(() => []);
       if (gen !== renderGen) return;
-      cur = { list, items, res, isOwner };
+      cur = { list, items, res, con, isOwner };
       paintList();
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
   }
@@ -764,9 +780,12 @@
       const grp = await q(sb.from('groups').select('*').eq('id', id).maybeSingle());
       if (gen !== renderGen) return;
       if (!grp) { shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = '<div class="card empty"><p>Groupe introuvable.</p></div>'; return; }
-      const [mem, lists] = await Promise.all([
+      const yr = new Date().getFullYear();
+      const [mem, lists, gevs, santa] = await Promise.all([
         q(sb.from('group_members').select('user_id, share_details, p:user_id(first_name, avatar_url, birthday)').eq('group_id', id)),
-        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name)').eq('group_id', id).order('created_at', { ascending: false }))
+        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name)').eq('group_id', id).order('created_at', { ascending: false })),
+        q(sb.from('events').select('id, title, event_date, created_by').eq('group_id', id).order('event_date')).catch(() => []),
+        q(sb.from('secret_santa').select('receiver_id, r:receiver_id(first_name)').eq('group_id', id).eq('year', yr).maybeSingle()).catch(() => null)
       ]);
       const shared = mem.filter((m) => m.share_details).map((m) => m.user_id);
       const det = shared.length ? await q(sb.from('profile_details').select('*').in('user_id', shared)) : [];
@@ -787,6 +806,17 @@
           <div class="invite"><input readonly value="${esc(link)}" onfocus="this.select()"><button class="icon-btn" data-act="copy-link" data-link="${esc(link)}" aria-label="Copier">${ICONS.copy}</button><button class="icon-btn" data-act="share-link" data-link="${esc(link)}" data-name="${esc(grp.name)}" aria-label="Partager">${ICONS.share}</button></div>
         </div>
         <label class="card check"><input type="checkbox" id="shareDetails" ${mine?.share_details ? 'checked' : ''}> Montrer ma fiche (mensurations, pointure, goûts…) à ce groupe</label>
+        <h2 class="section-title">Événements</h2>
+        <div class="card">
+          ${gevs.length ? gevs.map((e) => { const n = Math.round((new Date(e.event_date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5); return `<div class="rrow ${n < 0 ? 'past' : ''}"><div class="grow"><strong>${esc(e.title)}</strong><br><small>${fmtDay(e.event_date)}</small></div><b>${n < 0 ? 'passé' : n === 0 ? 'Jour J' : 'J-' + n}</b>${e.created_by === me.id || grp.owner_id === me.id ? `<button class="icon-btn" data-act="ev-del" data-id="${e.id}" aria-label="Supprimer">×</button>` : ''}</div>`; }).join('') : '<p class="muted">Aucun événement. Noël et les anniversaires s’affichent déjà sur l’accueil.</p>'}
+          <form id="evForm" class="two" style="margin-top:10px"><label>Événement<input name="t" required maxlength="80" placeholder="Repas de famille, mariage…"></label><label>Date<input name="d" type="date" required></label><button class="btn primary" type="submit" style="grid-column:1/-1">Ajouter</button></form>
+        </div>
+        <h2 class="section-title">Secret Santa ${yr}</h2>
+        <div class="card">
+          ${santa ? `<p>Le tirage est fait. Chacun ne connaît que la personne à qui il offre.</p><details class="more"><summary>Voir qui j’ai tiré</summary><p class="santa">Tu offres un cadeau à <strong>${esc(santa.r?.first_name || '?')}</strong> <a class="pl" href="#/person/${santa.receiver_id}">Sa fiche</a></p></details>`
+            : `<p class="muted">${grp.owner_id === me.id ? 'Tire au sort qui offre à qui : chacun ne verra que sa personne (minimum 3 membres).' : 'Le tirage n’a pas encore été fait pour toi cette année.'}</p>`}
+          ${grp.owner_id === me.id ? `<button class="btn ${santa ? '' : 'primary'} block" data-act="ss-draw" ${santa ? 'data-again="1"' : ''} style="margin-top:8px">${santa ? 'Refaire le tirage' : 'Faire le tirage au sort'}</button>` : ''}
+        </div>
         <h2 class="section-title">Listes du groupe</h2>
         ${lists.length ? lists.map((l) => listCard({ ...l, grp: { name: grp.name } }, l.owner_id === me.id)).join('') : '<div class="card empty"><p>Aucune liste partagée ici pour l’instant.<br>Crée une liste puis choisis ce groupe.</p></div>'}
         <h2 class="section-title">Membres (${mem.length})</h2>
@@ -794,6 +824,11 @@
         <div class="btn-row">${grp.owner_id === me.id ? '<button class="btn danger" data-act="del-group">Supprimer le groupe</button>' : '<button class="btn danger" data-act="leave-group">Quitter le groupe</button>'}</div>`;
       $('#shareDetails').onchange = async (e) => {
         try { await q(sb.from('group_members').update({ share_details: e.target.checked }).eq('group_id', id).eq('user_id', me.id)); toast(e.target.checked ? 'Ta fiche est visible dans ce groupe' : 'Ta fiche est cachée dans ce groupe'); refresh(); } catch (err) { fail(err); }
+      };
+      $('#evForm', v).onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target;
+        try { await q(sb.from('events').insert({ group_id: id, title: f.elements.t.value.trim(), event_date: f.elements.d.value })); toast('Événement ajouté'); refresh(); } catch (er) { fail(er); }
       };
       cur = { group: grp };
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = errBox; }
@@ -1203,6 +1238,33 @@
       refresh();
     },
     'gh-del': async (el) => { try { await q(sb.from('gift_history').delete().eq('id', el.dataset.id)); } catch (e) { fail(e); } refresh(); },
+    pot: async (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id);
+      if (!it) return;
+      const cs = (cur.con || []).filter((c) => c.item_id === it.id);
+      const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
+      const mineC = cs.find((c) => c.user_id === me.id);
+      const rest = pr ? Math.max(0, pr - got + (mineC ? Number(mineC.amount) : 0)) : 0;
+      const body = openModal('Cagnotte', `<p class="fiche-item"><b>${esc(it.title)}</b><br><small>${pr ? `Prix ${eur(pr)} · ` : ''}réuni ${eur(got)}${pr ? ` · reste ${eur(Math.max(0, pr - got))}` : ''}</small></p>
+        ${pr ? `<span class="bar big"><i style="width:${Math.min(100, (got / pr) * 100)}%"></i></span>` : ''}
+        ${cs.length ? cs.map((c) => `<div class="rrow"><span class="grow">${esc(c.who?.first_name || '?')}${c.user_id === me.id ? ' (toi)' : ''}</span><b>${eur(c.amount)}</b></div>`).join('') : '<p class="muted">Personne n’a encore participé. Lance la cagnotte !</p>'}
+        ${pr && got >= pr ? '<p class="hint">Objectif atteint 🎉 Mettez-vous d’accord sur qui achète.</p>' : ''}
+        <form id="potForm" style="margin-top:12px"><label>Ma participation (€)<input name="a" inputmode="decimal" required value="${mineC ? esc(String(mineC.amount).replace('.', ',')) : (rest ? Math.ceil(rest / 2) : '')}"></label><button class="btn primary block" type="submit">${mineC ? 'Modifier ma part' : 'Je participe'}</button></form>
+        ${mineC ? `<button class="btn block" data-act="pot-del" data-id="${it.id}" style="margin-top:8px">Retirer ma part</button>` : ''}`);
+      $('#potForm', body).onsubmit = async (e) => {
+        e.preventDefault();
+        const a = parsePrice(e.target.elements.a.value);
+        if (!a) return;
+        try { await q(sb.from('contributions').upsert({ item_id: it.id, amount: a }, { onConflict: 'item_id,user_id' })); closeModal(); toast('Part enregistrée 🎁'); refresh(); } catch (er) { fail(er); }
+      };
+    },
+    'pot-del': async (el) => { try { await q(sb.from('contributions').delete().eq('item_id', el.dataset.id).eq('user_id', me.id)); closeModal(); toast('Part retirée'); refresh(); } catch (e) { fail(e); } },
+    'ev-del': async (el) => { try { await q(sb.from('events').delete().eq('id', el.dataset.id)); refresh(); } catch (e) { fail(e); } },
+    'ss-draw': async (el) => {
+      if (!confirm('Lancer le tirage au sort ? Chacun verra seulement la personne à qui il offre. Même toi, tu ne verras pas les autres.' + (el.dataset.again ? '\n\nL’ancien tirage sera remplacé.' : ''))) return;
+      try { await q(sb.rpc('draw_secret_santa', { p_group: cur.group.id, p_year: new Date().getFullYear() })); toast('Tirage fait 🎅'); refresh(); }
+      catch (e) { if (/too_few/.test(e?.message)) toast('Il faut au moins 3 membres'); else fail(e); }
+    },
     fiche: async () => {
       const d = await ownerFiche();
       const n = cur.list.owner?.first_name || 'Sa';
