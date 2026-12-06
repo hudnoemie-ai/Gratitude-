@@ -34,6 +34,7 @@
     back: ic('M15 18l-6-6 6-6'),
     gift: ic('M20 12v10H4V12|M2 7h20v5H2z|M12 22V7|M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z|M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z'),
     users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
+    bell: ic('M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8|M10.3 20a2 2 0 0 0 3.4 0'),
     coins: ic('M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M14.5 9.5c-.3-.8-1.2-1.3-2.5-1.3-1.5 0-2.5.7-2.5 1.8 0 2.6 5.2 1.2 5.2 3.8 0 1.1-1.1 1.8-2.7 1.8-1.4 0-2.4-.6-2.7-1.5|M12 6.5v1.7|M12 15.8v1.7'),
     card: ic('M3 5h18v14H3z|M7 10h4|M7 14h7|M16 10h1'),
     user: ic('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
@@ -269,13 +270,40 @@
   }
 
   /* ------------------------------------------------------------ squelette */
+  let nUnread = 0;
+  const bannered = new Set();
+  function banner(n, more) {
+    let b = $('#banner');
+    if (!b) { b = document.createElement('div'); b.id = 'banner'; document.body.appendChild(b); }
+    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id : '#/'}">${ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
+    b.classList.add('on');
+    clearTimeout(b._t);
+    const hide = () => b.classList.remove('on');
+    b._t = setTimeout(hide, 7000);
+    b.querySelector('button').onclick = hide;
+    b.querySelector('a').onclick = hide;
+  }
+  async function refreshNotifs() {
+    if (!me) return;
+    try {
+      const r = await sb.from('notifications').select('id, title, list_id', { count: 'exact' }).is('read_at', null).order('created_at', { ascending: false }).limit(20);
+      nUnread = r.count || 0;
+      const b = $('#topbar .bell .badge');
+      if (b) { b.textContent = nUnread; b.hidden = !nUnread; }
+      const fresh = (r.data || []).filter((n) => !bannered.has(n.id));
+      if (fresh.length && document.visibilityState === 'visible') {
+        fresh.forEach((n) => bannered.add(n.id));
+        banner(fresh[0], fresh.length - 1);
+      }
+    } catch { /* hors ligne */ }
+  }
   function shell({ title, back, tab, actions = '' }) {
     let v = $('#view');
     if (!v) {
       root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav><button class="fab cam" data-act="quick-photo" aria-label="Photo rapide d’une idée de cadeau">${ICONS.camera}</button>`;
       v = $('#view');
     }
-    $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
+    $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}<button class="icon-btn bell" data-act="notifs" aria-label="Notifications">${ICONS.bell}<b class="badge" ${nUnread ? '' : 'hidden'}>${nUnread}</b></button></div></header>`;
     const t = (id, href, icon, label) => `<a href="${href}" class="${tab === id ? 'on' : ''}">${icon}<span>${label}</span></a>`;
     $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('budget', '#/budget', ICONS.wallet, 'Budget') + t('profile', '#/profile', ICONS.user, 'Profil');
     return v;
@@ -558,21 +586,25 @@
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
       <div class="body">${(() => { const c = catOf(it); const bits = [it.store, c !== 'autre' ? CAT_LABEL[c] : ''].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
+    const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
+    const potOpen = potRow?.state === 'open';
     let foot;
     if (isOwner) {
       foot = `<button class="icon-btn fav ${it.favorite ? 'on' : ''}" data-act="fav" data-id="${it.id}" aria-label="Priorité">${ICONS.heart}</button>
         <div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
+    } else if (!r && potOpen) {
+      foot = `<button class="btn small primary block" data-act="pot" data-id="${it.id}">Cagnotte en cours</button>`;
     } else if (!r) {
-      foot = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button><button class="icon-btn" data-act="pot" data-id="${it.id}" aria-label="Cagnotte : participer à plusieurs">${ICONS.coins}</button>`;
+      foot = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button><button class="icon-btn" data-act="pot" data-id="${it.id}" aria-label="Proposer une cagnotte">${ICONS.coins}</button>`;
     } else if (r.user_id === me.id) {
       foot = `<span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button>`;
     } else {
       foot = `<span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span>`;
     }
     if (canEdit && !isOwner) foot += `<div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
-    const cs = isOwner || r ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
+    const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
     const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
-    const pot = cs.length ? `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>` : '';
+    const pot = cs.length ? `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte${potRow.state === 'closed' ? ' terminée' : ''}</small></button>` : '';
     return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}">${open}${pot}<div class="foot">${foot}</div></article>`;
   }
 
@@ -590,8 +622,10 @@
       if (!isOwner && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
       let con = [];
       if (!isOwner && items.length) con = await q(sb.from('contributions').select('item_id, user_id, amount, who:user_id(first_name)').in('item_id', items.map((i) => i.id))).catch(() => []);
+      let pots = [];
+      if (!isOwner && items.length) pots = await q(sb.from('pots').select('*').in('item_id', items.map((i) => i.id))).catch(() => []);
       if (gen !== renderGen) return;
-      cur = { list, items, res, con, isOwner, canEdit };
+      cur = { list, items, res, con, pots, isOwner, canEdit };
       paintList();
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
   }
@@ -1255,24 +1289,71 @@
     pot: async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
       if (!it) return;
+      const pt = (cur.pots || []).find((p) => p.item_id === it.id);
+      const who = cur.list.for_user_id ? cur.list.subj?.first_name : cur.list.owner?.first_name;
+      if (!pt || pt.state === 'closed') {
+        const body = openModal('Gros cadeau ?', `<p class="fiche-item"><b>${esc(it.title)}</b>${it.price != null ? `<br><small>${eur(it.price)}</small>` : ''}</p>
+          <p class="hint">Une proposition de cagnotte prévient tous ceux qui voient la liste, sauf ${esc(who || 'la personne concernée')}. Chacun dit s’il participe et combien. Tant qu’elle est ouverte, personne ne peut réserver le cadeau seul.</p>
+          <form id="potNew"><label>Date limite (facultatif)<input type="date" name="d" min="${new Date().toISOString().slice(0, 10)}"></label>
+          <button class="btn primary block" type="submit">Proposer une cagnotte</button></form>
+          <button class="btn block" data-act="reserve" data-id="${it.id}" style="margin-top:8px">Je l’achète seul(e)</button>`);
+        $('#potNew', body).onsubmit = async (e) => {
+          e.preventDefault();
+          try { await q(sb.rpc('propose_pot', { p_item: it.id, p_deadline: e.target.elements.d.value || null })); closeModal(); toast('Proposition envoyée 🎁'); refresh(); }
+          catch (er) { if (/already_reserved/.test(er?.message)) toast('Déjà réservé'); else if (/pot_exists/.test(er?.message)) toast('Une cagnotte est déjà ouverte'); else fail(er); }
+        };
+        return;
+      }
       const cs = (cur.con || []).filter((c) => c.item_id === it.id);
       const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
       const mineC = cs.find((c) => c.user_id === me.id);
       const rest = pr ? Math.max(0, pr - got + (mineC ? Number(mineC.amount) : 0)) : 0;
-      const body = openModal('Cagnotte', `<p class="fiche-item"><b>${esc(it.title)}</b><br><small>${pr ? `Prix ${eur(pr)} · ` : ''}réuni ${eur(got)}${pr ? ` · reste ${eur(Math.max(0, pr - got))}` : ''}</small></p>
+      const mineNo = await q(sb.from('pot_declines').select('item_id').eq('item_id', it.id).eq('user_id', me.id)).then((r) => r.length > 0).catch(() => false);
+      const nNo = await sb.rpc('pot_decline_count', { p_item: it.id }).then((r) => r.data || 0).catch(() => 0);
+      const open = pt.state === 'open', creator = pt.by_user === me.id;
+      const dl = pt.deadline ? new Date(pt.deadline + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+      const body = openModal('Cagnotte', `<p class="fiche-item"><b>${esc(it.title)}</b><br><small>${pr ? `Prix ${eur(pr)} · ` : ''}réuni ${eur(got)}${pr ? ` · reste ${eur(Math.max(0, pr - got))}` : ''}${dl ? ` · jusqu’au ${dl}` : ''}${open ? '' : ' · terminée'}</small></p>
         ${pr ? `<span class="bar big"><i style="width:${Math.min(100, (got / pr) * 100)}%"></i></span>` : ''}
-        ${cs.length ? cs.map((c) => `<div class="rrow"><span class="grow">${esc(c.who?.first_name || '?')}${c.user_id === me.id ? ' (toi)' : ''}</span><b>${eur(c.amount)}</b></div>`).join('') : '<p class="muted">Personne n’a encore participé. Lance la cagnotte !</p>'}
+        ${cs.length ? cs.map((c) => `<div class="rrow"><span class="grow">${esc(c.who?.first_name || '?')}${c.user_id === me.id ? ' (toi)' : ''}</span><b>${eur(c.amount)}</b></div>`).join('') : '<p class="muted">Personne n’a encore participé.</p>'}
+        ${nNo ? `<p class="hint">${nNo} personne${nNo > 1 ? 's' : ''} ne participe${nNo > 1 ? 'nt' : ''} pas.</p>` : ''}
         ${pr && got >= pr ? '<p class="hint">Objectif atteint 🎉 Mettez-vous d’accord sur qui achète.</p>' : ''}
-        <form id="potForm" style="margin-top:12px"><label>Ma participation (€)<input name="a" inputmode="decimal" required value="${mineC ? esc(String(mineC.amount).replace('.', ',')) : (rest ? Math.ceil(rest / 2) : '')}"></label><button class="btn primary block" type="submit">${mineC ? 'Modifier ma part' : 'Je participe'}</button></form>
-        ${mineC ? `<button class="btn block" data-act="pot-del" data-id="${it.id}" style="margin-top:8px">Retirer ma part</button>` : ''}`);
-      $('#potForm', body).onsubmit = async (e) => {
+        <p class="hint">L’appli organise, elle ne gère pas l’argent : virement, Lydia ou espèces se règlent entre vous.</p>
+        ${open ? `<form id="potForm" style="margin-top:12px"><label>Ma participation (€)<input name="a" inputmode="decimal" required value="${mineC ? esc(String(mineC.amount).replace('.', ',')) : (rest ? Math.ceil(rest / 2) : '')}"></label><button class="btn primary block" type="submit">${mineC ? 'Modifier ma part' : 'Je participe'}</button></form>
+        ${mineC ? `<button class="btn block" data-act="pot-del" data-id="${it.id}" style="margin-top:8px">Retirer ma part</button>` : mineNo ? '' : `<button class="btn block" data-act="pot-no" data-id="${it.id}" style="margin-top:8px">Je ne participe pas</button>`}
+        ${creator ? `<button class="btn danger block" data-act="pot-close" data-id="${it.id}" style="margin-top:8px">Clôturer la cagnotte</button>` : ''}` : ''}`);
+      const pf = $('#potForm', body);
+      if (pf) pf.onsubmit = async (e) => {
         e.preventDefault();
         const a = parsePrice(e.target.elements.a.value);
         if (!a) return;
-        try { await q(sb.from('contributions').upsert({ item_id: it.id, amount: a }, { onConflict: 'item_id,user_id' })); closeModal(); toast('Part enregistrée 🎁'); refresh(); } catch (er) { fail(er); }
+        try {
+          await q(sb.from('pot_declines').delete().eq('item_id', it.id).eq('user_id', me.id));
+          await q(sb.from('contributions').upsert({ item_id: it.id, amount: a }, { onConflict: 'item_id,user_id' })); closeModal(); toast('Part enregistrée 🎁'); refresh();
+        } catch (er) { fail(er); }
       };
     },
+    'pot-no': async (el) => {
+      try {
+        await q(sb.from('contributions').delete().eq('item_id', el.dataset.id).eq('user_id', me.id));
+        await q(sb.from('pot_declines').upsert({ item_id: el.dataset.id }, { onConflict: 'item_id,user_id' }));
+        closeModal(); toast('Noté'); refresh();
+      } catch (e) { fail(e); }
+    },
+    'pot-close': async (el) => {
+      if (!confirm('Clôturer la cagnotte ? Le cadeau pourra de nouveau être réservé.')) return;
+      try { await q(sb.rpc('close_pot', { p_item: el.dataset.id })); closeModal(); toast('Cagnotte clôturée'); refresh(); } catch (e) { fail(e); }
+    },
     'pot-del': async (el) => { try { await q(sb.from('contributions').delete().eq('item_id', el.dataset.id).eq('user_id', me.id)); closeModal(); toast('Part retirée'); refresh(); } catch (e) { fail(e); } },
+    notifs: async () => {
+      let rows = [];
+      try { rows = await q(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40)); } catch (e) { return fail(e); }
+      const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `il y a ${Math.max(1, m)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}" data-act="notif-go" data-id="${n.id}"><span class="grow">${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
+      rows.forEach((n) => bannered.add(n.id));
+      if (rows.some((n) => !n.read_at)) { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); refreshNotifs(); }
+    },
+    'notif-go': () => closeModal(),
+    'notif-clear': async () => { await sb.from('notifications').delete().eq('user_id', me.id); closeModal(); refreshNotifs(); },
     'ev-del': async (el) => { try { await q(sb.from('events').delete().eq('id', el.dataset.id)); refresh(); } catch (e) { fail(e); } },
     'ss-draw': async (el) => {
       if (!confirm('Lancer le tirage au sort ? Chacun verra seulement la personne à qui il offre. Même toi, tu ne verras pas les autres.' + (el.dataset.again ? '\n\nL’ancien tirage sera remplacé.' : ''))) return;
@@ -1500,7 +1581,7 @@
     window.addEventListener('online', () => { flushOutbox().then(() => route()); });
     window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
-    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); }
+    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); }
   }
   init();
 })();
