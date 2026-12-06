@@ -6,7 +6,7 @@
 <title>Gratitude</title>
 <meta name="description" content="Gratitude : les listes de cadeaux de la famille, sans spoiler.">
 <meta name="theme-color" content="#082567">
-<script>try{var t=localStorage.getItem("theme")||"auto";document.documentElement.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"}catch(e){}</script>
+<script>try{var t=localStorage.getItem("theme")||"auto";document.documentElement.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";var p=localStorage.getItem("season")||"auto",d=new Date(),v=(d.getMonth()+1)*100+d.getDate(),n=v>=1221||v<320?"winter":v<621?"spring":v<922?"summer":"autumn",s=p==="base"?"":p==="auto"?n:p;if(s)document.documentElement.dataset.season=s}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gratitude">
