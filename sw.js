@@ -1,6 +1,6 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v25';
+const CACHE = 'gratitude-v26';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
