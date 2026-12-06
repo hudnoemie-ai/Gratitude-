@@ -26,8 +26,11 @@ Aucune étape de build : ce sont de simples fichiers (HTML, CSS, JS) + Supabase 
 
 ## Notes
 
-- L'image des liens est récupérée via microlink.io (gratuit, quota limité). Si un site la bloque,
-  on ajoute une photo ou l'adresse de l'image à la main.
+- Quand on colle un lien, l'appli lit la page via la fonction Supabase `fetch-meta`
+  (`supabase/functions/fetch-meta/`) : titre, image, magasin et prix (données JSON-LD / `og:price`
+  quand le site les fournit). Si elle échoue, microlink.io (gratuit, quota limité) prend le relais.
+  Si un site bloque les deux, on ajoute une photo, l'adresse de l'image ou le prix à la main.
+- Déployer la fonction : `supabase functions deploy fetch-meta` (accès réservé aux comptes connectés).
 - La règle de la surprise est appliquée côté base de données (RLS) : le propriétaire d'une liste ne
   peut pas lire les réservations de ses propres cadeaux, même en bidouillant l'appli.
 - Le code de `config.js` ne contient que la clé publique (anon) : elle est faite pour être visible.
