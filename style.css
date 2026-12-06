@@ -444,17 +444,21 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .ss-opt summary { cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--ink); }
 .ss-opt summary em { font-style: normal; font-size: .7rem; font-weight: 700; background: var(--lavender); color: var(--ink); padding: 2px 7px; }
 .ss-opt[open] summary { margin-bottom: 8px; }
-/* ---- tutoriel ---- */
-#tour { position: fixed; inset: 0; z-index: 90; background: var(--ink); display: grid; place-items: center; padding: 14px; }
-.tour-card { position: relative; background: var(--surface); width: min(480px, 100%); max-height: 100%; overflow-y: auto; padding: 26px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
-.tour-ic { width: 64px; height: 64px; background: var(--blue); color: #fff; display: grid; place-items: center; }
-.tour-ic svg { width: 32px; height: 32px; }
-.tour-card h2 { margin: 4px 0 0; color: var(--ink); font-size: 1.45rem; line-height: 1.15; }
-.tour-body p { margin: 0 0 10px; line-height: 1.45; }
-.tour-body b { color: var(--ink); }
-.tour-dots { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
-.tour-dots i { width: 8px; height: 8px; background: var(--line); }
-.tour-dots i.on { background: var(--blue); width: 22px; }
-.tour-nav { display: flex; gap: 10px; }
-.tour-nav .btn { flex: 1; }
-.tour-skip { background: none; border: 0; color: var(--denim); font: inherit; font-weight: 700; padding: 6px; }
+/* ---- visite guidée ---- */
+#demo { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow: hidden; }
+.d-screen { position: absolute; inset: 0; overflow: hidden; pointer-events: none; padding-bottom: 80px; }
+.d-screen .tabs { position: absolute; }
+.d-screen .modal { position: absolute; }
+.d-block { position: absolute; inset: 0; z-index: 3; }
+.d-spot { position: absolute; z-index: 4; border: 3px solid #fff; box-shadow: 0 0 0 9999px rgba(8, 37, 103, .78); cursor: pointer; animation: dpulse 1.4s ease-in-out infinite; }
+@keyframes dpulse { 50% { box-shadow: 0 0 0 9999px rgba(8, 37, 103, .78), 0 0 0 8px rgba(255, 255, 255, .45); } }
+.d-tip { position: absolute; z-index: 5; left: 12px; right: 12px; max-width: 480px; margin: 0 auto; background: #fff; color: var(--ink); padding: 16px; display: grid; gap: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+.d-tip.mid { top: 50%; transform: translateY(-50%); }
+.d-tip h3 { font-size: 1.25rem; margin: 0; }
+.d-tip p { margin: 0; line-height: 1.45; }
+.d-count { color: var(--blue); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-size: .72rem; }
+.d-hint { color: var(--denim); font-weight: 700; }
+.d-skip { background: none; border: 0; color: var(--denim); font: inherit; font-weight: 700; padding: 4px; justify-self: start; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .d-spot { animation: none; } }
+
+.d-screen .sheet, .d-screen .modal { animation: none !important; }
