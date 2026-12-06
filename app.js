@@ -25,7 +25,7 @@
   const fmtDay = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
 
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d.split('|').map((p) => `<path d="${p}"/>`).join('')}</svg>`;
-  const LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#f6f8fc" stroke-width="7" stroke-linejoin="round"><rect x="24" y="52" width="72" height="50" rx="6"/><rect x="18" y="38" width="84" height="16" rx="5"/><path d="M60 38C48 14 26 20 38 34 42 38 52 38 60 38Z"/><path d="M60 38C72 14 94 20 82 34 78 38 68 38 60 38Z"/></g><rect x="54" y="38" width="12" height="64" fill="#4c9dd4"/></svg>';
+  const LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#f6f8fc" stroke-width="7" stroke-linejoin="round"><rect x="24" y="52" width="72" height="50" rx="6"/><rect x="18" y="38" width="84" height="16" rx="5"/><path d="M60 38C48 14 26 20 38 34 42 38 52 38 60 38Z"/><path d="M60 38C72 14 94 20 82 34 78 38 68 38 60 38Z"/></g><rect x="54" y="38" width="12" height="64" style="fill:var(--logo-rib,#4c9dd4)"/></svg>';
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06i';
+  const APP_VERSION = '2026.12.06j';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
