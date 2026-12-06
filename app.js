@@ -34,6 +34,7 @@
     back: ic('M15 18l-6-6 6-6'),
     gift: ic('M20 12v10H4V12|M2 7h20v5H2z|M12 22V7|M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z|M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z'),
     users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
+    card: ic('M3 5h18v14H3z|M7 10h4|M7 14h7|M16 10h1'),
     user: ic('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
     ext: ic('M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6|M15 3h6v6|M10 14L21 3'),
     lock: ic('M5 11h14v10H5z|M8 11V7a4 4 0 0 1 8 0v4'),
@@ -404,6 +405,19 @@
     }
     return null;
   }
+  const sizeKeyOf = (title) => { const t = norm(title); const f = SIZE_TYPES.find(([, res]) => res.some((r) => r.test(t))); return f ? f[0] : null; };
+  /* Fiche d'un proche, telle qu'il l'a partagée */
+  function ficheBody(d, name, focus) {
+    const sz = d?.sizes || {};
+    const rows = d ? ROWS.filter(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k])).map(([k, l]) => `<div class="frow ${k === focus ? 'focus' : ''}"><span>${esc(l)}</span><b>${esc(k === 'shoe_size' ? d.shoe_size : sz[k])}</b></div>`).join('') : '';
+    const lines = d ? [['tastes', 'Goûts'], ['hobbies', 'Hobbies'], ['allergies', 'Allergies'], ['dislikes', 'À éviter']].filter(([k]) => d[k]).map(([k, l]) => `<div class="fline ${k === 'dislikes' || k === 'allergies' ? 'warn' : ''}"><b>${l}</b><span>${esc(d[k])}</span></div>`).join('') : '';
+    if (!rows && !lines) return `<p class="muted">${esc(name)} n’a pas (encore) partagé sa fiche avec toi, ou ne l’a pas remplie.</p>`;
+    return `${rows ? `<div class="fsizes">${rows}</div>` : ''}${lines}`;
+  }
+  async function ownerFiche() {
+    if (cur.det === undefined) cur.det = await q(sb.from('profile_details').select('*').eq('user_id', cur.list.owner_id).maybeSingle()).catch(() => null);
+    return cur.det;
+  }
   async function ensureSizes() {
     if (mySizesCache) return;
     try {
@@ -482,7 +496,7 @@
     if (!cur) return;
     const { list, items, res, isOwner } = cur;
     const resBy = new Map(res.map((r) => [r.item_id, r]));
-    const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
+    const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : `<button class="icon-btn" data-act="fiche" aria-label="Voir la fiche de ${esc(list.owner?.first_name || '')}">${ICONS.card}</button>` });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
     const shown = sortItems(items.filter(bucket[2]).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter(fn).length }))
@@ -493,7 +507,7 @@
     const catChips = catCount.size > 1 ? `<div class="filters cats"><button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-act="cat" data-c="all">Toutes catégories</button>${CATS.filter(([k]) => catCount.has(k)).map(([k, l]) => `<button class="chip ${ui.cat === k ? 'on' : ''}" data-act="cat" data-c="${k}">${l} · ${catCount.get(k)}</button>`).join('')}</div>` : '';
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
-      : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>${(() => {
+      : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button></div>${(() => {
         const taken = res.filter((r) => r.user_id === me.id).map((r) => items.find((i) => i.id === r.item_id)).filter(Boolean);
         if (!taken.length) return '';
         const total = taken.reduce((s, i) => s + (num(i.price) || 0), 0);
@@ -1040,7 +1054,23 @@
       await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
       it.favorite = !it.favorite; paintList();
     },
+    fiche: async () => {
+      const d = await ownerFiche();
+      const n = cur.list.owner?.first_name || 'Sa';
+      openModal(`Fiche de ${n}`, ficheBody(d, n));
+    },
     reserve: async (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id);
+      const key = it ? sizeKeyOf(it.title) : null;
+      if (!key) return acts['reserve-go'](el);
+      const d = await ownerFiche();
+      const n = cur.list.owner?.first_name || 'cette personne';
+      openModal('Avant de réserver', `<p class="fiche-item"><b>${esc(it.title)}</b><br><small>Vérifie la taille de ${esc(n)} avant de prendre ce cadeau.</small></p>${ficheBody(d, n, key)}
+        <button class="btn primary block" data-act="reserve-go" data-id="${it.id}">${d ? 'C’est bon, je le prends' : 'Je le prends quand même'}</button>
+        <button class="btn block" data-act="close-modal">Pas maintenant</button>`);
+    },
+    'reserve-go': async (el) => {
+      closeModal();
       try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast('C’est réservé pour toi 🎁'); }
       catch (e) { fail(e); }
       refresh();

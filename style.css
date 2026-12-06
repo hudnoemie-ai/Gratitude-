@@ -311,3 +311,15 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 #view.sr { animation: sr .22s ease-out; }
 .tabs a { font-size: .72rem; }
 .seg { flex-wrap: wrap; }
+
+/* ---- fiche d'un proche ---- */
+.fiche-btn { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.fiche-btn svg { width: 18px; height: 18px; }
+.fiche-item { background: var(--soft); padding: 10px 12px; margin: 0 0 12px; }
+.fsizes { display: grid; gap: 4px; margin-bottom: 12px; }
+.frow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface); border-left: 4px solid var(--line); }
+.frow.focus { border-left-color: var(--blue); background: #fff; box-shadow: 0 0 0 2px var(--blue); }
+.frow b { color: var(--ink); }
+.fline { display: grid; gap: 2px; padding: 8px 12px; margin-bottom: 4px; background: var(--surface); }
+.fline b { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--queen); }
+.fline.warn { border-left: 4px solid var(--ink); }
