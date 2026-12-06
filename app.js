@@ -198,7 +198,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06';
+  const APP_VERSION = '2026.12.06b';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   function applyTheme() {
     const t = getTheme();
@@ -228,7 +228,13 @@
       <details class="card danger-zone"><summary>Supprimer mon compte</summary>
         <p class="hint" style="margin:10px 0">Supprime définitivement ton profil, tes listes, tes réservations et les groupes que tu as créés. Impossible à annuler.</p>
         <button class="btn danger block" data-act="del-account">Supprimer mon compte…</button></details>
-      <p class="muted" style="text-align:center;font-size:.8rem">Gratitude · version ${APP_VERSION}</p>`;
+      <h2 class="section-title">À propos</h2>
+      <div class="card about">
+        <img src="isara-icone.png" alt="Isara" width="64" height="64">
+        <div><strong>Gratitude</strong><small>Une application <b>Isara</b></small>
+        <small>Fondateurs : Samuel Strentz et Noémie Hudry</small></div></div>
+      <button class="card bilan-link" data-act="legal" style="width:100%;text-align:left;font:inherit"><strong>Mentions légales et confidentialité</strong><small>Qui édite l’appli, quelles données, tes droits</small></button>
+      <p class="muted" style="text-align:center;font-size:.8rem">© 2026 Isara · Gratitude · version ${APP_VERSION}</p>`;
     $('#bannerOn', v).onchange = (e) => localStorage.setItem('noBanner', e.target.checked ? '0' : '1');
   }
 
@@ -1526,6 +1532,16 @@
       };
     },
     news: () => openNews(true),
+    legal: () => openModal('Mentions légales', `
+      <h3 class="news-date">Éditeur</h3>
+      <p>Gratitude est une application créée par <b>Isara</b>, nom de groupe de Samuel Strentz et Noémie Hudry. Isara est un projet personnel : ce n’est pas une société ni une association. Contact : <a href="mailto:hud.noemie@gmail.com">hud.noemie@gmail.com</a></p>
+      <h3 class="news-date">Hébergement</h3>
+      <p>Le site est hébergé par GitHub Pages (GitHub Inc., États-Unis). Les données sont stockées chez Supabase.</p>
+      <h3 class="news-date">Données personnelles</h3>
+      <p>On enregistre ce que tu saisis : ton adresse e-mail, ton nom, tes listes, tes cadeaux, tes réservations, tes messages et tes cagnottes. Elles servent uniquement à faire fonctionner l’appli, ne sont ni vendues ni utilisées pour de la publicité.</p>
+      <p>Les autres membres de tes groupes voient ce que tu partages avec eux, jamais plus. Tu peux tout supprimer à tout moment : Réglages → Supprimer mon compte. Pour toute question sur tes données : le contact ci-dessus.</p>
+      <h3 class="news-date">Propriété</h3>
+      <p>Le nom, le logo et l’application Gratitude appartiennent à Isara. © 2026 Isara, tous droits réservés.</p>`),
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
     'quick-photo': () => {
