@@ -271,13 +271,30 @@
 
   /* ------------------------------------------------------------ squelette */
   let nUnread = 0;
+  const bannered = new Set();
+  function banner(n, more) {
+    let b = $('#banner');
+    if (!b) { b = document.createElement('div'); b.id = 'banner'; document.body.appendChild(b); }
+    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id : '#/'}">${ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
+    b.classList.add('on');
+    clearTimeout(b._t);
+    const hide = () => b.classList.remove('on');
+    b._t = setTimeout(hide, 7000);
+    b.querySelector('button').onclick = hide;
+    b.querySelector('a').onclick = hide;
+  }
   async function refreshNotifs() {
     if (!me) return;
     try {
-      const r = await sb.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+      const r = await sb.from('notifications').select('id, title, list_id', { count: 'exact' }).is('read_at', null).order('created_at', { ascending: false }).limit(20);
       nUnread = r.count || 0;
       const b = $('#topbar .bell .badge');
       if (b) { b.textContent = nUnread; b.hidden = !nUnread; }
+      const fresh = (r.data || []).filter((n) => !bannered.has(n.id));
+      if (fresh.length && document.visibilityState === 'visible') {
+        fresh.forEach((n) => bannered.add(n.id));
+        banner(fresh[0], fresh.length - 1);
+      }
     } catch { /* hors ligne */ }
   }
   function shell({ title, back, tab, actions = '' }) {
@@ -1332,6 +1349,7 @@
       try { rows = await q(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40)); } catch (e) { return fail(e); }
       const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `il y a ${Math.max(1, m)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
       openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}" data-act="notif-go" data-id="${n.id}"><span class="grow">${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
+      rows.forEach((n) => bannered.add(n.id));
       if (rows.some((n) => !n.read_at)) { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); refreshNotifs(); }
     },
     'notif-go': () => closeModal(),
@@ -1563,7 +1581,7 @@
     window.addEventListener('online', () => { flushOutbox().then(() => route()); });
     window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
-    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 60000); }
+    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); }
   }
   init();
 })();
