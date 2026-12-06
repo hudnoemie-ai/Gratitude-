@@ -426,18 +426,27 @@
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ');
   const CATS = [
     ['beaute', 'Beauté', 'parfum maquillage rouge a levres mascara fond de teint vernis creme serum soin shampoing masque savon gel douche eau de toilette eau de parfum lotion gommage demaquillant palette gloss blush fard lisseur seche cheveux brosse a cheveux', 'sephora nocibe yves rocher kiko rituals occitane clarins lancome nuxe caudalie typology weleda'],
-    ['mode', 'Mode', 'pantalon jean pull t-shirt tee-shirt tshirt robe jupe veste manteau blouson chemise short legging sweat hoodie gilet top debardeur chaussettes pyjama soutien-gorge soutien gorge brassiere culotte lingerie echarpe bonnet gants ceinture combinaison jogging bermuda doudoune parka blazer maillot polo blouse', 'zara h&m kiabi uniqlo mango shein bershka pimkie jennyfer celio vinted promod camaieu'],
+    ['mode', 'Mode', 'pantalon jean pull t-shirt tee-shirt tshirt robe jupe veste manteau blouson chemise short legging sweat hoodie gilet top debardeur chaussettes        echarpe bonnet gants ceinture combinaison jogging bermuda doudoune parka blazer maillot polo blouse', 'zara h&m kiabi uniqlo mango shein bershka pimkie jennyfer celio vinted promod camaieu'],
     ['chaussures', 'Chaussures', 'chaussures baskets basket sneakers bottes bottines sandales mocassins ballerines escarpins claquettes chaussons tongs derbies boots', 'nike adidas asics new balance mizuno converse vans puma salomon timberland birkenstock dr martens geox minelli'],
     ['tech', 'High-tech', 'casque ecouteurs airpods telephone smartphone iphone coque chargeur enceinte ordinateur pc tablette clavier souris ecran montre connectee camera gopro appareil photo liseuse kindle powerbank batterie externe cable drone imprimante tv television ipad macbook', 'apple samsung boulanger darty fnac ldlc cdiscount sony bose jbl xiaomi huawei logitech razer'],
     ['bijoux', 'Bijoux & accessoires', 'bague collier bracelet boucles d oreilles pendentif montre sac a main sac portefeuille lunettes foulard broche chaine alliance parure porte-monnaie trousse', 'pandora swarovski histoire d or nereides claire s agatha apm fossil'],
     ['jeux', 'Jeux & jouets', 'jeu jeux lego puzzle playmobil console switch ps5 ps4 playstation xbox nintendo jeu de societe cartes magic pokemon steam figurine poupee peluche jouet mtg commander deck booster dixit catan', 'ludum philibert'],
-    ['culture', 'Livres & culture', 'livre roman manga bd bande dessinee album vinyle cd dvd blu-ray film biographie guide carnet agenda magazine abonnement', 'fnac cultura decitre babelio furet'],
-    ['sorties', 'Concerts & sorties', 'concert billet billets place spectacle festival theatre cinema parc zoo beauval escape game atelier cours stage massage spa restaurant sejour week-end weekend hotel nuit croisiere vol voyage musee exposition karting bowling activite experience cirque opera', 'ticketmaster billetreduc wonderbox smartbox dakotabox weezevent digitick seetickets booking airbnb'],
+    ['culture', 'Livres & culture', 'livre roman manga bd bande dessinee album  cd dvd blu-ray film biographie guide   magazine abonnement', 'fnac cultura decitre babelio furet'],
+    ['sorties', 'Concerts & sorties', 'concert billet billets place spectacle festival theatre cinema parc zoo beauval escape game atelier cours stage   restaurant sejour week-end weekend hotel nuit croisiere vol voyage musee exposition karting bowling activite experience cirque opera', 'ticketmaster billetreduc wonderbox smartbox dakotabox weezevent digitick seetickets booking airbnb'],
     ['cagnotte', 'Cagnotte & bons cadeaux', 'cagnotte carte cadeau carte-cadeau bon cadeau cheque cadeau argent virement participation enveloppe bon d achat', 'leetchi lydia paypal pot commun'],
-    ['maison', 'Maison & déco', 'bougie plaid coussin vase cadre lampe deco decoration linge serviette vaisselle mug tasse plante terrarium cuisine ustensile casserole poele couteau diffuseur encens tapis rideau miroir etagere theiere cafetiere bouilloire robot aspirateur drap couette oreiller photophore horloge', 'ikea maisons du monde zara home casa alinea conforama leroy merlin nature et decouvertes'],
+    ['maison', 'Maison & déco', 'bougie plaid coussin vase cadre lampe deco decoration linge serviette           diffuseur encens tapis rideau miroir etagere     aspirateur drap couette oreiller photophore horloge', 'ikea maisons du monde zara home casa alinea conforama leroy merlin nature et decouvertes'],
     ['sport', 'Sport & plein air', 'sport course a pied randonnee yoga fitness haltere velo ski baton gourde raquette ballon natation musculation elastique kettlebell corde a sauter escalade surf snowboard pilates', 'running trail gravel decathlon glisshop intersport go sport snowleader alltricks rossignol garmin'],
     ['gourmand', 'Gourmandises', 'chocolat the vert the noir infusion tisane cafe coffret gourmand vin champagne epicerie biscuit bonbon fromage miel confiture bouteille whisky rhum biere foie gras panier garni macaron patisserie caramel', 'nespresso nicolas lindt laduree pierre herme jeff de bruges kusmi fauchon'],
     ['creatif', 'Loisirs créatifs', 'peinture dessin crayon feutres couture tricot laine broderie kit aquarelle scrapbooking pinceau toile perles crochet diamond painting argile machine a coudre cricut gravure tampon', 'creavea rougier sennelier rayher droguerie'],
+    ['lingerie', 'Lingerie & nuit', 'soutien-gorge soutien gorge brassiere culotte lingerie pyjama nuisette collant collants string boxer slip peignoir', 'etam intimissimi chantelle triumph'],
+    ['bienetre', 'Bien-être & spa', 'massage spa hammam aromatherapie relaxation meditation sophrologie thalasso balneo', 'sothys'],
+    ['cuisine', 'Cuisine & art de la table', 'cuisine ustensile casserole poele couteau theiere cafetiere bouilloire robot blender mixeur batteur cocotte moule friteuse airfryer air-fryer thermomix kitchenaid saladier assiette assiettes verres couverts mug mugs tasse tasses vaisselle', 'creuset staub tefal moulinex seb lagostina'],
+    ['jardin', 'Jardin & plantes', 'plante plantes jardin jardinage graines semis jardiniere arrosoir secateur terreau bulbes orchidee bonsai terrarium fleurs bouquet cactus succulente', 'truffaut botanic jardiland'],
+    ['bricolage', 'Bricolage & outils', 'perceuse visseuse tournevis marteau scie outils outil meuleuse ponceuse', 'leroy merlin castorama bricorama makita bosch dewalt'],
+    ['papeterie', 'Papeterie & bureau', 'stylo stylos cahier bloc-notes classeur trieur agenda carnet planner sticker stickers surligneur marqueur calendrier', 'muji paperblanks leuchtturm moleskine'],
+    ['musique', 'Musique', 'guitare ukulele piano violon flute batterie ampli instrument partition platine vinyle vinyles tourne-disque harmonica accordeon', 'yamaha fender'],
+    ['voyage', 'Voyage & bagages', 'valise bagage bagages cabine adaptateur bagagerie', 'samsonite delsey eastpak'],
+    ['bebe', 'Bébé & enfant', 'bebe bebes enfant enfants naissance doudou biberon poussette tetine hochet couffin bavoir gigoteuse puericulture', 'vertbaudet okaidi kiabi'],
     ['animaux', 'Animaux', 'chien chat laisse croquettes gamelle harnais friandises litiere aquarium cage border collie', 'zooplus wanimo maxi zoo']
   ];
   CATS.push(['autre', 'Autre', '', '']);
@@ -586,7 +595,7 @@
     if (!cur) return;
     const { list, items, res, isOwner } = cur;
     const resBy = new Map(res.map((r) => [r.item_id, r]));
-    const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : `<button class="icon-btn" data-act="fiche" aria-label="Voir la fiche de ${esc(list.owner?.first_name || '')}">${ICONS.card}</button>` });
+    const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
     const shown = sortItems(items.filter(bucket[2]).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter(fn).length }))
@@ -919,7 +928,7 @@
         <div class="card bsum"><div><small>Total proposé</small><strong>${eur(plan.spent)}</strong></div><div><small>Budget restant</small><strong>${eur(Math.max(0, plan.eff - plan.spent))}</strong></div></div>
         ${plan.already ? `<p class="hint">Tu as déjà réservé ${eur(plan.already)} pour ces personnes : c’est déduit du budget.</p>` : ''}
         ${plan.out.map((o) => `<div class="card"><div class="rgroup"><strong>${esc(o.p.name)}</strong><span>${eur(o.spent)} / ${eur(o.alloc)}</span></div>
-          ${o.picks.length ? o.picks.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${eur(i.price)}</b></div>`).join('') + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>` : '<small>Rien ne rentre dans la part de budget de cette personne. Augmente le budget ou la priorité.</small>'}</div>`).join('')}` : ''}`;
+          ${o.picks.length ? `<div class="thumbs">${o.picks.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}<b class="tprice">${eur(i.price)}</b></span><small>${esc(i.title)}</small></a>`).join('')}</div>` + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>` : '<small>Rien ne rentre dans la part de budget de cette personne. Augmente le budget ou la priorité.</small>'}</div>`).join('')}` : ''}`;
   }
 
   async function viewBudget(quiet) {
@@ -929,7 +938,7 @@
     try {
       await loadBudget();
       if (gen !== renderGen) return;
-      bud.res = null;
+      if (!quiet) bud.res = null;
       paintBudget();
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
@@ -1354,6 +1363,8 @@
   /* ------------------------------------------------------------ balayage entre les onglets */
   const TABS = ['#/', '#/groups', '#/budget', '#/profile'];
   let tx = null;
+  const TAB_KEYS = ['/', '/groups', '/budget', '/profile'];
+  let viewCache = {}, lastHash = null;
   document.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
     tx = e.touches.length === 1 && t.clientX > 28 && t.clientX < window.innerWidth - 28 && !e.target.closest('.filters, .modal, input, textarea, select, .picks, .seg, details[open]') ? { x: t.clientX, y: t.clientY } : null;
@@ -1374,11 +1385,14 @@
 
   /* ------------------------------------------------------------ routeur */
   async function route() {
+    const pv = $('#view');
+    if (pv && lastHash !== null && TAB_KEYS.includes(lastHash) && pv.firstElementChild && !/Chargement…|Oups/.test(pv.textContent.slice(0, 60))) viewCache[lastHash] = pv.innerHTML;
     closeModal(); unsub(); rerender = null; cur = null;
     const rid = ++routeId;
     const hash = location.hash.replace(/^#/, '') || '/';
+    lastHash = hash;
     const [, a, b] = hash.split('/');
-    if (!me) { if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
+    if (!me) { viewCache = {}; if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
     if (!profile) return renderProfileSetup();
     if (!navigator.onLine) return renderOffline();
     if (a === 'join' && b) return doJoin(b);
@@ -1388,7 +1402,10 @@
 
     const run = async (render, specs) => {
       rerender = async (quiet = true) => { const y = window.scrollY; await render(quiet); if (quiet) window.scrollTo(0, y); };
-      await render(false);
+      const cached = TAB_KEYS.includes(hash) && viewCache[hash];
+      const vw = $('#view');
+      if (cached && vw) vw.innerHTML = cached; // on montre tout de suite la dernière version, puis on rafraîchit sans clignoter
+      await render(!!cached);
       if (rid !== routeId || !specs) return;
       live(typeof specs === 'function' ? specs() : specs, () => rerender(true));
     };
