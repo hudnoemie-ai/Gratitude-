@@ -440,3 +440,7 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .icon-btn { position: relative; }
 .icon-btn .dot { position: absolute; top: 4px; right: 4px; width: 11px; height: 11px; background: #e8745a; border: 2px solid #fff; border-radius: 50%; }
 .rrow.notif svg { width: 18px; height: 18px; vertical-align: -3px; }
+
+.ss-opt summary { cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.ss-opt summary em { font-style: normal; font-size: .7rem; font-weight: 700; background: var(--lavender); color: var(--ink); padding: 2px 7px; }
+.ss-opt[open] summary { margin-bottom: 8px; }

@@ -892,12 +892,11 @@
           ${gevs.length ? gevs.map((e) => { const n = Math.round((new Date(e.event_date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5); return `<div class="rrow ${n < 0 ? 'past' : ''}"><div class="grow"><strong>${esc(e.title)}</strong><br><small>${fmtDay(e.event_date)}</small></div><b>${n < 0 ? 'passé' : n === 0 ? 'Jour J' : 'J-' + n}</b>${e.created_by === me.id || grp.owner_id === me.id ? `<button class="icon-btn" data-act="ev-del" data-id="${e.id}" aria-label="Supprimer">×</button>` : ''}</div>`; }).join('') : '<p class="muted">Aucun événement. Noël et les anniversaires s’affichent déjà sur l’accueil.</p>'}
           <form id="evForm" class="two" style="margin-top:10px"><label>Événement<input name="t" required maxlength="80" placeholder="Repas de famille, mariage…"></label><label>Date<input name="d" type="date" required></label><button class="btn primary" type="submit" style="grid-column:1/-1">Ajouter</button></form>
         </div>
-        <h2 class="section-title">Secret Santa ${yr}</h2>
-        <div class="card">
-          ${santa ? `<p>Le tirage est fait. Chacun ne connaît que la personne à qui il offre.</p><details class="more"><summary>Voir qui j’ai tiré</summary><p class="santa">Tu offres un cadeau à <strong>${esc(santa.r?.first_name || '?')}</strong> <a class="pl" href="#/person/${santa.receiver_id}">Sa fiche</a></p></details>`
-            : `<p class="muted">${grp.owner_id === me.id ? 'Tire au sort qui offre à qui : chacun ne verra que sa personne (minimum 3 membres).' : 'Le tirage n’a pas encore été fait pour toi cette année.'}</p>`}
-          ${grp.owner_id === me.id ? `<button class="btn ${santa ? '' : 'primary'} block" data-act="ss-draw" ${santa ? 'data-again="1"' : ''} style="margin-top:8px">${santa ? 'Refaire le tirage' : 'Faire le tirage au sort'}</button>` : ''}
-        </div>
+        ${santa || grp.owner_id === me.id ? `<details class="card ss-opt" ${santa ? 'open' : ''}><summary><strong>Secret Santa ${yr}</strong> <em>facultatif</em></summary>
+          <p class="hint">Entièrement optionnel : ça n’a aucun effet sur les listes et les réservations, qui fonctionnent normalement avec ou sans. Si tu l’utilises, l’appli tire au sort qui offre à qui, et chacun ne voit que sa personne.</p>
+          ${santa ? `<p>Le tirage est fait. Chacun ne connaît que la personne à qui il offre.</p><details class="more"><summary>Voir qui j’ai tiré</summary><p class="santa">Tu offres un cadeau à <strong>${esc(santa.r?.first_name || '?')}</strong> <a class="pl" href="#/person/${santa.receiver_id}">Sa fiche</a></p></details>` : '<p class="muted">Pas de tirage cette année. Ce n’est pas obligatoire : lance-le seulement si le groupe veut jouer (minimum 3 membres).</p>'}
+          ${grp.owner_id === me.id ? `<button class="btn ${santa ? '' : 'primary'} block" data-act="ss-draw" ${santa ? 'data-again="1"' : ''} style="margin-top:8px">${santa ? 'Refaire le tirage' : 'Proposer un Secret Santa'}</button>` : ''}
+        </details>` : ''}
         <h2 class="section-title">Listes du groupe</h2>
         ${lists.length ? lists.map((l) => listCard(l, l.owner_id === me.id)).join('') : '<div class="card empty"><p>Aucune liste partagée ici pour l’instant.<br>Crée une liste puis choisis ce groupe.</p></div>'}
         <h2 class="section-title">Membres (${mem.length})</h2>
