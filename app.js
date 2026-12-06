@@ -150,7 +150,7 @@
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
     { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
-    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), <b>thème de fête</b> (Noël, Saint-Valentin, fêtes des mères et des pères, ton anniversaire), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
   ];
   function openTour(startAt) {
@@ -201,13 +201,13 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06h';
+  const APP_VERSION = '2026.12.06i';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
-  const SEASONS = { winter: 'Hiver', spring: 'Printemps', summer: 'Été', autumn: 'Automne' };
-  const seasonNow = (d = new Date()) => { const v = (d.getMonth() + 1) * 100 + d.getDate(); return v >= 1221 || v < 320 ? 'winter' : v < 621 ? 'spring' : v < 922 ? 'summer' : 'autumn'; };
+  const { SEASONS, FETES, seasonNow } = window.GTheme;
   const getSeasonPref = () => localStorage.getItem('season') || 'auto';
-  const activeSeason = () => { const p = getSeasonPref(); return p === 'base' ? null : p === 'auto' ? seasonNow() : (SEASONS[p] ? p : null); };
+  const getFetePref = () => localStorage.getItem('fete') || 'auto';
+  const activeSeason = () => window.GTheme.active(getSeasonPref(), getFetePref(), localStorage.getItem('bday')) || null;
   function paintDecor(se) {
     let el = document.getElementById('season-decor');
     if (!se) { el?.remove(); return; }
@@ -216,8 +216,9 @@
       el.dataset.s = se;
       el.style.backgroundImage = `url(decor/${se}.png)`;
     }
+    el.classList.toggle('fete', !!FETES[se]);
   }
-  const BAR = { light: { spring: '#9b3158', summer: '#0e5c7a', autumn: '#a24a12' }, dark: { spring: '#2a0f1c', summer: '#06202b', autumn: '#24120a' } };
+  const BAR = { light: { spring: '#9b3158', summer: '#0e5c7a', autumn: '#a24a12', noel: '#8b1e2b', valentin: '#b0223f', meres: '#a8406f', peres: '#1f3a5f', anniv: '#c93a6e' }, dark: { spring: '#2a0f1c', summer: '#06202b', autumn: '#24120a', noel: '#2b0d10', valentin: '#2a0e16', meres: '#2a1226', peres: '#0f1a28', anniv: '#261524' } };
   function applyTheme() {
     const t = getTheme();
     const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -242,6 +243,9 @@
       <div class="card"><p class="muted" style="margin-bottom:8px">Thème de saison</p>
         <div class="seg seasons">${[['auto', 'Automatique'], ['base', 'Bleu de base'], ['winter', 'Hiver'], ['spring', 'Printemps'], ['summer', 'Été'], ['autumn', 'Automne']].map(([k, n]) => `<button type="button" class="chip ${getSeasonPref() === k ? 'on' : ''}" data-act="season" data-v="${k}">${n}</button>`).join('')}</div>
         <p class="hint" style="margin-top:10px">« Automatique » suit la saison (maintenant : ${SEASONS[seasonNow()]}) : couleurs et décors changent le 20 mars, le 21 juin, le 22 septembre et le 21 décembre. « Bleu de base » garde l’appli bleue d’origine, sans décor.</p></div>
+      <div class="card"><p class="muted" style="margin-bottom:8px">Thème de fête</p>
+        <div class="seg seasons">${[['auto', 'Automatique'], ['off', 'Désactivé'], ...Object.entries(FETES)].map(([k, n]) => `<button type="button" class="chip ${getFetePref() === k ? 'on' : ''}" data-act="fete" data-v="${k}">${n}</button>`).join('')}</div>
+        <p class="hint" style="margin-top:10px">« Automatique » habille l’appli autour des fêtes : Noël (10–26 déc.), Saint-Valentin (9–14 fév.), fête des mères et fête des pères (la semaine avant), et ton anniversaire (7 jours avant et après, il passe devant les autres). Choisis une fête pour la voir tout de suite. « Bleu de base » coupe aussi les fêtes automatiques.</p></div>
       <h2 class="section-title">Bilan</h2>
       <button class="card bilan-link" data-act="bilan-open" data-from="settings" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
       <h2 class="section-title">Aide</h2>
@@ -268,6 +272,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-06c', big: false, date: '6 décembre 2026', title: 'Thèmes de fête', items: [
+      { t: 'Thèmes de fête', p: 'L’appli se pare pour Noël, la Saint-Valentin, la fête des mères, la fête des pères et ton anniversaire (7 jours avant et après). Réglages → Apparence → Thème de fête : automatique, désactivé, ou un thème précis pour le voir tout de suite.', step: 'reglages' }
+    ] },
     { id: '2026-12-06b', big: true, date: '6 décembre 2026', title: 'Quoi de neuf ?', items: [
       { t: 'Thèmes de saison', p: 'L’appli change de couleurs et de décors à chaque saison : hiver, printemps, été, automne. Tu peux rester sur le bleu d’origine, ou choisir une saison, dans Réglages → Apparence.', step: 'reglages' },
       { t: 'Maison et fondamentaux', p: 'Ton profil a deux nouveaux tiroirs : Maison (lit, couette, coussins…) et Mes fondamentaux (téléphone, couleurs, marques). Sur la fiche d’un proche, un bouton Copier sur chaque dimension.', step: 'fichemaison' },
@@ -593,7 +600,8 @@
     draw();
   }
 
-  async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); }
+  async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); keepBday(); }
+  function keepBday() { try { if (profile?.birthday) localStorage.setItem('bday', profile.birthday); else localStorage.removeItem('bday'); applyTheme(); } catch { /* sans effet */ } }
 
   function renderProfileSetup() {
     root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${ICONS.user}</div><h1>Bienvenue !</h1>
@@ -1698,7 +1706,7 @@
           const val = (n) => f.elements[n].value.trim() || null;
           let avatar = profile.avatar_url || null;
           if (st.file) avatar = await uploadPhoto(st.file);
-          profile = await q(sb.from('profiles').update({ first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null, avatar_url: avatar }).eq('id', me.id).select().single());
+          profile = await q(sb.from('profiles').update({ first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null, avatar_url: avatar }).eq('id', me.id).select().single()); keepBday(); keepBday();
           const rows = Object.fromEntries(ROWS.filter(([k]) => k !== 'shoe_size').map(([k]) => [k, val('r_' + k)]));
           const text = ROWS.filter(([k]) => k !== 'shoe_size' && rows[k]).map(([k, l]) => (k === 'other' ? rows[k] : `${l} : ${rows[k]}`)).join('\n') || null;
           const cm = Object.fromEntries(Object.entries(readCm()).filter(([, x]) => x).map(([k, x]) => ['cm_' + k, x]));
@@ -1717,6 +1725,7 @@
   const acts = {
     'close-modal': () => closeModal(),
     tour: () => openTour(),
+    fete: (el) => { localStorage.setItem('fete', el.dataset.v); applyTheme(); $$('[data-act=fete]').forEach((b) => b.classList.toggle('on', b === el)); },
     season: (el) => { localStorage.setItem('season', el.dataset.v); applyTheme(); $$('[data-act=season]').forEach((b) => b.classList.toggle('on', b === el)); },
     theme: (el) => { localStorage.setItem('theme', el.dataset.v); applyTheme(); $$('[data-act=theme]').forEach((b) => b.classList.toggle('on', b === el)); },
     'del-account': () => {
