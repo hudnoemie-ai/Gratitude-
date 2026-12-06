@@ -618,3 +618,13 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
   --blue: #d04a7c; --denim: #3a8fc0; --teal: #5aa6d0; --queen: #a07ad8; --lav: #4a3060; --lavender: #4a3060; --strong: #a02f5c;
   --t1: #a02f5c; --t2: #1e5f84; --t3: #5f3f98; --t4: #206445; --tile-ink: #fff; --tile-ink-2: #fff; --ribbon: rgba(255,255,255,.18);
 }
+
+/* ruban du logo : suit le thème */
+:root[data-season=spring] { --logo-rib: #fbd0df; }
+:root[data-season=summer] { --logo-rib: #ffd66e; }
+:root[data-season=autumn] { --logo-rib: #ffd08a; }
+:root[data-season=noel] { --logo-rib: #e3b94b; }
+:root[data-season=valentin] { --logo-rib: #fbc3d0; }
+:root[data-season=meres] { --logo-rib: #f8d4e8; }
+:root[data-season=peres] { --logo-rib: #c9a53f; }
+:root[data-season=anniv] { --logo-rib: #f4c542; }
