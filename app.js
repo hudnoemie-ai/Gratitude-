@@ -124,7 +124,7 @@
   }
   /* Doublons : même lien ou même nom, dans toutes les listes que je peux voir */
   async function findDups(title, url, exceptId) {
-    const sel = 'id, title, list:list_id(id, title, owner_id, owner:owner_id(first_name), grp:group_id(name))';
+    const sel = 'id, title, list:list_id(id, title, owner_id, owner:owner_id(first_name), lg:list_groups(grp:group_id(name)))';
     const jobs = [];
     if (url) jobs.push(sb.from('items').select(sel).eq('url', url).limit(5));
     const t = (title || '').trim();
@@ -139,10 +139,12 @@
     const where = d.slice(0, 3).map((i) => {
       const l = i.list || {};
       const who = l.owner_id === me.id ? 'ta liste' : `la liste de ${l.owner?.first_name || '?'}`;
-      return `• « ${l.title || '?'} » (${who}${l.grp?.name ? ', groupe ' + l.grp.name : ''})`;
+      return `• « ${l.title || '?'} » (${who}${(l.lg || []).length ? ', groupe ' + l.lg.map((x) => x.grp?.name).filter(Boolean).join(' · ') : ''})`;
     }).join('\n');
     return confirm(`Cette idée existe déjà :\n${where}\n\nL’ajouter quand même ?`);
   }
+  const LG = 'lg:list_groups(grp:group_id(name))';
+  const withGroups = (rows) => (Array.isArray(rows) ? rows : [rows]).map((l) => { if (!l) return l; l.grpNames = (l.lg || []).map((x) => x.grp?.name).filter(Boolean); l.grp = l.grpNames.length ? { name: l.grpNames.join(' · ') } : null; return l; });
   const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
 
   const daysToBirthday = (s) => {
@@ -363,20 +365,21 @@
   }
 
   /* ------------------------------------------------------------ accueil : mes listes */
-  const visLabel = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `Groupe : ${l.grp?.name || '?'}` : 'Personnes choisies');
-  const listCard = (l, own) => `<a class="tile" href="#/list/${l.id}">
+  const visLabel = (l) => (l.for_user_id ? `Pour ${l.subj?.first_name || '?'}${l.grp ? ' · ' + l.grp.name : ''}` : l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `${l.grpNames?.length > 1 ? 'Groupes' : 'Groupe'} : ${l.grp?.name || '?'}` : 'Personnes choisies');
+  const listCard = (l, own) => `<a class="tile t-${l.tile || 'm'}" href="#/list/${l.id}">
       <b class="n">${l.items?.[0]?.count ?? 0}</b>
-      <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `de ${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
+      <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `${l.for_user_id ? 'pour ' + esc(l.subj?.first_name || '?') + ' · par ' : 'de '}${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
   const newTile = '<button class="tile new" data-act="new-list">' + ICONS.plus + 'Nouvelle liste</button>';
 
   /* Chez mes proches : une carte par personne (prénom en grand, groupes dessous, listes en pastilles) */
   function peopleHtml(lists) {
     const by = new Map();
     lists.forEach((l) => {
-      const k = l.owner_id;
-      if (!by.has(k)) by.set(k, { id: k, name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), lists: [] });
+      const k = l.for_user_id || l.owner_id;
+      const who = l.for_user_id ? l.subj : l.owner;
+      if (!by.has(k)) by.set(k, { id: k, name: who?.first_name || '?', avatar: who?.avatar_url, groups: new Set(), lists: [] });
       const p = by.get(k);
-      if (l.grp?.name) p.groups.add(l.grp.name);
+      (l.grpNames || []).forEach((g) => p.groups.add(g));
       p.lists.push(l);
     });
     return `<div class="people">${[...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => {
@@ -392,8 +395,8 @@
     if (!quiet) v.innerHTML = loading;
     try {
       const [mine, others, people, evs] = await Promise.all([
-        q(sb.from('lists').select('*, items(count), grp:group_id(name)').eq('owner_id', me.id).order('created_at', { ascending: false })),
-        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name, avatar_url), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false })),
+        q(sb.from('lists').select(`*, items(count), subj:for_user_id(first_name), ${LG}`).eq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
+        q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
         q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => [])
       ]);
@@ -549,7 +552,7 @@
     return out.sort((a, b) => (a.favorite === b.favorite ? byNew(a, b) : a.favorite ? -1 : 1));
   }
 
-  function itemCard(it, r, isOwner) {
+  function itemCard(it, r, isOwner, canEdit) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
@@ -564,8 +567,9 @@
     } else if (r.user_id === me.id) {
       foot = `<span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button>`;
     } else {
-      foot = `<span class="who">Réservé par ${esc(r.who?.first_name || '…')}</span>`;
+      foot = `<span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span>`;
     }
+    if (canEdit && !isOwner) foot += `<div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
     const cs = isOwner || r ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
     const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
     const pot = cs.length ? `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>` : '';
@@ -576,26 +580,27 @@
     const gen = ++renderGen;
     if (!quiet) shell({ title: '…', back: '#/' }).innerHTML = loading;
     try {
-      const list = await q(sb.from('lists').select('*, owner:owner_id(first_name), grp:group_id(name)').eq('id', id).maybeSingle());
+      const list = withGroups(await q(sb.from('lists').select(`*, owner:owner_id(first_name), subj:for_user_id(first_name), ${LG}`).eq('id', id).maybeSingle()))[0];
       if (gen !== renderGen) return;
       if (!list) { shell({ title: 'Liste', back: '#/' }).innerHTML = '<div class="card empty"><p>Cette liste n’existe pas, ou elle n’est pas partagée avec toi.</p></div>'; return; }
-      const isOwner = list.owner_id === me.id;
+      const canEdit = list.owner_id === me.id;
+      const isOwner = canEdit && !list.for_user_id; // la personne dont c'est la liste ne voit pas les réservations
       const items = await q(sb.from('items').select('*').eq('list_id', id).order('created_at', { ascending: false }));
       let res = [];
       if (!isOwner && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
       let con = [];
       if (!isOwner && items.length) con = await q(sb.from('contributions').select('item_id, user_id, amount, who:user_id(first_name)').in('item_id', items.map((i) => i.id))).catch(() => []);
       if (gen !== renderGen) return;
-      cur = { list, items, res, con, isOwner };
+      cur = { list, items, res, con, isOwner, canEdit };
       paintList();
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
   }
 
   function paintList() {
     if (!cur) return;
-    const { list, items, res, isOwner } = cur;
+    const { list, items, res, isOwner, canEdit } = cur;
     const resBy = new Map(res.map((r) => [r.item_id, r]));
-    const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
+    const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
     const shown = sortItems(items.filter(bucket[2]).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter(fn).length }))
@@ -606,7 +611,7 @@
     const catChips = catCount.size > 1 ? `<div class="filters cats"><button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-act="cat" data-c="all">Toutes catégories</button>${CATS.filter(([k]) => catCount.has(k)).map(([k, l]) => `<button class="chip ${ui.cat === k ? 'on' : ''}" data-act="cat" data-c="${k}">${l} · ${catCount.get(k)}</button>`).join('')}</div>` : '';
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
-      : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button></div>${(() => {
+      : `<div class="row"><span class="badge">${ICONS.user}${list.for_user_id ? `Pour ${esc(list.subj?.first_name || '?')}${canEdit ? '' : ' · par ' + esc(list.owner?.first_name || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}${list.for_user_id ? '' : `<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button>`}</div>${list.for_user_id ? `<p class="hint">${esc(list.subj?.first_name || 'La personne')} ne voit pas cette liste. Les réservations sont visibles par tous les invités.</p>` : ''}${(() => {
         const taken = res.filter((r) => r.user_id === me.id).map((r) => items.find((i) => i.id === r.item_id)).filter(Boolean);
         if (!taken.length) return '';
         const total = taken.reduce((s, i) => s + (num(i.price) || 0), 0);
@@ -614,12 +619,12 @@
         return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
       })()}`;
     v.innerHTML = `${sub}
-      ${isOwner ? quickBar(list.id) : ''}
+      ${canEdit ? quickBar(list.id) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${catChips}
       <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner)).join('')}</div>`
-        : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : isOwner ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
-      ${isOwner ? `<button class="fab add" data-act="new-item" aria-label="Ajouter un cadeau">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
+      ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit)).join('')}</div>`
+        : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
+      ${canEdit ? `<button class="fab add" data-act="new-item" aria-label="Ajouter un cadeau">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
   }
 
   function openItemForm(item) {
@@ -701,6 +706,9 @@
 
   async function openListForm(list) {
     const groups = (await q(sb.from('group_members').select('group:group_id(id,name)').eq('user_id', me.id))).map((r) => r.group).filter(Boolean);
+    const gset = new Set(list ? (await q(sb.from('list_groups').select('group_id').eq('list_id', list.id))).map((r) => r.group_id) : []);
+    const people = new Map();
+    if (groups.length) (await q(sb.from('group_members').select('user_id, p:user_id(first_name)').in('group_id', groups.map((g) => g.id)).neq('user_id', me.id))).forEach((m) => people.set(m.user_id, m.p?.first_name || '?'));
     let viewers = new Set();
     if (list) viewers = new Set((await q(sb.from('list_viewers').select('user_id').eq('list_id', list.id))).map((r) => r.user_id));
     const vis0 = list?.visibility || 'private';
@@ -708,44 +716,49 @@
       <form id="listForm">
         <label>Nom de la liste<input name="title" required maxlength="80" placeholder="Noël 2026, Anniversaire…" value="${esc(list?.title || '')}"></label>
         <label>Occasion (facultatif)<input name="occasion" maxlength="80" value="${esc(list?.occasion || '')}"></label>
+        <label>Pour qui ?
+          <select name="for_user">
+            <option value="">Pour moi (mes souhaits)</option>
+            ${[...people].map(([id, n]) => `<option value="${id}" ${list?.for_user_id === id ? 'selected' : ''}>Pour ${esc(n)} (ne la voit pas)</option>`).join('')}
+          </select></label>
         <label>Qui peut la voir ?
           <select name="visibility">
             <option value="private" ${vis0 === 'private' ? 'selected' : ''}>Privée : juste moi</option>
-            <option value="group" ${vis0 === 'group' ? 'selected' : ''}>Visible par tout un groupe</option>
+            <option value="group" ${vis0 === 'group' ? 'selected' : ''}>Visible dans un ou plusieurs groupes</option>
             <option value="restricted" ${vis0 === 'restricted' ? 'selected' : ''}>Seulement les personnes que je choisis</option>
           </select></label>
-        <label id="grpWrap">Groupe
-          <select name="group_id">${groups.length ? groups.map((g) => `<option value="${g.id}" ${list?.group_id === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('') : '<option value="">— crée d’abord un groupe —</option>'}</select></label>
+        <label>Taille de la tuile sur l’accueil
+          <select name="tile">${[['l', 'Grande (ma liste principale)'], ['m', 'Moyenne'], ['s', 'Petite']].map(([k, n]) => `<option value="${k}" ${(list?.tile || 'm') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <div id="grpWrap" class="checks"><span class="section-title">Visible dans</span>${groups.length ? groups.map((g) => `<label class="check"><input type="checkbox" name="g" value="${g.id}" ${gset.has(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('') : '<p class="hint">Crée d’abord un groupe dans l’onglet Groupes.</p>'}</div>
         <div id="viewersWrap"></div>
         <button class="btn primary block" type="submit">Enregistrer</button>
         ${list ? '<button type="button" class="btn danger block" data-act="del-list">Supprimer la liste</button>' : ''}
       </form>`);
     const f = $('#listForm', body), gw = $('#grpWrap', body), vw = $('#viewersWrap', body);
-    const sync = async () => {
+    const sync = () => {
       const vis = f.elements.visibility.value;
-      gw.style.display = vis === 'private' ? 'none' : '';
+      gw.style.display = vis === 'group' ? '' : 'none';
       if (vis !== 'restricted') { vw.innerHTML = ''; return; }
-      const gid = f.elements.group_id.value;
-      if (!gid) { vw.innerHTML = '<p class="hint">Choisis d’abord un groupe.</p>'; return; }
-      try {
-        const mem = await q(sb.from('group_members').select('user_id, p:user_id(first_name)').eq('group_id', gid).neq('user_id', me.id));
-        vw.innerHTML = `<div class="checks"><span class="section-title">Qui peut la voir ?</span>${mem.map((m) => `<label class="check"><input type="checkbox" value="${m.user_id}" ${viewers.has(m.user_id) ? 'checked' : ''}> ${esc(m.p?.first_name || '?')}</label>`).join('') || '<p class="hint">Personne d’autre dans ce groupe pour l’instant.</p>'}</div>`;
-      } catch (e) { fail(e); }
+      const sel = new Set($$('input[name=g]:checked', body).map((i) => i.value));
+      const pool = [...people].filter(([id]) => true);
+      vw.innerHTML = `<div class="checks"><span class="section-title">Qui peut la voir ?</span>${pool.map(([id, n]) => `<label class="check"><input type="checkbox" value="${id}" ${viewers.has(id) ? 'checked' : ''}> ${esc(n)}</label>`).join('') || '<p class="hint">Rejoins un groupe pour pouvoir choisir des personnes.</p>'}</div>`;
     };
     vw.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.checked ? viewers.add(e.target.value) : viewers.delete(e.target.value); });
-    f.elements.visibility.onchange = sync; f.elements.group_id.onchange = sync;
+    f.elements.visibility.onchange = sync;
     sync();
     f.onsubmit = async (e) => {
       e.preventDefault();
       const vis = f.elements.visibility.value;
-      const gid = vis === 'private' ? null : f.elements.group_id.value || null;
-      if (vis !== 'private' && !gid) return toast('Choisis un groupe (ou crée-en un dans l’onglet Groupes).');
+      const gids = vis === 'group' ? $$('input[name=g]:checked', body).map((i) => i.value) : [];
+      if (vis === 'group' && !gids.length) return toast('Coche au moins un groupe.');
       const btn = $('button[type=submit]', f); btn.disabled = true;
       try {
-        const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gid };
+        const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gids[0] || null, for_user_id: f.elements.for_user.value || null, tile: f.elements.tile.value };
         let id = list?.id;
         if (list) await q(sb.from('lists').update(row).eq('id', id));
         else id = (await q(sb.from('lists').insert({ ...row, owner_id: me.id }).select('id').single())).id;
+        await q(sb.from('list_groups').delete().eq('list_id', id));
+        if (gids.length) await q(sb.from('list_groups').insert(gids.map((g) => ({ list_id: id, group_id: g }))));
         await q(sb.from('list_viewers').delete().eq('list_id', id));
         if (vis === 'restricted') {
           const ids = $$('#viewersWrap input:checked', body).map((i) => i.value);
@@ -783,7 +796,7 @@
       const yr = new Date().getFullYear();
       const [mem, lists, gevs, santa] = await Promise.all([
         q(sb.from('group_members').select('user_id, share_details, p:user_id(first_name, avatar_url, birthday)').eq('group_id', id)),
-        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name)').eq('group_id', id).order('created_at', { ascending: false })),
+        q(sb.from('list_groups').select('list_id').eq('group_id', id)).then((r) => (r.length ? q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name), subj:for_user_id(first_name), ${LG}`).in('id', r.map((x) => x.list_id)).order('created_at', { ascending: false })).then(withGroups) : [])),
         q(sb.from('events').select('id, title, event_date, created_by').eq('group_id', id).order('event_date')).catch(() => []),
         q(sb.from('secret_santa').select('receiver_id, r:receiver_id(first_name)').eq('group_id', id).eq('year', yr).maybeSingle()).catch(() => null)
       ]);
@@ -818,7 +831,7 @@
           ${grp.owner_id === me.id ? `<button class="btn ${santa ? '' : 'primary'} block" data-act="ss-draw" ${santa ? 'data-again="1"' : ''} style="margin-top:8px">${santa ? 'Refaire le tirage' : 'Faire le tirage au sort'}</button>` : ''}
         </div>
         <h2 class="section-title">Listes du groupe</h2>
-        ${lists.length ? lists.map((l) => listCard({ ...l, grp: { name: grp.name } }, l.owner_id === me.id)).join('') : '<div class="card empty"><p>Aucune liste partagée ici pour l’instant.<br>Crée une liste puis choisis ce groupe.</p></div>'}
+        ${lists.length ? lists.map((l) => listCard(l, l.owner_id === me.id)).join('') : '<div class="card empty"><p>Aucune liste partagée ici pour l’instant.<br>Crée une liste puis choisis ce groupe.</p></div>'}
         <h2 class="section-title">Membres (${mem.length})</h2>
         ${mem.map(memberHtml).join('')}
         <div class="btn-row">${grp.owner_id === me.id ? '<button class="btn danger" data-act="del-group">Supprimer le groupe</button>' : '<button class="btn danger" data-act="leave-group">Quitter le groupe</button>'}</div>`;
@@ -884,17 +897,18 @@
   }
 
   async function loadBudget() {
-    const lists = await q(sb.from('lists').select('id, title, owner_id, owner:owner_id(first_name, avatar_url), grp:group_id(name)').neq('owner_id', me.id));
+    const lists = withGroups(await q(sb.from('lists').select(`id, title, owner_id, for_user_id, owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id)));
     const ids = lists.map((l) => l.id);
     const items = ids.length ? await q(sb.from('items').select('*').in('list_id', ids)) : [];
     const res = items.length ? await q(sb.from('reservations').select('item_id, user_id').in('item_id', items.map((i) => i.id))) : [];
     const byItem = new Map(res.map((r) => [r.item_id, r.user_id]));
     const ppl = new Map();
     lists.forEach((l) => {
-      if (!ppl.has(l.owner_id)) ppl.set(l.owner_id, { id: l.owner_id, name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), cands: [], mine: [], noPrice: 0 });
-      if (l.grp?.name) ppl.get(l.owner_id).groups.add(l.grp.name);
+      const k = l.for_user_id || l.owner_id, who = l.for_user_id ? l.subj : l.owner;
+      if (!ppl.has(k)) ppl.set(k, { id: k, name: who?.first_name || '?', avatar: who?.avatar_url, groups: new Set(), cands: [], mine: [], noPrice: 0 });
+      (l.grpNames || []).forEach((g) => ppl.get(k).groups.add(g));
     });
-    const ownerOf = new Map(lists.map((l) => [l.id, l.owner_id]));
+    const ownerOf = new Map(lists.map((l) => [l.id, l.for_user_id || l.owner_id]));
     items.forEach((i) => {
       const p = ppl.get(ownerOf.get(i.list_id));
       const by = byItem.get(i.id);
@@ -952,7 +966,7 @@
       const [pr, det, lists, hist, resv] = await Promise.all([
         q(sb.from('profiles').select('id, first_name, avatar_url, birthday').eq('id', uid).maybeSingle()),
         q(sb.from('profile_details').select('*').eq('user_id', uid).maybeSingle()).catch(() => null),
-        q(sb.from('lists').select('id, title, occasion, items(count), grp:group_id(name)').eq('owner_id', uid).order('created_at', { ascending: false })),
+        q(sb.from('lists').select(`id, title, occasion, items(count), ${LG}`).or(`owner_id.eq.${uid},for_user_id.eq.${uid}`).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('gift_history').select('*').eq('giver_id', me.id).eq('recipient_id', uid).order('year', { ascending: false }).order('created_at', { ascending: false })).catch(() => []),
         q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, list_id, list:list_id(owner_id))').eq('user_id', me.id)).catch(() => [])
       ]);
