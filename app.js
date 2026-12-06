@@ -321,14 +321,14 @@
     const by = new Map();
     lists.forEach((l) => {
       const k = l.owner_id;
-      if (!by.has(k)) by.set(k, { name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), lists: [] });
+      if (!by.has(k)) by.set(k, { id: k, name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), lists: [] });
       const p = by.get(k);
       if (l.grp?.name) p.groups.add(l.grp.name);
       p.lists.push(l);
     });
     return `<div class="people">${[...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => {
       const n = p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
-      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><span class="count">${n}</span></div>
+      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><a class="icon-btn pfiche" href="#/person/${p.id}" aria-label="Fiche de ${esc(p.name)}">${ICONS.card}</a><span class="count">${n}</span></div>
         <div class="plists">${p.lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div></div>`;
     }).join('')}</div>`;
   }
@@ -847,6 +847,65 @@
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
 
+
+  /* ------------------------------------------------------------ fiche « avant d'acheter » d'un proche */
+  async function viewPerson(uid, quiet) {
+    const gen = ++renderGen;
+    if (!quiet) shell({ title: '…', back: '#/' }).innerHTML = loading;
+    try {
+      const [pr, det, lists, hist, resv] = await Promise.all([
+        q(sb.from('profiles').select('id, first_name, avatar_url, birthday').eq('id', uid).maybeSingle()),
+        q(sb.from('profile_details').select('*').eq('user_id', uid).maybeSingle()).catch(() => null),
+        q(sb.from('lists').select('id, title, occasion, items(count), grp:group_id(name)').eq('owner_id', uid).order('created_at', { ascending: false })),
+        q(sb.from('gift_history').select('*').eq('giver_id', me.id).eq('recipient_id', uid).order('year', { ascending: false }).order('created_at', { ascending: false })).catch(() => []),
+        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, list_id, list:list_id(owner_id))').eq('user_id', me.id)).catch(() => [])
+      ]);
+      if (gen !== renderGen) return;
+      if (!pr) { shell({ title: 'Fiche', back: '#/' }).innerHTML = '<div class="card empty"><p>Cette personne n’existe pas, ou ne partage rien avec toi.</p></div>'; return; }
+      const ids = lists.map((l) => l.id);
+      const ideas = ids.length ? await q(sb.from('items').select('id, title, price, image_url, list_id').in('list_id', ids).order('created_at', { ascending: false }).limit(8)).catch(() => []) : [];
+      if (gen !== renderGen) return;
+      const mine = resv.filter((r) => r.it && r.it.list?.owner_id === uid).map((r) => r.it);
+      const done = new Set(hist.map((h) => h.title.toLowerCase()));
+      const todo = mine.filter((i) => !done.has(String(i.title).toLowerCase()));
+      const total = todo.reduce((t, i) => t + (num(i.price) || 0), 0);
+      const dd = pr.birthday ? daysToBirthday(pr.birthday) : null;
+      const name = pr.first_name || '?';
+      const thumbs = (arr) => `<div class="thumbs">${arr.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}${num(i.price) != null ? `<b class="tprice">${eur(i.price)}</b>` : ''}</span><small>${esc(i.title)}</small></a>`).join('')}</div>`;
+      const v = shell({ title: name, back: '#/' });
+      v.innerHTML = `
+        <div class="card"><div class="row">${avatarHtml({ first_name: name, avatar_url: pr.avatar_url })}<div class="grow"><strong class="pname">${esc(name)}</strong>${pr.birthday ? `<small class="pgroups">Anniversaire : ${fmtDay(pr.birthday)}${dd != null ? ` · dans ${dd} jour${dd > 1 ? 's' : ''}` : ''}</small>` : ''}</div></div></div>
+
+        <h2 class="section-title">À vérifier avant de payer</h2>
+        <div class="card checklist">
+          ${['Taille et pointure relues ci-dessous', 'Allergies et « à éviter » relus', 'Pas déjà offert (historique plus bas)', 'Prix et option retour vérifiés'].map((t) => `<label class="check"><input type="checkbox"> ${t}</label>`).join('')}
+          <details class="more"><summary>Conseils avant de payer</summary><ul>${BEFORE_PAY.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>
+        </div>
+
+        <h2 class="section-title">Sa fiche</h2>
+        <div class="card">${ficheBody(det, name)}</div>
+
+        <h2 class="section-title">Ses idées</h2>
+        ${lists.length ? `<div class="plists" style="margin-bottom:10px">${lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.grp?.name ? ' · ' + esc(l.grp.name) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div>${ideas.length ? thumbs(ideas) : ''}` : '<div class="card empty"><p>Aucune liste partagée avec toi.</p></div>'}
+
+        ${todo.length ? `<h2 class="section-title">Ce que tu as réservé pour ${esc(name)}</h2>
+        <div class="card">${todo.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${num(i.price) != null ? eur(i.price) : '—'}</b><button class="btn small" data-act="gh-done" data-id="${i.id}" data-t="${esc(i.title)}">Offert</button></div>`).join('')}
+        <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div></div>` : ''}
+
+        <h2 class="section-title">Déjà offert par toi</h2>
+        <div class="card">
+          ${hist.length ? hist.map((h) => `<div class="rrow"><span class="hy">${h.year}</span><span class="grow">${esc(h.title)}</span><button class="icon-btn" data-act="gh-del" data-id="${h.id}" aria-label="Retirer">×</button></div>`).join('') : '<p class="muted">Rien d’enregistré. Note ici ce que tu as déjà offert pour ne pas le refaire.</p>'}
+          <form id="ghForm" class="two" style="margin-top:10px"><label>Cadeau<input name="t" required maxlength="160" placeholder="Ex : plaid gris"></label><label>Année<input name="y" type="number" inputmode="numeric" min="2000" max="2100" value="${new Date().getFullYear()}"></label><button class="btn primary" type="submit" style="grid-column:1/-1">Ajouter à l’historique</button></form>
+        </div>`;
+      $('#ghForm', v).onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target, t = f.elements.t.value.trim();
+        if (!t) return;
+        try { await q(sb.from('gift_history').insert({ recipient_id: uid, title: t, year: Number(f.elements.y.value) || new Date().getFullYear() })); refresh(); } catch (er) { fail(er); }
+      };
+    } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Fiche', back: '#/' }).innerHTML = errBox; }
+  }
+
   /* ------------------------------------------------------------ profil */
   const PICKS = {
     tastes: ['Bleu', 'Vert', 'Rose', 'Noir', 'Blanc', 'Beige', 'Rouge', 'Jaune', 'Violet', 'Pastel', 'Casual', 'Chic', 'Streetwear', 'Sportswear', 'Vintage', 'Minimaliste', 'Bohème', 'Gothique', 'Kawaii'],
@@ -1077,10 +1136,16 @@
       await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
       it.favorite = !it.favorite; paintList();
     },
+    'gh-done': async (el) => {
+      const uid = location.hash.split('/')[2];
+      try { await q(sb.from('gift_history').insert({ recipient_id: uid, title: el.dataset.t })); toast('Ajouté à l’historique 🎁'); } catch (e) { fail(e); }
+      refresh();
+    },
+    'gh-del': async (el) => { try { await q(sb.from('gift_history').delete().eq('id', el.dataset.id)); } catch (e) { fail(e); } refresh(); },
     fiche: async () => {
       const d = await ownerFiche();
       const n = cur.list.owner?.first_name || 'Sa';
-      openModal(`Fiche de ${n}`, ficheBody(d, n));
+      openModal(`Fiche de ${n}`, ficheBody(d, n) + `<a class="btn block" href="#/person/${cur.list.owner_id}" style="margin-top:10px">Voir la fiche complète</a>`);
     },
     reserve: async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
@@ -1216,6 +1281,7 @@
     const vv = $('#view');
     if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
     if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }] : [])]);
+    if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
     if (a === 'profile') return run((qu) => viewProfile(qu));
