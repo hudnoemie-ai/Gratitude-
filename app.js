@@ -35,6 +35,7 @@
     gift: ic('M20 12v10H4V12|M2 7h20v5H2z|M12 22V7|M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z|M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z'),
     users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
     pin: ic('M9 3h6l-1 6 3 3v2H7v-2l3-3z|M12 14v7'),
+    more: ic('M5 12h.01|M12 12h.01|M19 12h.01'),
     chat: ic('M4 5h16v11H9l-5 4z'),
     bell: ic('M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8|M10.3 20a2 2 0 0 0 3.4 0'),
     coins: ic('M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M14.5 9.5c-.3-.8-1.2-1.3-2.5-1.3-1.5 0-2.5.7-2.5 1.8 0 2.6 5.2 1.2 5.2 3.8 0 1.1-1.1 1.8-2.7 1.8-1.4 0-2.4-.6-2.7-1.5|M12 6.5v1.7|M12 15.8v1.7'),
@@ -726,24 +727,33 @@
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
     const potOpen = potRow?.state === 'open';
-    let foot;
+    const slot = (html) => html || '<span></span>';
+    const coinB = `<button class="icon-btn" data-act="pot" data-id="${it.id}" aria-label="Proposer une cagnotte">${ICONS.coins}</button>`;
+    const chatB = `<button class="icon-btn" data-act="thread" data-id="${it.id}" aria-label="Discuter de ce cadeau">${ICONS.chat}${cur?.unreadMsg?.has(it.id) ? '<b class="dot"></b>' : ''}</button>`;
+    const menuB = canEdit ? `<button class="icon-btn" data-act="item-menu" data-id="${it.id}" aria-label="Plus d’options">${ICONS.more}</button>` : '';
+    let top, icons;
     if (isOwner) {
-      foot = `<button class="icon-btn fav ${it.favorite ? 'on' : ''}" data-act="fav" data-id="${it.id}" aria-label="Priorité">${ICONS.heart}</button>
-        <div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
+      top = `<button class="btn small block ${it.favorite ? 'primary' : ''}" data-act="fav" data-id="${it.id}">${ICONS.heart} ${it.favorite ? 'Priorité' : 'Marquer prioritaire'}</button>`;
+      icons = slot('') + slot('') + slot(menuB);
     } else if (!r && potOpen) {
-      foot = `<button class="btn small primary block" data-act="pot" data-id="${it.id}">Cagnotte en cours</button>`;
+      top = `<button class="btn small primary block" data-act="pot" data-id="${it.id}">Cagnotte en cours</button>`;
+      icons = slot('') + slot(chatB) + slot(menuB);
     } else if (!r) {
-      foot = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button><button class="icon-btn" data-act="pot" data-id="${it.id}" aria-label="Proposer une cagnotte">${ICONS.coins}</button>`;
+      top = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button>`;
+      icons = slot(coinB) + slot(chatB) + slot(menuB);
     } else if (r.user_id === me.id) {
-      foot = `<span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button>`;
+      top = `<div class="rline"><span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button></div>`;
+      icons = slot('') + slot(chatB) + slot(menuB);
     } else {
-      foot = `<span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span>`;
+      top = `<div class="rline"><span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span></div>`;
+      icons = slot('') + slot(chatB) + slot(menuB);
     }
-    if (!isOwner) foot += `<button class="icon-btn" data-act="thread" data-id="${it.id}" aria-label="Discuter de ce cadeau">${ICONS.chat}${cur?.unreadMsg?.has(it.id) ? '<b class="dot"></b>' : ''}</button>`;
-    if (canEdit && !isOwner) foot += `<div class="btn-row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn" data-act="edit-item" data-id="${it.id}" aria-label="Modifier">${ICONS.edit}</button><button class="icon-btn" data-act="del-item" data-id="${it.id}" aria-label="Supprimer">${ICONS.trash}</button></div>`;
+    const foot = `${top}<div class="icons">${icons}</div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
     const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
-    const pot = cs.length ? `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte${potRow.state === 'closed' ? ' terminée' : ''}</small></button>` : '';
+    const pot = !cs.length ? '' : potRow.state === 'closed'
+      ? `<button class="pot done" data-act="pot" data-id="${it.id}"><small>Cagnotte clôturée · ${eur(got)} réunis${pr && got < pr ? `<br>Reste ${eur(pr - got)} à la charge de celui qui achète` : ''}</small></button>`
+      : `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>`;
     const waiting = potOpen && !isOwner && potRow.by_user !== me.id && !(cur.myResp?.has(it.id)) && !(cur.con || []).some((c) => c.item_id === it.id && c.user_id === me.id);
     const wv = waiting ? `<button class="wpill on-card" data-act="pot" data-id="${it.id}">${WAVE}Demande de cagnotte : réponds</button>` : '';
     return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
@@ -1461,6 +1471,10 @@
       if (!confirm('Supprimer ce cadeau ?')) return;
       await q(sb.from('items').delete().eq('id', el.dataset.id));
       cur.items = cur.items.filter((i) => i.id !== el.dataset.id); paintList();
+    },
+    'item-menu': (el) => {
+      const id = el.dataset.id;
+      const body = openModal('Options', `<button class="btn block" data-act="edit-item" data-id="${id}">${ICONS.edit} Modifier</button><button class="btn danger block" data-act="del-item" data-id="${id}" style="margin-top:8px">${ICONS.trash} Supprimer</button>`);
     },
     pin: async (el) => {
       const on = el.dataset.v === '1';
