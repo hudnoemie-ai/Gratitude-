@@ -29,6 +29,7 @@
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
+    link: ic('M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71|M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'),
     edit: ic('M12 20h9|M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'),
     trash: ic('M3 6h18|M8 6V4h8v2|M19 6l-1 14H6L5 6|M10 11v6|M14 11v6'),
     back: ic('M15 18l-6-6 6-6'),
@@ -109,7 +110,7 @@
         <button class="btn primary block" data-demo="save">Enregistrer</button>
       </div></main>${DM.tabs('home')}`,
     list: () => `${DM.hdr('Noël 2026', true)}<main>
-      <form class="qa" data-demo="quick"><input placeholder="Idée rapide : tape et valide…" disabled><button class="btn primary" type="button">${ICONS.plus}</button></form>
+      <form class="qa" data-demo="quick"><input placeholder="Idée rapide : tape et valide…" disabled><button class="btn" type="button">${ICONS.camera}</button><button class="btn primary" type="button">${ICONS.plus}</button></form>
       <div class="items">${DM.item('Casque audio', 79, `<span class="btn small primary block">${ICONS.heart} Priorité</span><div class="icons"><span></span><span></span><span class="icon-btn" data-demo="menu">${ICONS.more}</span></div>`)}${DM.item('Plaid gris', 35, `<span class="btn small block">${ICONS.heart} Marquer prioritaire</span><div class="icons"><span></span><span></span><span class="icon-btn">${ICONS.more}</span></div>`)}</div></main>${DM.tabs('home')}`,
     groups: () => `${DM.hdr('Groupes', false)}<main>
       <div class="card"><h3>Famille</h3><small>4 membres</small>
@@ -122,8 +123,9 @@
       </div></main>${DM.tabs('home')}`,
     fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div></main>${DM.tabs('home')}`,
     pot: () => DEMO_SCREENS.friend({ wave: true }) + `<div class="modal" style="z-index:1"><div class="sheet"><div class="sheet-head"><h2>Cagnotte</h2></div><div class="sheet-body"><p class="fiche-item"><b>Casque audio</b><br><small>Prix 79 € · réuni 30 € · reste 49 €</small></p><span class="bar big"><i style="width:38%"></i></span><div class="rrow"><span class="grow">Marie</span><b>30 €</b></div><label>Ma participation (€)<input value="20" disabled></label><button class="btn primary block" data-demo="part">Je participe</button><button class="btn block" style="margin-top:8px">Je ne participe pas</button><button class="btn block" style="margin-top:8px">Je suis partant(e)</button></div></div></div>`,
-    profile: () => `<header class="top"><span class="logo">${LOGO}</span><h1>Mon profil</h1><div class="top-actions"><span class="icon-btn" data-demo="gear">${ICONS.gear}</span><span class="icon-btn bell">${ICONS.bell}</span></div></header><main><div class="card bilan-link"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé</small></div><div class="card"><p class="muted">Ta fiche : prénom, anniversaire, tailles, goûts…</p></div></main>${DM.tabs('profile')}`,
+    profile: () => `<header class="top"><span class="logo">${LOGO}</span><h1>Mon profil</h1><div class="top-actions"><span class="icon-btn" data-demo="gear">${ICONS.gear}</span><span class="icon-btn bell">${ICONS.bell}</span></div></header><main><div class="card"><p class="muted">Ta fiche : prénom, anniversaire, tailles, goûts…</p></div></main>${DM.tabs('profile')}`,
     budget: () => `${DM.hdr('Budget', false)}<main>
+      <div class="card bilan-link"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé</small></div>
       <div class="card"><label>Budget global (€)<input value="150" disabled></label></div>
       <div class="person sel"><label class="row pick-row"><input type="checkbox" checked disabled><div class="grow"><strong class="pname">Samuel</strong></div><span class="count">3</span></label>
         <div class="range2" data-demo="slider"><div class="rv"><b>20 € – 50 €</b></div><div class="rwrap"><div class="rtrack"><i style="left:4%;right:90%"></i></div></div></div></div>
@@ -135,7 +137,7 @@
     { s: () => DEMO_SCREENS.form(), k: 'for', t: 'Pour qui ?', p: '<b>Pour moi</b> : tes souhaits, tes proches réservent sans que tu voies qui. <b>Pour quelqu’un</b> : tes idées pour une autre personne, qu’elle ne verra jamais. Appuie ici pour continuer.' },
     { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
     { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
-    { s: () => DEMO_SCREENS.list(), k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici, ou colle le <b>lien d’un site</b> : l’appli récupère la photo, le nom et le prix toute seule. Tu peux aussi utiliser « Partager » depuis ton navigateur. Appuie ici.' },
+    { s: () => DEMO_SCREENS.list(), k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici et valide avec <b>+</b>. L’icône <b>appareil photo</b> prend une photo en magasin en un appui. Le bouton flottant <b>Ajouter</b> propose Photo, <b>Lien</b> (l’appli récupère la photo, le nom et le prix toute seule) ou Note rapide. Appuie ici.' },
     { s: () => DEMO_SCREENS.list(), id: 'menu', k: 'menu', t: 'Modifier ou supprimer', p: 'Le menu <b>⋯</b> de chaque carte permet de <b>modifier</b> ou de <b>supprimer</b> un cadeau (avec une confirmation avant de supprimer). Appuie dessus.' },
     { s: () => DEMO_SCREENS.home({ pinned: false }), id: 'pin', k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
     { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
@@ -145,9 +147,9 @@
     { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
-    { s: () => DEMO_SCREENS.budget(), k: 'slider', t: 'Un budget en fourchettes', p: 'Dans <b>Budget</b>, tu règles pour chaque personne une fourchette avec deux poignées (ici 20 à 50 €). L’appli te propose des cadeaux de leurs listes qui rentrent dedans. Appuie ici.' },
+    { s: () => DEMO_SCREENS.budget(), k: 'slider', t: 'Un budget en fourchettes', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne une fourchette avec deux poignées (ici 20 à 50 €). L’appli te propose des cadeaux de leurs listes qui rentrent dedans. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
-    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
   ];
   function openTour(startAt) {
@@ -198,7 +200,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06b';
+  const APP_VERSION = '2026.12.06c';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   function applyTheme() {
     const t = getTheme();
@@ -217,6 +219,8 @@
       <div class="card"><p class="muted" style="margin-bottom:8px">Thème de l’appli</p>
         <div class="seg">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button type="button" class="chip ${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
         <p class="hint" style="margin-top:10px">« Automatique » suit le réglage de ton téléphone.</p></div>
+      <h2 class="section-title">Bilan</h2>
+      <button class="card bilan-link" data-act="bilan-open" data-from="settings" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
       <h2 class="section-title">Aide</h2>
       <button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>
       <button class="card bilan-link" data-act="news" style="width:100%;text-align:left;font:inherit"><strong>Nouveautés</strong><small>Tout ce qui a changé dans Gratitude</small></button>
@@ -342,12 +346,13 @@
   const INBOX = 'Carnet d’idées';
 
   /* Photo rapide : un cliché pris en magasin ou dans la rue devient une idée de cadeau */
-  async function openQuickItem(file) {
+  async function openQuickItem(file, listId) {
     const off = !navigator.onLine;
     const lists = off ? [] : await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
     const hasInbox = lists.some((l) => l.title === INBOX);
     const url = URL.createObjectURL(file);
-    const opts = lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('') + (hasInbox ? '' : `<option value="__inbox">${esc(INBOX)} (en vrac, à trier plus tard)</option>`);
+    const known = !listId || lists.some((l) => l.id === listId);
+    const opts = (known ? '' : `<option value="${listId}" selected>${esc(cur.list?.title || 'Cette liste')}</option>`) + lists.map((l) => `<option value="${l.id}" ${l.id === listId ? 'selected' : ''}>${esc(l.title)}</option>`).join('') + (hasInbox ? '' : `<option value="__inbox">${esc(INBOX)} (en vrac, à trier plus tard)</option>`);
     const body = openModal('Nouvelle idée', `
       <form id="quickForm">
         <div class="preview"><img src="${esc(url)}" alt=""></div>
@@ -384,7 +389,7 @@
   }
 
   /* Liste rapide : on tape, Entrée, c'est ajouté (comme une liste de courses) */
-  const quickBar = (target) => `<form class="qa" data-target="${target}"><input name="t" placeholder="Idée rapide : tape et valide…" maxlength="160" autocomplete="off" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Ajouter">${ICONS.plus}</button></form>`;
+  const quickBar = (target, cam) => `<form class="qa" data-target="${target}"><input name="t" placeholder="Idée rapide : tape et valide…" maxlength="160" autocomplete="off" enterkeyhint="done">${cam ? `<button class="btn" type="button" data-act="quick-photo" data-list="${target}" aria-label="Photo d’une idée">${ICONS.camera}</button>` : ''}<button class="btn primary" type="submit" aria-label="Ajouter">${ICONS.plus}</button></form>`;
   async function quickAdd(form) {
     const input = form.elements.t, title = input.value.trim();
     if (!title) return;
@@ -487,7 +492,7 @@
   function shell({ title, back, tab, actions = '' }) {
     let v = $('#view');
     if (!v) {
-      root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav><button class="fab cam" data-act="quick-photo" aria-label="Photo rapide d’une idée de cadeau">${ICONS.camera}</button>`;
+      root.innerHTML = `<div id="topbar"></div><main id="view"></main><nav class="tabs" id="tabbar"></nav>`;
       v = $('#view');
     }
     $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}<button class="icon-btn bell" data-act="notifs" aria-label="Notifications">${ICONS.bell}<b class="badge" ${nUnread ? '' : 'hidden'}>${nUnread}</b></button></div></header>`;
@@ -878,12 +883,12 @@
         return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
       })()}`;
     v.innerHTML = `${sub}
-      ${canEdit ? quickBar(list.id) : ''}
+      ${canEdit ? quickBar(list.id, true) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${catChips}
       <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit)).join('')}</div>`
         : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
-      ${canEdit ? `<button class="fab add" data-act="new-item" aria-label="Ajouter un cadeau">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
+      ${canEdit ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
   }
 
   function openItemForm(item) {
@@ -1198,6 +1203,7 @@
     const plan = bud.res;
     const keys = [...Object.entries(BKEYS), ...bud.events.map((e) => ['ev:' + e.id, e.title])];
     v.innerHTML = `
+      <button class="card bilan-link" data-act="bilan-open" data-from="budget" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
       <div class="card" style="display:grid;gap:10px">
         <label>Budget global (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bset().total)}"></label>
@@ -1406,7 +1412,8 @@
 
   async function viewBilan(quiet) {
     const gen = ++renderGen;
-    const v = shell({ title: 'Bilan de l’année', back: '#/profile', tab: 'profile' });
+    const fromSet = ui.bilanFrom === 'settings';
+    const v = shell({ title: 'Bilan de l’année', back: fromSet ? '#/settings' : '#/budget', tab: fromSet ? 'profile' : 'budget' });
     if (!quiet) v.innerHTML = loading;
     try {
       const year = ui.bilanYear || new Date().getFullYear();
@@ -1445,7 +1452,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a>` + reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -1544,12 +1551,42 @@
       <p>Le nom, le logo et l’application Gratitude appartiennent à Isara. © 2026 Isara, tous droits réservés.</p>`),
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
-    'quick-photo': () => {
+    'quick-photo': (el) => {
+      const listId = el?.dataset?.list || cur.list?.id;
+      closeModal();
       const inp = document.createElement('input');
       inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
-      inp.onchange = () => { if (inp.files[0]) openQuickItem(inp.files[0]).catch(fail); };
+      inp.onchange = () => { if (inp.files[0]) openQuickItem(inp.files[0], listId).catch(fail); };
       inp.click();
     },
+    'add-menu': () => openModal('Ajouter', `
+      <button class="btn block" data-act="quick-photo" data-list="${cur.list.id}">${ICONS.camera} Photo</button>
+      <button class="btn block" data-act="add-link" style="margin-top:8px">${ICONS.link} Lien</button>
+      <button class="btn block" data-act="quick-note" style="margin-top:8px">${ICONS.edit} Note rapide</button>`),
+    'add-link': () => { closeModal(); openItemForm(null); setTimeout(() => document.querySelector('#itemForm input[name=url]')?.focus(), 150); },
+    'quick-note': () => {
+      closeModal();
+      const listId = cur.list.id;
+      const body = openModal('Note rapide', `<form id="noteForm">
+        <label>L’idée<input name="title" required maxlength="160" placeholder="Ex : écharpe verte chez Zara" autocomplete="off"></label>
+        <label>Détails (facultatif)<textarea name="note" placeholder="Taille, couleur, où la trouver…"></textarea></label>
+        <button class="btn primary block" type="submit">Ajouter l’idée</button></form>`);
+      const f = $('#noteForm', body);
+      setTimeout(() => f.elements.title.focus(), 150);
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $('button[type=submit]', f); btn.disabled = true;
+        const row = { title: f.elements.title.value.trim(), note: f.elements.note.value.trim() || null };
+        try {
+          if (!navigator.onLine) { await queueIdea(listId, row); closeModal(); return; }
+          await q(sb.from('items').insert({ list_id: listId, ...row }));
+          closeModal(); toast('Idée ajoutée'); refresh();
+        } catch (err) {
+          if (isNet(err)) { await queueIdea(listId, row).catch(fail); closeModal(); } else { fail(err); btn.disabled = false; }
+        }
+      };
+    },
+    'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
     'new-list': () => openListForm(null),
     'edit-list': () => openListForm(cur.list),
     'del-list': async () => {
