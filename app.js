@@ -92,14 +92,33 @@
     await q(sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }));
     return sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
-  // Les navigateurs ne peuvent pas lire une page d'un autre site : on passe par microlink.io (gratuit, quota limité).
-  async function fetchMeta(url) {
+  // Les navigateurs ne peuvent pas lire une page d'un autre site. On passe donc par notre fonction Supabase
+  // « fetch-meta » (titre, image, magasin, prix). Microlink (gratuit, quota limité) reste en secours.
+  async function fetchMetaEdge(url) {
+    const { data, error } = await sb.functions.invoke('fetch-meta', { body: { url } });
+    if (error || !data || data.error) throw new Error('meta');
+    const p = data.price != null && (!data.currency || data.currency === 'EUR') ? Number(data.price) : null;
+    return { title: data.title || '', image: data.image || '', store: data.store || '', price: Number.isFinite(p) ? p : null };
+  }
+  async function fetchMetaMicrolink(url) {
     const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(url));
     if (!r.ok) throw new Error('meta');
     const j = await r.json();
     if (j.status !== 'success') throw new Error('meta');
     const d = j.data || {};
-    return { title: d.title || '', image: (d.image && d.image.url) || (d.logo && d.logo.url) || '', store: d.publisher || '' };
+    return { title: d.title || '', image: (d.image && d.image.url) || (d.logo && d.logo.url) || '', store: d.publisher || '', price: null };
+  }
+  async function fetchMeta(url) {
+    let m = null;
+    try { m = await fetchMetaEdge(url); } catch (_) { /* on tente le secours */ }
+    if (m && m.title && m.image) return m;
+    try {
+      const b = await fetchMetaMicrolink(url);
+      return { title: (m && m.title) || b.title, image: (m && m.image) || b.image, store: (m && m.store) || b.store, price: m ? m.price : null };
+    } catch (e) {
+      if (m && (m.title || m.image || m.price != null)) return m;
+      throw e;
+    }
   }
   const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
 
@@ -532,13 +551,14 @@
     const doMeta = async () => {
       const u = normUrl(f.elements.url.value);
       if (!u || u === last) return;
-      last = u; ms.textContent = 'Recherche de l’image et du nom…';
+      last = u; ms.textContent = 'Recherche de l’image, du nom et du prix…';
       try {
         const m = await fetchMeta(u);
         if (!f.elements.title.value.trim() && m.title) f.elements.title.value = m.title.slice(0, 160);
         if (!f.elements.store.value.trim() && m.store) f.elements.store.value = m.store;
+        if (!f.elements.price.value.trim() && m.price != null) f.elements.price.value = String(m.price).replace('.', ',');
         if (!st.image && !st.file && m.image) { st.image = m.image; f.elements.image.value = m.image; drawPv(m.image); }
-        ms.textContent = m.image ? 'Image trouvée ✓' : 'Pas d’image sur cette page : ajoute une photo.';
+        ms.textContent = m.image ? 'Image trouvée ✓' + (m.price != null ? ' · Prix trouvé ✓' : '') : (m.price != null ? 'Prix trouvé ✓ · pas d’image sur cette page : ajoute une photo.' : 'Pas d’image sur cette page : ajoute une photo.');
       } catch (_) { ms.textContent = 'Le site ne se laisse pas lire (ou quota atteint) : ajoute une photo ou l’adresse de l’image.'; }
     };
     f.elements.url.addEventListener('change', doMeta);
