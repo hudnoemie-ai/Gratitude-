@@ -1,7 +1,7 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v40';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/winter-l.png', 'decor/winter-r.png', 'decor/winter-b.png', 'decor/spring-l.png', 'decor/spring-r.png', 'decor/spring-b.png', 'decor/summer-l.png', 'decor/summer-r.png', 'decor/summer-b.png', 'decor/autumn-l.png', 'decor/autumn-r.png', 'decor/autumn-b.png'];
+const CACHE = 'gratitude-v41';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

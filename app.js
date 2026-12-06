@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06g';
+  const APP_VERSION = '2026.12.06h';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const SEASONS = { winter: 'Hiver', spring: 'Printemps', summer: 'Été', autumn: 'Automne' };
@@ -214,7 +214,7 @@
     if (!el) { el = document.createElement('div'); el.id = 'season-decor'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
     if (el.dataset.s !== se) {
       el.dataset.s = se;
-      el.innerHTML = ['l', 'r', 'b'].map((k) => `<i class="sd-${k}" style="background-image:url(decor/${se}-${k}.png)"></i>`).join('');
+      el.style.backgroundImage = `url(decor/${se}.png)`;
     }
   }
   const BAR = { light: { spring: '#9b3158', summer: '#0e5c7a', autumn: '#a24a12' }, dark: { spring: '#2a0f1c', summer: '#06202b', autumn: '#24120a' } };
