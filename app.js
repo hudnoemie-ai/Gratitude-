@@ -36,6 +36,7 @@
     users: ic('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75'),
     pin: ic('M9 3h6l-1 6 3 3v2H7v-2l3-3z|M12 14v7'),
     more: ic('M5 12h.01|M12 12h.01|M19 12h.01'),
+    gear: ic('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'),
     chat: ic('M4 5h16v11H9l-5 4z'),
     bell: ic('M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8|M10.3 20a2 2 0 0 0 3.4 0'),
     coins: ic('M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M14.5 9.5c-.3-.8-1.2-1.3-2.5-1.3-1.5 0-2.5.7-2.5 1.8 0 2.6 5.2 1.2 5.2 3.8 0 1.1-1.1 1.8-2.7 1.8-1.4 0-2.4-.6-2.7-1.5|M12 6.5v1.7|M12 15.8v1.7'),
@@ -121,6 +122,7 @@
       </div></main>${DM.tabs('home')}`,
     fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div></main>${DM.tabs('home')}`,
     pot: () => DEMO_SCREENS.friend({ wave: true }) + `<div class="modal" style="z-index:1"><div class="sheet"><div class="sheet-head"><h2>Cagnotte</h2></div><div class="sheet-body"><p class="fiche-item"><b>Casque audio</b><br><small>Prix 79 € · réuni 30 € · reste 49 €</small></p><span class="bar big"><i style="width:38%"></i></span><div class="rrow"><span class="grow">Marie</span><b>30 €</b></div><label>Ma participation (€)<input value="20" disabled></label><button class="btn primary block" data-demo="part">Je participe</button><button class="btn block" style="margin-top:8px">Je ne participe pas</button><button class="btn block" style="margin-top:8px">Je suis partant(e)</button></div></div></div>`,
+    profile: () => `<header class="top"><span class="logo">${LOGO}</span><h1>Mon profil</h1><div class="top-actions"><span class="icon-btn" data-demo="gear">${ICONS.gear}</span><span class="icon-btn bell">${ICONS.bell}</span></div></header><main><div class="card bilan-link"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé</small></div><div class="card"><p class="muted">Ta fiche : prénom, anniversaire, tailles, goûts…</p></div></main>${DM.tabs('profile')}`,
     budget: () => `${DM.hdr('Budget', false)}<main>
       <div class="card"><label>Budget global (€)<input value="150" disabled></label></div>
       <div class="person sel"><label class="row pick-row"><input type="checkbox" checked disabled><div class="grow"><strong class="pname">Samuel</strong></div><span class="count">3</span></label>
@@ -145,7 +147,8 @@
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
     { s: () => DEMO_SCREENS.budget(), k: 'slider', t: 'Un budget en fourchettes', p: 'Dans <b>Budget</b>, tu règles pour chaque personne une fourchette avec deux poignées (ici 20 à 50 €). L’appli te propose des cadeaux de leurs listes qui rentrent dedans. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
-    { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → Revoir la visite guidée</b>.' }
+    { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
+    { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
   ];
   function openTour(startAt) {
     document.getElementById('demo')?.remove();
@@ -192,6 +195,41 @@
     });
     addEventListener('resize', place);
     paint();
+  }
+
+  /* ------------------------------------------------------------ réglages */
+  const APP_VERSION = '2026.12.06';
+  const getTheme = () => localStorage.getItem('theme') || 'auto';
+  function applyTheme() {
+    const t = getTheme();
+    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0a1530' : '#082567');
+  }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  async function viewSettings() {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Réglages', back: '#/profile', tab: 'profile' });
+    if (gen !== renderGen) return;
+    const th = getTheme(), nb = localStorage.getItem('noBanner') === '1';
+    v.innerHTML = `
+      <h2 class="section-title">Apparence</h2>
+      <div class="card"><p class="muted" style="margin-bottom:8px">Thème de l’appli</p>
+        <div class="seg">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button type="button" class="chip ${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
+        <p class="hint" style="margin-top:10px">« Automatique » suit le réglage de ton téléphone.</p></div>
+      <h2 class="section-title">Aide</h2>
+      <button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>
+      <button class="card bilan-link" data-act="news" style="width:100%;text-align:left;font:inherit"><strong>Nouveautés</strong><small>Tout ce qui a changé dans Gratitude</small></button>
+      <h2 class="section-title">Notifications</h2>
+      <div class="card"><label class="check"><input type="checkbox" id="bannerOn" ${nb ? '' : 'checked'}> Afficher le bandeau en haut de l’appli</label>
+        <p class="hint" style="margin-top:10px">Le bandeau saumon prévient quand l’appli est ouverte. Si tu le coupes, tout reste dans la cloche (cagnottes et messages).</p></div>
+      <h2 class="section-title">Compte</h2>
+      <div class="card"><p class="muted" style="margin-bottom:10px">${esc(me.email || '')}</p><button class="btn block" data-act="logout">Me déconnecter</button></div>
+      <details class="card danger-zone"><summary>Supprimer mon compte</summary>
+        <p class="hint" style="margin:10px 0">Supprime définitivement ton profil, tes listes, tes réservations et les groupes que tu as créés. Impossible à annuler.</p>
+        <button class="btn danger block" data-act="del-account">Supprimer mon compte…</button></details>
+      <p class="muted" style="text-align:center;font-size:.8rem">Gratitude · version ${APP_VERSION}</p>`;
+    $('#bannerOn', v).onchange = (e) => localStorage.setItem('noBanner', e.target.checked ? '0' : '1');
   }
 
   /* ------------------------------------------------------------ nouveautés */
@@ -434,7 +472,7 @@
       if (bg) { bg.textContent = nUnread; bg.hidden = !nUnread; }
       if (fresh.length && document.visibilityState === 'visible') {
         fresh.forEach((n) => bannered.add(n.id));
-        banner(fresh[0], fresh.length - 1);
+        if (localStorage.getItem('noBanner') !== '1') banner(fresh[0], fresh.length - 1);
         // une nouvelle idée n'apparaît que dans le bandeau : effacée tout de suite
         if (ideas.length) await sb.from('notifications').delete().in('id', ideas);
       }
@@ -1386,7 +1424,7 @@
 
   async function viewProfile(quiet) {
     const gen = ++renderGen;
-    const v = shell({ title: 'Mon profil', tab: 'profile' });
+    const v = shell({ title: 'Mon profil', tab: 'profile', actions: `<a class="icon-btn" href="#/settings" aria-label="Réglages">${ICONS.gear}</a>` });
     if (!quiet) v.innerHTML = loading;
     try {
       const [d0, resv] = await Promise.all([
@@ -1401,7 +1439,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a><button class="card bilan-link" data-act="news" style="width:100%;text-align:left;font:inherit"><strong>Nouveautés</strong><small>Tout ce qui a changé dans Gratitude</small></button><button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>` + reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a>` + reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -1424,8 +1462,7 @@
           ${drawer('Ce que je ne veux surtout pas', splitList(d.dislikes).length, picker('dislikes', d.dislikes))}
           <button class="btn primary block" type="submit">Enregistrer</button>
         </form>
-        <p class="muted" style="text-align:center">${esc(me.email || '')}</p>
-        <button class="btn block" data-act="logout">Me déconnecter</button>`;
+        <p class="muted" style="text-align:center">${esc(me.email || '')}</p>`;
       const f = $('#profForm'), file = $('#avIn');
       let cut = sz.cut === 'h' ? 'h' : 'f', last = { rows: {}, info: [], tips: [], advice: null };
       const readCm = () => Object.fromEntries(CM_ALL.map(([k]) => [k, f.elements['cm_' + k].value.trim()]));
@@ -1477,6 +1514,17 @@
   const acts = {
     'close-modal': () => closeModal(),
     tour: () => openTour(),
+    theme: (el) => { localStorage.setItem('theme', el.dataset.v); applyTheme(); $$('[data-act=theme]').forEach((b) => b.classList.toggle('on', b === el)); },
+    'del-account': () => {
+      const body = openModal('Supprimer mon compte', `<p>Cette action est <b>définitive</b> : ton profil, tes listes, tes réservations et les groupes que tu as créés seront effacés.</p><p class="hint" style="margin-top:8px">Pour confirmer, écris <b>SUPPRIMER</b> ci-dessous.</p><form id="delForm"><input name="w" autocomplete="off" placeholder="SUPPRIMER"><button class="btn danger block" type="submit" style="margin-top:10px" disabled>Supprimer définitivement</button></form>`);
+      const f = $('#delForm', body), b = $('button', f);
+      f.elements.w.oninput = () => { b.disabled = f.elements.w.value.trim() !== 'SUPPRIMER'; };
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        try { await q(sb.rpc('delete_my_account')); await sb.auth.signOut(); me = null; profile = null; cur = null; closeModal(); location.hash = '#/'; route(); toast('Compte supprimé'); }
+        catch (er) { fail(er); }
+      };
+    },
     news: () => openNews(true),
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
     chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
@@ -1747,6 +1795,7 @@
   const TABS = ['#/', '#/groups', '#/budget', '#/profile'];
   let tx = null;
   const TAB_KEYS = ['/', '/groups', '/budget', '/profile'];
+  applyTheme();
   let viewCache = {}, lastHash = null;
   document.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
@@ -1799,6 +1848,7 @@
     if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
+    if (a === 'settings') return run(() => viewSettings());
     if (a === 'bilan') return run((qu) => viewBilan(qu));
     if (a === 'profile') return run((qu) => viewProfile(qu));
     if (a === 'budget') return run((qu) => viewBudget(qu));
