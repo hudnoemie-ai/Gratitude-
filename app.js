@@ -95,12 +95,38 @@
   }
   // Les navigateurs ne peuvent pas lire une page d'un autre site : on passe par microlink.io (gratuit, quota limité).
   async function fetchMeta(url) {
+    try {
+      const { data, error } = await sb.functions.invoke('fetch-meta', { body: { url } });
+      if (!error && data && !data.error && (data.title || data.image)) return { title: data.title || '', image: data.image || '', store: data.store || '', price: data.price ?? null };
+    } catch (_) { /* on tente le secours */ }
     const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(url));
     if (!r.ok) throw new Error('meta');
     const j = await r.json();
     if (j.status !== 'success') throw new Error('meta');
     const d = j.data || {};
-    return { title: d.title || '', image: (d.image && d.image.url) || (d.logo && d.logo.url) || '', store: d.publisher || '' };
+    return { title: d.title || '', image: (d.image && d.image.url) || (d.logo && d.logo.url) || '', store: d.publisher || '', price: null };
+  }
+
+  /* Doublons : même lien ou même nom, dans toutes les listes que je peux voir */
+  async function findDups(title, url, exceptId) {
+    const sel = 'id, title, list:list_id(id, title, owner_id, owner:owner_id(first_name), grp:group_id(name))';
+    const jobs = [];
+    if (url) jobs.push(sb.from('items').select(sel).eq('url', url).limit(5));
+    const t = (title || '').trim();
+    if (t) jobs.push(sb.from('items').select(sel).ilike('title', t.replace(/[\\%_]/g, (c) => '\\' + c)).limit(5));
+    const out = new Map();
+    for (const r of await Promise.all(jobs.map((j) => j.then((x) => x.data || [], () => [])))) r.forEach((i) => { if (i.id !== exceptId) out.set(i.id, i); });
+    return [...out.values()];
+  }
+  async function confirmDup(title, url, exceptId) {
+    const d = await findDups(title, url, exceptId);
+    if (!d.length) return true;
+    const where = d.slice(0, 3).map((i) => {
+      const l = i.list || {};
+      const who = l.owner_id === me.id ? 'ta liste' : `la liste de ${l.owner?.first_name || '?'}`;
+      return `• « ${l.title || '?'} » (${who}${l.grp?.name ? ', groupe ' + l.grp.name : ''})`;
+    }).join('\n');
+    return confirm(`Cette idée existe déjà :\n${where}\n\nL’ajouter quand même ?`);
   }
   const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
 
@@ -157,6 +183,7 @@
     if (!title) return;
     input.disabled = true;
     try {
+      if (!(await confirmDup(title, null))) { input.disabled = false; return; }
       let listId = form.dataset.target;
       if (listId === 'inbox') {
         const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id));
@@ -551,9 +578,10 @@
         const m = await fetchMeta(u);
         if (!f.elements.title.value.trim() && m.title) f.elements.title.value = m.title.slice(0, 160);
         if (!f.elements.store.value.trim() && m.store) f.elements.store.value = m.store;
+        if (m.price && !f.elements.price.value.trim()) f.elements.price.value = String(m.price).replace('.', ',');
         if (!st.image && !st.file && m.image) { st.image = m.image; f.elements.image.value = m.image; drawPv(m.image); }
-        ms.textContent = m.image ? 'Image trouvée ✓' : 'Pas d’image sur cette page : ajoute une photo.';
-      } catch (_) { ms.textContent = 'Le site ne se laisse pas lire (ou quota atteint) : ajoute une photo ou l’adresse de l’image.'; }
+        ms.textContent = (m.image ? 'Image trouvée ✓' : 'Pas d’image sur cette page : ajoute une photo.') + (m.price ? ` Prix trouvé : ${m.price} €` : '');
+      } catch (_) { ms.textContent = 'Le site ne se laisse pas lire : ajoute une photo ou l’adresse de l’image.'; }
     };
     f.elements.url.addEventListener('change', doMeta);
     f.elements.url.addEventListener('paste', () => setTimeout(doMeta, 60));
@@ -567,6 +595,7 @@
       try {
         let image = safeUrl(st.image) || null;
         if (st.file) image = await uploadPhoto(st.file);
+        if (!item && !(await confirmDup(f.elements.title.value, normUrl(f.elements.url.value)))) { btn.disabled = false; return; }
         const row = {
           title: f.elements.title.value.trim(), url: normUrl(f.elements.url.value), image_url: image,
           price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null,
@@ -1159,6 +1188,7 @@
     if (!me) { if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
     if (!profile) return renderProfileSetup();
     if (a === 'join' && b) return doJoin(b);
+    if (localStorage.getItem('pendingShare') && me && profile && rid > 1) setTimeout(() => runPendingShare().catch(fail), 50);
     const pj = localStorage.getItem('pendingJoin');
     if (pj) { localStorage.removeItem('pendingJoin'); return doJoin(pj); }
 
@@ -1179,8 +1209,53 @@
     return run((qu) => viewHome(qu), [{ table: 'lists' }]);
   }
 
+
+  /* Partage : « Partager > Gratitude » depuis Chrome ou une appli de magasin */
+  function captureShare() {
+    const p = new URLSearchParams(location.search);
+    if (!p.has('title') && !p.has('text') && !p.has('url')) return;
+    const text = [p.get('text'), p.get('title')].filter(Boolean).join(' ');
+    const url = p.get('url') || (/https?:\/\/[^\s]+/.exec(text) || [])[0] || '';
+    const title = (p.get('title') || text.replace(url, '')).replace(/\s+/g, ' ').trim();
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (url || title) localStorage.setItem('pendingShare', JSON.stringify({ url, title }));
+  }
+  async function runPendingShare() {
+    const raw = localStorage.getItem('pendingShare');
+    if (!raw) return;
+    localStorage.removeItem('pendingShare');
+    let sh; try { sh = JSON.parse(raw); } catch (_) { return; }
+    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
+    const body = openModal('Ajouter à Gratitude', `<p class="fiche-item"><b>${esc(sh.title || sh.url)}</b>${sh.url ? `<br><small>${esc(sh.url.slice(0, 80))}</small>` : ''}</p>
+      <label>Dans quelle liste ?<select id="shList">${lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('')}<option value="inbox">${INBOX}</option></select></label>
+      <p class="spinner" id="shState"></p>
+      <button class="btn primary block" id="shGo">Ajouter</button>`);
+    const sel = $('#shList', body), st = $('#shState', body), go = $('#shGo', body);
+    const pre = lists.find((l) => l.title === INBOX) ? INBOX : null;
+    if (pre) sel.value = lists.find((l) => l.title === INBOX).id;
+    go.onclick = async () => {
+      go.disabled = true; st.textContent = 'Lecture de la page…';
+      let meta = {};
+      if (sh.url) { try { meta = await fetchMeta(sh.url); } catch (_) { /* on garde le titre partagé */ } }
+      const title = (meta.title || sh.title || sh.url).slice(0, 160);
+      if (!(await confirmDup(title, sh.url || null))) { go.disabled = false; st.textContent = ''; return; }
+      try {
+        let listId = sel.value;
+        if (listId === 'inbox') {
+          const box = lists.find((l) => l.title === INBOX);
+          listId = box ? box.id : (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
+        }
+        await ensureSizes();
+        const h = sizeKeyOf(title) ? sizeHint(title) : null;
+        await q(sb.from('items').insert({ list_id: listId, title, url: sh.url || null, image_url: safeUrl(meta.image) || null, store: meta.store || null, price: meta.price ?? null, ...(h ? { note: 'Taille : ' + h } : {}) }));
+        closeModal(); toast('Ajouté 🎁'); location.hash = '#/list/' + listId;
+      } catch (e) { fail(e); go.disabled = false; st.textContent = ''; }
+    };
+  }
+
   /* ------------------------------------------------------------ démarrage */
   async function init() {
+    captureShare();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     if (!cfg.SUPABASE_URL || /VOTRE/.test(cfg.SUPABASE_URL) || !cfg.SUPABASE_ANON_KEY || /VOTRE/.test(cfg.SUPABASE_ANON_KEY)) return renderSetup();
     if (!window.supabase) { root.innerHTML = '<p class="empty">Impossible de charger Supabase (connexion internet ?).</p>'; return; }
@@ -1190,7 +1265,8 @@
       if (session) { me = session.user; await loadProfile(); }
     } catch (e) { console.error(e); }
     window.addEventListener('hashchange', route);
-    route();
+    await route();
+    if (me && profile) runPendingShare().catch(fail);
   }
   init();
 })();
