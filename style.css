@@ -476,3 +476,10 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .item.note .open { flex: none; }
 .item.note .wpill.on-card, .item.note .pot { flex: none; margin: 4px 0 0; }
 .item.note .foot { margin-top: 6px; }
+
+/* ---- nouveautés ---- */
+.news-card { background: var(--surface); border-left: 4px solid var(--blue); padding: 12px; margin-bottom: 10px; display: grid; gap: 6px; }
+.news-card strong { color: var(--ink); }
+.news-card p { margin: 0; line-height: 1.4; }
+.news-card .btn { justify-self: start; }
+.news-date { margin: 14px 0 8px; color: var(--blue); font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
