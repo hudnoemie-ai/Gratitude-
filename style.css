@@ -373,3 +373,32 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 #banner a svg { width: 22px; height: 22px; flex: none; }
 #banner small { font-weight: 500; opacity: .75; }
 #banner button { background: none; border: 0; font-size: 1.5rem; line-height: 1; color: var(--ink); padding: 4px 8px; }
+
+/* ---- fourchette de budget à deux poignées ---- */
+.range2 { margin: 10px 0 4px; }
+.range2 .rv { text-align: center; color: var(--ink); font-size: 1.05rem; margin-bottom: 4px; }
+.rwrap { position: relative; height: 34px; }
+.rtrack { position: absolute; left: 0; right: 0; top: 15px; height: 4px; background: var(--soft); }
+.rtrack i { position: absolute; top: 0; bottom: 0; background: var(--blue); }
+.rwrap input[type=range] { position: absolute; left: 0; width: 100%; top: 0; height: 34px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.rwrap input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 26px; height: 26px; background: var(--ink); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(8,37,103,.35); cursor: pointer; }
+.rwrap input[type=range]::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; background: var(--ink); border: 3px solid #fff; border-radius: 0; cursor: pointer; }
+.rwrap input[type=range]::-webkit-slider-runnable-track { background: none; }
+.rwrap input[type=range]::-moz-range-track { background: none; }
+.bsum strong.over { color: #b3261e; }
+.rwrap input[type=range] { border: 0; padding: 0; box-shadow: none; outline: none; }
+.card > small.hint { display: block; margin-top: 8px; }
+
+/* ---- fil de discussion, bilan ---- */
+.thread { max-height: 46vh; overflow-y: auto; display: grid; gap: 8px; padding: 4px 0 10px; }
+.msg { background: var(--soft); padding: 8px 10px; max-width: 86%; justify-self: start; }
+.msg.me { background: var(--lavender); justify-self: end; }
+.msg small { display: block; color: var(--blue); font-weight: 700; font-size: .72rem; }
+.msg p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.thr-form { display: flex; gap: 8px; }
+.thr-form input { flex: 1; min-width: 0; }
+.bilan-link { display: block; text-decoration: none; color: inherit; margin-bottom: 12px; border-left: 4px solid var(--blue); }
+.bilan-link strong { display: block; color: var(--ink); }
+.bilan-link small { color: var(--teal); }
+.brow { margin-bottom: 12px; }
+.brow .bar { display: block; margin-top: 4px; }
