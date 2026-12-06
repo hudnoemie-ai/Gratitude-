@@ -18,7 +18,13 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const cdn = /(^|\.)(jsdelivr\.net|googleapis\.com|gstatic\.com)$/.test(url.hostname);
+  if (req.method !== 'GET' || (url.origin !== self.location.origin && !cdn)) return;
+  if (cdn) {
+    // bibliothèques et polices : réseau d'abord, copie gardée pour le hors ligne
+    e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }).catch(() => caches.match(req)));
+    return;
+  }
   e.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then((res) => {

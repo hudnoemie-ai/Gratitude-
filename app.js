@@ -156,7 +156,8 @@
 
   /* Photo rapide : un cliché pris en magasin ou dans la rue devient une idée de cadeau */
   async function openQuickItem(file) {
-    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
+    const off = !navigator.onLine;
+    const lists = off ? [] : await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
     const hasInbox = lists.some((l) => l.title === INBOX);
     const url = URL.createObjectURL(file);
     const opts = lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('') + (hasInbox ? '' : `<option value="__inbox">${esc(INBOX)} (en vrac, à trier plus tard)</option>`);
@@ -177,6 +178,8 @@
       e.preventDefault();
       const btn = $('button[type=submit]', f); btn.disabled = true;
       try {
+        const row0 = { title: f.elements.title.value.trim(), price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null };
+        if (!navigator.onLine) { await queueIdea(f.elements.list.value === '__inbox' ? 'inbox' : f.elements.list.value, row0, file); URL.revokeObjectURL(url); closeModal(); return; }
         let listId = f.elements.list.value;
         if (listId === '__inbox') listId = (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
         const image = await uploadPhoto(file);
@@ -186,7 +189,10 @@
         }));
         URL.revokeObjectURL(url);
         closeModal(); toast('Idée ajoutée 📸'); refresh();
-      } catch (err) { fail(err); btn.disabled = false; }
+      } catch (err) {
+        if (isNet(err)) { await queueIdea(f.elements.list.value === '__inbox' ? 'inbox' : f.elements.list.value, { title: f.elements.title.value.trim(), price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null }, file).catch(fail); closeModal(); }
+        else { fail(err); btn.disabled = false; }
+      }
     };
   }
 
@@ -197,6 +203,7 @@
     if (!title) return;
     input.disabled = true;
     try {
+      if (!navigator.onLine) { await queueIdea(form.dataset.target, { title }); input.value = ''; input.disabled = false; return; }
       if (!(await confirmDup(title, null))) { input.disabled = false; return; }
       let listId = form.dataset.target;
       if (listId === 'inbox') {
@@ -210,7 +217,52 @@
       const row = await q(sb.from('items').insert({ list_id: listId, title, ...(h ? { note: 'Taille : ' + h } : {}) }).select().single());
       if (cur && cur.list && cur.list.id === listId) { cur.items.unshift(row); paintList(); setTimeout(() => { const i = $('.qa input'); if (i) i.focus(); }, 30); }
       else { input.value = ''; input.disabled = false; refresh(); }
-    } catch (err) { fail(err); input.disabled = false; }
+    } catch (err) {
+      if (isNet(err)) { await queueIdea(form.dataset.target, { title }).catch(fail); input.value = ''; } else fail(err);
+      input.disabled = false;
+    }
+  }
+
+
+  /* ------------------------------------------------------------ hors ligne : les idées attendent le retour du réseau */
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('gratitude', 1); r.onupgradeneeded = () => r.result.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const obx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('outbox', mode); const r = fn(t.objectStore('outbox')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  const outboxAll = () => obx('readonly', (st) => st.getAll()).then((a) => (a || []).filter((r) => r.user === me?.id));
+  const outboxDel = (id) => obx('readwrite', (st) => st.delete(id));
+  const isNet = (e) => !navigator.onLine || /fetch|network|load failed|internet/i.test(String(e?.message || e));
+  async function queueIdea(listId, row, file) {
+    await obx('readwrite', (st) => st.add({ user: me.id, listId, row, blob: file || null, ts: Date.now() }));
+    toast('Noté hors ligne : envoi dès que le réseau revient 📶');
+    if (!navigator.onLine && $('.offline')) renderOffline();
+  }
+  async function inboxId() {
+    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id));
+    const box = lists.find((l) => l.title === INBOX);
+    return box ? box.id : (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
+  }
+  let flushing = false;
+  async function flushOutbox() {
+    if (flushing || !me || !navigator.onLine) return 0;
+    flushing = true; let n = 0;
+    try {
+      for (const r of await outboxAll()) {
+        try {
+          const listId = r.listId === 'inbox' ? await inboxId() : r.listId;
+          const image = r.blob ? await uploadPhoto(r.blob) : null;
+          await q(sb.from('items').insert({ list_id: listId, ...r.row, image_url: image }));
+          await outboxDel(r.id); n++;
+        } catch (_) { break; }
+      }
+    } finally { flushing = false; }
+    if (n) toast(`${n} idée${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''} 🎁`);
+    return n;
+  }
+  async function renderOffline() {
+    const v = shell({ title: 'Hors ligne', tab: 'home' });
+    const pend = await outboxAll().catch(() => []);
+    v.innerHTML = `<div class="card offline"><strong>Pas de réseau</strong><p class="muted">Tu peux quand même noter tes idées : texte ici, ou photo avec le bouton appareil. Elles partent toutes seules quand le réseau revient.</p></div>
+      ${quickBar('inbox')}
+      ${pend.length ? `<h2 class="section-title">En attente d’envoi · ${pend.length}</h2><div class="card">${pend.map((r) => `<div class="rrow"><span class="grow">${esc(r.row.title)}</span><small>${r.blob ? '📷 ' : ''}en attente</small></div>`).join('')}</div>` : ''}`;
   }
 
   /* ------------------------------------------------------------ squelette */
@@ -321,14 +373,14 @@
     const by = new Map();
     lists.forEach((l) => {
       const k = l.owner_id;
-      if (!by.has(k)) by.set(k, { name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), lists: [] });
+      if (!by.has(k)) by.set(k, { id: k, name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), lists: [] });
       const p = by.get(k);
       if (l.grp?.name) p.groups.add(l.grp.name);
       p.lists.push(l);
     });
     return `<div class="people">${[...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => {
       const n = p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
-      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><span class="count">${n}</span></div>
+      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><a class="icon-btn pfiche" href="#/person/${p.id}" aria-label="Fiche de ${esc(p.name)}">${ICONS.card}</a><span class="count">${n}</span></div>
         <div class="plists">${p.lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div></div>`;
     }).join('')}</div>`;
   }
@@ -856,6 +908,65 @@
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
 
+
+  /* ------------------------------------------------------------ fiche « avant d'acheter » d'un proche */
+  async function viewPerson(uid, quiet) {
+    const gen = ++renderGen;
+    if (!quiet) shell({ title: '…', back: '#/' }).innerHTML = loading;
+    try {
+      const [pr, det, lists, hist, resv] = await Promise.all([
+        q(sb.from('profiles').select('id, first_name, avatar_url, birthday').eq('id', uid).maybeSingle()),
+        q(sb.from('profile_details').select('*').eq('user_id', uid).maybeSingle()).catch(() => null),
+        q(sb.from('lists').select('id, title, occasion, items(count), grp:group_id(name)').eq('owner_id', uid).order('created_at', { ascending: false })),
+        q(sb.from('gift_history').select('*').eq('giver_id', me.id).eq('recipient_id', uid).order('year', { ascending: false }).order('created_at', { ascending: false })).catch(() => []),
+        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, list_id, list:list_id(owner_id))').eq('user_id', me.id)).catch(() => [])
+      ]);
+      if (gen !== renderGen) return;
+      if (!pr) { shell({ title: 'Fiche', back: '#/' }).innerHTML = '<div class="card empty"><p>Cette personne n’existe pas, ou ne partage rien avec toi.</p></div>'; return; }
+      const ids = lists.map((l) => l.id);
+      const ideas = ids.length ? await q(sb.from('items').select('id, title, price, image_url, list_id').in('list_id', ids).order('created_at', { ascending: false }).limit(8)).catch(() => []) : [];
+      if (gen !== renderGen) return;
+      const mine = resv.filter((r) => r.it && r.it.list?.owner_id === uid).map((r) => r.it);
+      const done = new Set(hist.map((h) => h.title.toLowerCase()));
+      const todo = mine.filter((i) => !done.has(String(i.title).toLowerCase()));
+      const total = todo.reduce((t, i) => t + (num(i.price) || 0), 0);
+      const dd = pr.birthday ? daysToBirthday(pr.birthday) : null;
+      const name = pr.first_name || '?';
+      const thumbs = (arr) => `<div class="thumbs">${arr.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}${num(i.price) != null ? `<b class="tprice">${eur(i.price)}</b>` : ''}</span><small>${esc(i.title)}</small></a>`).join('')}</div>`;
+      const v = shell({ title: name, back: '#/' });
+      v.innerHTML = `
+        <div class="card"><div class="row">${avatarHtml({ first_name: name, avatar_url: pr.avatar_url })}<div class="grow"><strong class="pname">${esc(name)}</strong>${pr.birthday ? `<small class="pgroups">Anniversaire : ${fmtDay(pr.birthday)}${dd != null ? ` · dans ${dd} jour${dd > 1 ? 's' : ''}` : ''}</small>` : ''}</div></div></div>
+
+        <h2 class="section-title">À vérifier avant de payer</h2>
+        <div class="card checklist">
+          ${['Taille et pointure relues ci-dessous', 'Allergies et « à éviter » relus', 'Pas déjà offert (historique plus bas)', 'Prix et option retour vérifiés'].map((t) => `<label class="check"><input type="checkbox"> ${t}</label>`).join('')}
+          <details class="more"><summary>Conseils avant de payer</summary><ul>${BEFORE_PAY.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>
+        </div>
+
+        <h2 class="section-title">Sa fiche</h2>
+        <div class="card">${ficheBody(det, name)}</div>
+
+        <h2 class="section-title">Ses idées</h2>
+        ${lists.length ? `<div class="plists" style="margin-bottom:10px">${lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.grp?.name ? ' · ' + esc(l.grp.name) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div>${ideas.length ? thumbs(ideas) : ''}` : '<div class="card empty"><p>Aucune liste partagée avec toi.</p></div>'}
+
+        ${todo.length ? `<h2 class="section-title">Ce que tu as réservé pour ${esc(name)}</h2>
+        <div class="card">${todo.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${num(i.price) != null ? eur(i.price) : '—'}</b><button class="btn small" data-act="gh-done" data-id="${i.id}" data-t="${esc(i.title)}">Offert</button></div>`).join('')}
+        <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div></div>` : ''}
+
+        <h2 class="section-title">Déjà offert par toi</h2>
+        <div class="card">
+          ${hist.length ? hist.map((h) => `<div class="rrow"><span class="hy">${h.year}</span><span class="grow">${esc(h.title)}</span><button class="icon-btn" data-act="gh-del" data-id="${h.id}" aria-label="Retirer">×</button></div>`).join('') : '<p class="muted">Rien d’enregistré. Note ici ce que tu as déjà offert pour ne pas le refaire.</p>'}
+          <form id="ghForm" class="two" style="margin-top:10px"><label>Cadeau<input name="t" required maxlength="160" placeholder="Ex : plaid gris"></label><label>Année<input name="y" type="number" inputmode="numeric" min="2000" max="2100" value="${new Date().getFullYear()}"></label><button class="btn primary" type="submit" style="grid-column:1/-1">Ajouter à l’historique</button></form>
+        </div>`;
+      $('#ghForm', v).onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target, t = f.elements.t.value.trim();
+        if (!t) return;
+        try { await q(sb.from('gift_history').insert({ recipient_id: uid, title: t, year: Number(f.elements.y.value) || new Date().getFullYear() })); refresh(); } catch (er) { fail(er); }
+      };
+    } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Fiche', back: '#/' }).innerHTML = errBox; }
+  }
+
   /* ------------------------------------------------------------ profil */
   const PICKS = {
     tastes: ['Bleu', 'Vert', 'Rose', 'Noir', 'Blanc', 'Beige', 'Rouge', 'Jaune', 'Violet', 'Pastel', 'Casual', 'Chic', 'Streetwear', 'Sportswear', 'Vintage', 'Minimaliste', 'Bohème', 'Gothique', 'Kawaii'],
@@ -1086,10 +1197,16 @@
       await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
       it.favorite = !it.favorite; paintList();
     },
+    'gh-done': async (el) => {
+      const uid = location.hash.split('/')[2];
+      try { await q(sb.from('gift_history').insert({ recipient_id: uid, title: el.dataset.t })); toast('Ajouté à l’historique 🎁'); } catch (e) { fail(e); }
+      refresh();
+    },
+    'gh-del': async (el) => { try { await q(sb.from('gift_history').delete().eq('id', el.dataset.id)); } catch (e) { fail(e); } refresh(); },
     fiche: async () => {
       const d = await ownerFiche();
       const n = cur.list.owner?.first_name || 'Sa';
-      openModal(`Fiche de ${n}`, ficheBody(d, n));
+      openModal(`Fiche de ${n}`, ficheBody(d, n) + `<a class="btn block" href="#/person/${cur.list.owner_id}" style="margin-top:10px">Voir la fiche complète</a>`);
     },
     reserve: async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
@@ -1215,6 +1332,7 @@
     const [, a, b] = hash.split('/');
     if (!me) { viewCache = {}; if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
     if (!profile) return renderProfileSetup();
+    if (!navigator.onLine) return renderOffline();
     if (a === 'join' && b) return doJoin(b);
     if (localStorage.getItem('pendingShare') && me && profile && rid > 1) setTimeout(() => runPendingShare().catch(fail), 50);
     const pj = localStorage.getItem('pendingJoin');
@@ -1233,6 +1351,7 @@
     const vv = $('#view');
     if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
     if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }] : [])]);
+    if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
     if (a === 'profile') return run((qu) => viewProfile(qu));
@@ -1292,11 +1411,20 @@
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     try {
       const { data: { session } } = await sb.auth.getSession();
-      if (session) { me = session.user; await loadProfile(); }
+      if (session) {
+        me = session.user;
+        try { await loadProfile(); localStorage.setItem('meCache', JSON.stringify({ me: { id: me.id, email: me.email }, profile })); }
+        catch (e) { const c = JSON.parse(localStorage.getItem('meCache') || 'null'); if (c && c.me.id === me.id && !navigator.onLine) profile = c.profile; else throw e; }
+      } else if (!navigator.onLine) {
+        const c = JSON.parse(localStorage.getItem('meCache') || 'null');
+        if (c) { me = c.me; profile = c.profile; }
+      }
     } catch (e) { console.error(e); }
     window.addEventListener('hashchange', route);
+    window.addEventListener('online', () => { flushOutbox().then(() => route()); });
+    window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
-    if (me && profile) runPendingShare().catch(fail);
+    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); }
   }
   init();
 })();

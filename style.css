@@ -324,6 +324,16 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .fline b { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--queen); }
 .fline.warn { border-left: 4px solid var(--ink); }
 
+/* ---- fiche complète d'un proche ---- */
+.pfiche { flex: none; width: 38px; height: 38px; border: 0; background: var(--soft); }
+.pfiche svg { width: 20px; height: 20px; }
+.checklist { display: grid; gap: 8px; }
+.checklist .check { display: flex; gap: 10px; align-items: center; }
+.checklist input { width: 22px; height: 22px; accent-color: var(--blue); }
+.checklist .more ul { margin: 8px 0 0; padding-left: 18px; font-size: .9rem; display: grid; gap: 4px; }
+.hy { font-weight: 800; color: var(--queen); min-width: 3ch; }
+
+.offline { border-left: 6px solid var(--ink); }
 /* ---- budget : vignettes ---- */
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 6px; }
 .thumb { display: grid; gap: 4px; color: var(--ink); text-decoration: none; }
