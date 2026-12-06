@@ -435,3 +435,8 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .item.note { flex-wrap: wrap; }
 .item.note .wpill.on-card, .item.note .pot { flex: 1 0 100%; margin: 6px 0 0; }
 .item .wpill.on-card { align-self: flex-start; margin: 8px 6px 0; }
+
+/* ---- pastille de message non lu ---- */
+.icon-btn { position: relative; }
+.icon-btn .dot { position: absolute; top: 4px; right: 4px; width: 11px; height: 11px; background: #e8745a; border: 2px solid #fff; border-radius: 50%; }
+.rrow.notif svg { width: 18px; height: 18px; vertical-align: -3px; }
