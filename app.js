@@ -979,7 +979,7 @@
   }
 
   async function loadBudget() {
-    const lists = withGroups(await q(sb.from('lists').select(`id, title, owner_id, for_user_id, owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id)));
+    const lists = withGroups(await q(sb.from('lists').select(`id, title, owner_id, for_user_id, owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).or(`owner_id.neq.${me.id},for_user_id.not.is.null`)));
     const ids = lists.map((l) => l.id);
     const items = ids.length ? await q(sb.from('items').select('*').in('list_id', ids)) : [];
     const res = items.length ? await q(sb.from('reservations').select('item_id, user_id').in('item_id', items.map((i) => i.id))) : [];
