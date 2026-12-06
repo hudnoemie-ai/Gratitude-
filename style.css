@@ -503,3 +503,10 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .bday .j { color: #ccccff; }
 .bday small, .bday .when { color: #cfd8f0; }
 .tile small { color: rgba(255, 255, 255, .85); }
+
+/* À propos (Isara) */
+.about { display:flex; align-items:center; gap:14px; }
+.about img { border-radius:16px; flex:none; }
+.about strong { display:block; font-size:1.1rem; color:var(--ink); }
+.about small { display:block; color:var(--teal); margin-top:2px; }
+.about small b { color:var(--ink); letter-spacing:.08em; }
