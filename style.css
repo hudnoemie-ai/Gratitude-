@@ -358,3 +358,10 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .tile.t-l .n { font-size: 3.6rem; }
 .tile.t-s { min-height: 120px; padding-top: 52px; }
 .tile.t-s .n { font-size: 2rem; }
+
+/* ---- notifications ---- */
+.bell { position: relative; }
+.bell .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; background: var(--ink); color: #fff; font-size: .7rem; font-weight: 800; display: grid; place-items: center; }
+.bell .badge[hidden] { display: none; }
+.rrow.notif { text-decoration: none; color: inherit; }
+.rrow.notif.new { border-left: 4px solid var(--sky); padding-left: 10px; font-weight: 700; }
