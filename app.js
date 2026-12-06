@@ -156,7 +156,8 @@
 
   /* Photo rapide : un cliché pris en magasin ou dans la rue devient une idée de cadeau */
   async function openQuickItem(file) {
-    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
+    const off = !navigator.onLine;
+    const lists = off ? [] : await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
     const hasInbox = lists.some((l) => l.title === INBOX);
     const url = URL.createObjectURL(file);
     const opts = lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('') + (hasInbox ? '' : `<option value="__inbox">${esc(INBOX)} (en vrac, à trier plus tard)</option>`);
@@ -177,6 +178,8 @@
       e.preventDefault();
       const btn = $('button[type=submit]', f); btn.disabled = true;
       try {
+        const row0 = { title: f.elements.title.value.trim(), price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null };
+        if (!navigator.onLine) { await queueIdea(f.elements.list.value === '__inbox' ? 'inbox' : f.elements.list.value, row0, file); URL.revokeObjectURL(url); closeModal(); return; }
         let listId = f.elements.list.value;
         if (listId === '__inbox') listId = (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
         const image = await uploadPhoto(file);
@@ -186,7 +189,10 @@
         }));
         URL.revokeObjectURL(url);
         closeModal(); toast('Idée ajoutée 📸'); refresh();
-      } catch (err) { fail(err); btn.disabled = false; }
+      } catch (err) {
+        if (isNet(err)) { await queueIdea(f.elements.list.value === '__inbox' ? 'inbox' : f.elements.list.value, { title: f.elements.title.value.trim(), price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null }, file).catch(fail); closeModal(); }
+        else { fail(err); btn.disabled = false; }
+      }
     };
   }
 
@@ -197,6 +203,7 @@
     if (!title) return;
     input.disabled = true;
     try {
+      if (!navigator.onLine) { await queueIdea(form.dataset.target, { title }); input.value = ''; input.disabled = false; return; }
       if (!(await confirmDup(title, null))) { input.disabled = false; return; }
       let listId = form.dataset.target;
       if (listId === 'inbox') {
@@ -210,7 +217,52 @@
       const row = await q(sb.from('items').insert({ list_id: listId, title, ...(h ? { note: 'Taille : ' + h } : {}) }).select().single());
       if (cur && cur.list && cur.list.id === listId) { cur.items.unshift(row); paintList(); setTimeout(() => { const i = $('.qa input'); if (i) i.focus(); }, 30); }
       else { input.value = ''; input.disabled = false; refresh(); }
-    } catch (err) { fail(err); input.disabled = false; }
+    } catch (err) {
+      if (isNet(err)) { await queueIdea(form.dataset.target, { title }).catch(fail); input.value = ''; } else fail(err);
+      input.disabled = false;
+    }
+  }
+
+
+  /* ------------------------------------------------------------ hors ligne : les idées attendent le retour du réseau */
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('gratitude', 1); r.onupgradeneeded = () => r.result.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const obx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('outbox', mode); const r = fn(t.objectStore('outbox')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  const outboxAll = () => obx('readonly', (st) => st.getAll()).then((a) => (a || []).filter((r) => r.user === me?.id));
+  const outboxDel = (id) => obx('readwrite', (st) => st.delete(id));
+  const isNet = (e) => !navigator.onLine || /fetch|network|load failed|internet/i.test(String(e?.message || e));
+  async function queueIdea(listId, row, file) {
+    await obx('readwrite', (st) => st.add({ user: me.id, listId, row, blob: file || null, ts: Date.now() }));
+    toast('Noté hors ligne : envoi dès que le réseau revient 📶');
+    if (!navigator.onLine && $('.offline')) renderOffline();
+  }
+  async function inboxId() {
+    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id));
+    const box = lists.find((l) => l.title === INBOX);
+    return box ? box.id : (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
+  }
+  let flushing = false;
+  async function flushOutbox() {
+    if (flushing || !me || !navigator.onLine) return 0;
+    flushing = true; let n = 0;
+    try {
+      for (const r of await outboxAll()) {
+        try {
+          const listId = r.listId === 'inbox' ? await inboxId() : r.listId;
+          const image = r.blob ? await uploadPhoto(r.blob) : null;
+          await q(sb.from('items').insert({ list_id: listId, ...r.row, image_url: image }));
+          await outboxDel(r.id); n++;
+        } catch (_) { break; }
+      }
+    } finally { flushing = false; }
+    if (n) toast(`${n} idée${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''} 🎁`);
+    return n;
+  }
+  async function renderOffline() {
+    const v = shell({ title: 'Hors ligne', tab: 'home' });
+    const pend = await outboxAll().catch(() => []);
+    v.innerHTML = `<div class="card offline"><strong>Pas de réseau</strong><p class="muted">Tu peux quand même noter tes idées : texte ici, ou photo avec le bouton appareil. Elles partent toutes seules quand le réseau revient.</p></div>
+      ${quickBar('inbox')}
+      ${pend.length ? `<h2 class="section-title">En attente d’envoi · ${pend.length}</h2><div class="card">${pend.map((r) => `<div class="rrow"><span class="grow">${esc(r.row.title)}</span><small>${r.blob ? '📷 ' : ''}en attente</small></div>`).join('')}</div>` : ''}`;
   }
 
   /* ------------------------------------------------------------ squelette */
@@ -1266,6 +1318,7 @@
     const [, a, b] = hash.split('/');
     if (!me) { if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
     if (!profile) return renderProfileSetup();
+    if (!navigator.onLine) return renderOffline();
     if (a === 'join' && b) return doJoin(b);
     if (localStorage.getItem('pendingShare') && me && profile && rid > 1) setTimeout(() => runPendingShare().catch(fail), 50);
     const pj = localStorage.getItem('pendingJoin');
@@ -1341,11 +1394,20 @@
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     try {
       const { data: { session } } = await sb.auth.getSession();
-      if (session) { me = session.user; await loadProfile(); }
+      if (session) {
+        me = session.user;
+        try { await loadProfile(); localStorage.setItem('meCache', JSON.stringify({ me: { id: me.id, email: me.email }, profile })); }
+        catch (e) { const c = JSON.parse(localStorage.getItem('meCache') || 'null'); if (c && c.me.id === me.id && !navigator.onLine) profile = c.profile; else throw e; }
+      } else if (!navigator.onLine) {
+        const c = JSON.parse(localStorage.getItem('meCache') || 'null');
+        if (c) { me = c.me; profile = c.profile; }
+      }
     } catch (e) { console.error(e); }
     window.addEventListener('hashchange', route);
+    window.addEventListener('online', () => { flushOutbox().then(() => route()); });
+    window.addEventListener('offline', () => { if (me && profile) route(); });
     await route();
-    if (me && profile) runPendingShare().catch(fail);
+    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); }
   }
   init();
 })();
