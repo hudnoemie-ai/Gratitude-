@@ -6,7 +6,8 @@
   const root = document.getElementById('app');
   let sb = null, me = null, profile = null, channel = null;
   let renderGen = 0, routeId = 0, rerender = null, cur = null;
-  const ui = { bucket: 'all', sort: 'fav' };
+  const ui = { bucket: 'all', sort: 'fav', cat: 'all' };
+  let mySizesCache = null;
 
   /* ------------------------------------------------------------ utilitaires */
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,6 +39,7 @@
     lock: ic('M5 11h14v10H5z|M8 11V7a4 4 0 0 1 8 0v4'),
     camera: ic('M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z|M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
     share: ic('M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8|M16 6l-4-4-4 4|M12 2v13'),
+    wallet: ic('M20 12V8H6a2 2 0 0 1 0-4h12v4|M4 6v12a2 2 0 0 0 2 2h14v-4|M18 12a2 2 0 0 0 0 4h4v-4z'),
     copy: ic('M9 9h11v11H9z|M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1')
   };
 
@@ -161,7 +163,9 @@
         listId = box ? box.id : (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
         toast('Ajouté à ton ' + INBOX);
       }
-      const row = await q(sb.from('items').insert({ list_id: listId, title }).select().single());
+      await ensureSizes();
+      const h = sizeHint(title);
+      const row = await q(sb.from('items').insert({ list_id: listId, title, ...(h ? { note: 'Taille : ' + h } : {}) }).select().single());
       if (cur && cur.list && cur.list.id === listId) { cur.items.unshift(row); paintList(); setTimeout(() => { const i = $('.qa input'); if (i) i.focus(); }, 30); }
       else { input.value = ''; input.disabled = false; refresh(); }
     } catch (err) { fail(err); input.disabled = false; }
@@ -176,7 +180,7 @@
     }
     $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}</div></header>`;
     const t = (id, href, icon, label) => `<a href="${href}" class="${tab === id ? 'on' : ''}">${icon}<span>${label}</span></a>`;
-    $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('profile', '#/profile', ICONS.user, 'Profil');
+    $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('budget', '#/budget', ICONS.wallet, 'Budget') + t('profile', '#/profile', ICONS.user, 'Profil');
     return v;
   }
   const loading = '<p class="empty">Chargement…</p>';
@@ -270,6 +274,23 @@
       <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `de ${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
   const newTile = '<button class="tile new" data-act="new-list">' + ICONS.plus + 'Nouvelle liste</button>';
 
+  /* Chez mes proches : une carte par personne (prénom en grand, groupes dessous, listes en pastilles) */
+  function peopleHtml(lists) {
+    const by = new Map();
+    lists.forEach((l) => {
+      const k = l.owner_id;
+      if (!by.has(k)) by.set(k, { name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), lists: [] });
+      const p = by.get(k);
+      if (l.grp?.name) p.groups.add(l.grp.name);
+      p.lists.push(l);
+    });
+    return `<div class="people">${[...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => {
+      const n = p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
+      return `<div class="person"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><span class="count">${n}</span></div>
+        <div class="plists">${p.lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div></div>`;
+    }).join('')}</div>`;
+  }
+
   async function viewHome(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
@@ -277,7 +298,7 @@
     try {
       const [mine, others, people] = await Promise.all([
         q(sb.from('lists').select('*, items(count), grp:group_id(name)').eq('owner_id', me.id).order('created_at', { ascending: false })),
-        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false })),
+        q(sb.from('lists').select('*, items(count), owner:owner_id(first_name, avatar_url), grp:group_id(name)').neq('owner_id', me.id).order('created_at', { ascending: false })),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => [])
       ]);
       if (gen !== renderGen) return;
@@ -291,8 +312,85 @@
       v.innerHTML = quickBar('inbox') + bdayHtml + `
         <div class="tiles">${mine.map((l) => listCard(l, true)).join('')}${newTile}</div>
         <h2 class="section-title">Chez mes proches</h2>
-        ${others.length ? `<div class="tiles">${others.map((l) => listCard(l, false)).join('')}</div>` : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
+        ${others.length ? peopleHtml(others) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
+
+  /* ------------------------------------------------------------ classement automatique */
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ');
+  const CATS = [
+    ['beaute', 'Beauté', 'parfum maquillage rouge a levres mascara fond de teint vernis creme serum soin shampoing masque savon gel douche eau de toilette eau de parfum lotion gommage demaquillant palette gloss blush fard lisseur seche cheveux brosse a cheveux', 'sephora nocibe yves rocher kiko rituals occitane clarins lancome nuxe caudalie typology weleda'],
+    ['mode', 'Mode', 'pantalon jean pull t-shirt tee-shirt tshirt robe jupe veste manteau blouson chemise short legging sweat hoodie gilet top debardeur chaussettes pyjama soutien-gorge soutien gorge brassiere culotte lingerie echarpe bonnet gants ceinture combinaison jogging bermuda doudoune parka blazer maillot polo blouse', 'zara h&m kiabi uniqlo mango shein bershka pimkie jennyfer celio vinted promod camaieu'],
+    ['chaussures', 'Chaussures', 'chaussures baskets basket sneakers bottes bottines sandales mocassins ballerines escarpins claquettes chaussons tongs derbies boots', 'nike adidas asics new balance mizuno converse vans puma salomon timberland birkenstock dr martens geox minelli'],
+    ['tech', 'High-tech', 'casque ecouteurs airpods telephone smartphone iphone coque chargeur enceinte ordinateur pc tablette clavier souris ecran montre connectee camera gopro appareil photo liseuse kindle powerbank batterie externe cable drone imprimante tv television ipad macbook', 'apple samsung boulanger darty fnac ldlc cdiscount sony bose jbl xiaomi huawei logitech razer'],
+    ['bijoux', 'Bijoux & accessoires', 'bague collier bracelet boucles d oreilles pendentif montre sac a main sac portefeuille lunettes foulard broche chaine alliance parure porte-monnaie trousse', 'pandora swarovski histoire d or nereides claire s agatha apm fossil'],
+    ['jeux', 'Jeux & jouets', 'jeu jeux lego puzzle playmobil console switch ps5 ps4 playstation xbox nintendo jeu de societe cartes magic pokemon steam figurine poupee peluche jouet mtg commander deck booster dixit catan', 'ludum philibert'],
+    ['culture', 'Livres & culture', 'livre roman manga bd bande dessinee album vinyle cd dvd blu-ray film biographie guide carnet agenda magazine abonnement', 'fnac cultura decitre babelio furet'],
+    ['sorties', 'Concerts & sorties', 'concert billet billets place spectacle festival theatre cinema parc zoo beauval escape game atelier cours stage massage spa restaurant sejour week-end weekend hotel nuit croisiere vol voyage musee exposition karting bowling activite experience cirque opera', 'ticketmaster billetreduc wonderbox smartbox dakotabox weezevent digitick seetickets booking airbnb'],
+    ['cagnotte', 'Cagnotte & bons cadeaux', 'cagnotte carte cadeau carte-cadeau bon cadeau cheque cadeau argent virement participation enveloppe bon d achat', 'leetchi lydia paypal pot commun'],
+    ['maison', 'Maison & déco', 'bougie plaid coussin vase cadre lampe deco decoration linge serviette vaisselle mug tasse plante terrarium cuisine ustensile casserole poele couteau diffuseur encens tapis rideau miroir etagere theiere cafetiere bouilloire robot aspirateur drap couette oreiller photophore horloge', 'ikea maisons du monde zara home casa alinea conforama leroy merlin nature et decouvertes'],
+    ['sport', 'Sport & plein air', 'sport course a pied randonnee yoga fitness haltere velo ski baton gourde raquette ballon natation musculation elastique kettlebell corde a sauter escalade surf snowboard pilates', 'running trail gravel decathlon glisshop intersport go sport snowleader alltricks rossignol garmin'],
+    ['gourmand', 'Gourmandises', 'chocolat the vert the noir infusion tisane cafe coffret gourmand vin champagne epicerie biscuit bonbon fromage miel confiture bouteille whisky rhum biere foie gras panier garni macaron patisserie caramel', 'nespresso nicolas lindt laduree pierre herme jeff de bruges kusmi fauchon'],
+    ['creatif', 'Loisirs créatifs', 'peinture dessin crayon feutres couture tricot laine broderie kit aquarelle scrapbooking pinceau toile perles crochet diamond painting argile machine a coudre cricut gravure tampon', 'creavea rougier sennelier rayher droguerie'],
+    ['animaux', 'Animaux', 'chien chat laisse croquettes gamelle harnais friandises litiere aquarium cage border collie', 'zooplus wanimo maxi zoo']
+  ];
+  CATS.push(['autre', 'Autre', '', '']);
+  const CAT_LABEL = Object.fromEntries(CATS.map(([k, l]) => [k, l]));
+  const kwRe = (w) => new RegExp('(?:^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|x)?(?![a-z0-9])');
+  // les mots-clés sont séparés par des espaces dans la liste, sauf les expressions connues : on les redécoupe en groupes
+  const splitKw = (str) => {
+    const phrases = str.split(' ');
+    const out = []; let i = 0;
+    const multi = ['rouge a levres', 'fond de teint', 'gel douche', 'eau de toilette', 'eau de parfum', 'brosse a cheveux', 'seche cheveux', 'soutien gorge', 'montre connectee', 'appareil photo', 'batterie externe', 'sac a main', 'boucles d oreilles', 'jeu de societe', 'escape game', 'bande dessinee', 'cheque cadeau', 'carte cadeau', 'bon cadeau', 'bon d achat', 'pot commun', 'eau', 'course a pied', 'corde a sauter', 'machine a coudre', 'diamond painting', 'foie gras', 'panier garni', 'the vert', 'the noir', 'border collie', 'new balance', 'dr martens', 'yves rocher', 'histoire d or', 'claire s', 'maisons du monde', 'zara home', 'leroy merlin', 'nature et decouvertes', 'go sport', 'jeff de bruges', 'pierre herme', 'maxi zoo', 'nicolas', 'maison'];
+    const ms = multi.filter((m) => m.includes(' ')).sort((a, b) => b.length - a.length);
+    let t = ' ' + str + ' ';
+    ms.forEach((m) => { if (t.includes(' ' + m + ' ')) { out.push(m); t = t.split(' ' + m + ' ').join(' '); } });
+    t.trim().split(/\s+/).filter(Boolean).forEach((w) => out.push(w));
+    return out;
+  };
+  const CATS_RE = CATS.map(([k, l, p, b]) => ({ k, p: splitKw(p).map(kwRe), b: splitKw(b).map(kwRe) }));
+  function autoCategory(it) {
+    const tp = norm((it.title || '') + ' ' + (it.note || ''));
+    const tb = norm((it.title || '') + ' ' + (it.store || '') + ' ' + (it.url || ''));
+    let best = 'autre', score = 0;
+    for (const c of CATS_RE) {
+      const sc = c.p.filter((r) => r.test(tp)).length * 4 + c.b.filter((r) => r.test(tb)).length;
+      if (sc > score) { score = sc; best = c.k; }
+    }
+    return best;
+  }
+  const catOf = (it) => it.category || autoCategory(it);
+
+  /* ------------------------------------------------------------ tailles du profil dans les listes */
+  const SIZE_TYPES = [
+    ['jacket', 'veste manteau blouson blazer doudoune parka trench perfecto'],
+    ['bra', 'soutien-gorge soutien gorge brassiere'],
+    ['dress', 'robe'], ['skirt', 'jupe'],
+    ['bottom', 'pantalon jean legging short jogging bermuda survetement cargo chino'],
+    ['top', 'pull t-shirt tee-shirt tshirt chemise top sweat hoodie gilet debardeur blouse polo'],
+    ['shoe_size', 'chaussures baskets basket sneakers bottes bottines sandales mocassins ballerines escarpins boots claquettes'],
+    ['wrist', 'bracelet montre'], ['ring', 'bague']
+  ].map(([k, w]) => [k, w.split(' ').map(kwRe)]);
+  function sizeHint(title) {
+    if (!mySizesCache) return null;
+    const t = norm(title);
+    for (const [k, res] of SIZE_TYPES) {
+      if (res.some((r) => r.test(t))) {
+        if (!mySizesCache[k]) return null;
+        let v = String(mySizesCache[k]);
+        if (k === 'bottom') v = v.split('·')[0].trim();
+        return v;
+      }
+    }
+    return null;
+  }
+  async function ensureSizes() {
+    if (mySizesCache) return;
+    try {
+      const d = await q(sb.from('profile_details').select('sizes, shoe_size').eq('user_id', me.id).maybeSingle());
+      mySizesCache = { ...(d?.sizes || {}), ...(d?.shoe_size ? { shoe_size: d.shoe_size } : {}) };
+    } catch (_) { mySizesCache = {}; }
   }
 
   /* ------------------------------------------------------------ une liste */
@@ -328,7 +426,7 @@
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
-      <div class="body">${it.store ? `<div class="meta">${esc(it.store)}</div>` : ''}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
+      <div class="body">${(() => { const c = catOf(it); const bits = [it.store, c !== 'autre' ? CAT_LABEL[c] : ''].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     let foot;
     if (isOwner) {
@@ -367,10 +465,13 @@
     const resBy = new Map(res.map((r) => [r.item_id, r]));
     const v = shell({ title: list.title, back: '#/', actions: isOwner ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = sortItems(items.filter(bucket[2]));
+    const shown = sortItems(items.filter(bucket[2]).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter(fn).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
       .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
+    const catCount = new Map();
+    items.forEach((i) => catCount.set(catOf(i), (catCount.get(catOf(i)) || 0) + 1));
+    const catChips = catCount.size > 1 ? `<div class="filters cats"><button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-act="cat" data-c="all">Toutes catégories</button>${CATS.filter(([k]) => catCount.has(k)).map(([k, l]) => `<button class="chip ${ui.cat === k ? 'on' : ''}" data-act="cat" data-c="${k}">${l} · ${catCount.get(k)}</button>`).join('')}</div>` : '';
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
       : `<div class="row"><span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>${(() => {
@@ -382,7 +483,7 @@
       })()}`;
     v.innerHTML = `${sub}
       ${isOwner ? quickBar(list.id) : ''}
-      ${items.length ? `<div class="filters">${chips}</div>
+      ${items.length ? `<div class="filters">${chips}</div>${catChips}
       <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner)).join('')}</div>`
         : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : isOwner ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
@@ -407,11 +508,24 @@
           <label>Prix (€)<input name="price" inputmode="decimal" placeholder="25" value="${item?.price ?? ''}"></label>
           <label>Magasin<input name="store" value="${esc(item?.store || '')}"></label>
         </div>
+        <label>Catégorie<select name="category"><option value="">Automatique</option>${CATS.map(([k, l]) => `<option value="${k}" ${item?.category === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>Note (taille, couleur…)<textarea name="note">${esc(item?.note || '')}</textarea></label>
+        <p class="spinner" id="sizeState"></p>
         <label>Adresse de l’image<input name="image" type="url" placeholder="Remplie automatiquement" value="${esc(item?.image_url || '')}"></label>
         <button class="btn primary block" type="submit">Enregistrer</button>
       </form>`);
     const f = $('#itemForm', body), pv = $('#pv', body), ms = $('#metaState', body), file = $('#photoIn', body);
+    ensureSizes();
+    let autoNote = '';
+    const trySize = () => {
+      const h = sizeHint(f.elements.title.value);
+      const cur = f.elements.note.value.trim();
+      const ss = $('#sizeState', body);
+      if (!h) { if (cur && cur === autoNote) { f.elements.note.value = ''; autoNote = ''; } ss.textContent = ''; return; }
+      if (!cur || cur === autoNote) { autoNote = 'Taille : ' + h; f.elements.note.value = autoNote; ss.textContent = 'Taille ajoutée depuis ton profil ✓ (modifiable)'; }
+    };
+    f.elements.title.addEventListener('input', trySize);
+    f.elements.title.addEventListener('change', trySize);
     const drawPv = (src) => { pv.innerHTML = safeUrl(src) || (src || '').startsWith('blob:') ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Pas d’image'; };
     drawPv(st.image);
     let last = item?.url || '';
@@ -441,7 +555,8 @@
         if (st.file) image = await uploadPhoto(st.file);
         const row = {
           title: f.elements.title.value.trim(), url: normUrl(f.elements.url.value), image_url: image,
-          price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null
+          price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null,
+          category: f.elements.category.value || null
         };
         if (item) await q(sb.from('items').update(row).eq('id', item.id));
         else await q(sb.from('items').insert({ ...row, list_id: listId }));
@@ -546,7 +661,7 @@
         const lines = d ? Object.keys(labels).filter((k) => d[k]).map((k) => `<div><b>${labels[k]} :</b> ${esc(d[k])}</div>`).join('') : '';
         return `<div class="card"><div class="row">${avatarHtml(m.p)}<div class="grow"><strong>${esc(m.p?.first_name || '?')}${m.user_id === me.id ? ' (toi)' : ''}</strong>${m.p?.birthday ? `<br><small>Anniversaire : ${fmtDay(m.p.birthday)}</small>` : ''}</div></div>${lines ? `<details><summary>Voir sa fiche</summary><div class="member-details">${lines}</div></details>` : ''}</div>`;
       };
-      const v = shell({ title: grp.name, back: '#/groups', tab: 'groups' });
+      const v = shell({ title: grp.name, back: '#/groups', tab: 'groups', actions: grp.owner_id === me.id ? `<button class="icon-btn" data-act="rename-group" aria-label="Renommer le groupe">${ICONS.edit}</button>` : '' });
       v.innerHTML = `
         <div class="card" style="display:grid;gap:10px">
           <strong>Inviter quelqu’un</strong>
@@ -572,6 +687,107 @@
       toast('Groupe rejoint 🎉');
       location.replace('#/group/' + gid);
     } catch (e) { fail(e); location.replace('#/groups'); }
+  }
+
+
+  /* ------------------------------------------------------------ budget cadeaux */
+  const bud = { cfg: JSON.parse(localStorage.getItem('budgetCfg') || '{"total":150,"people":{}}'), data: null, res: null };
+  const saveBud = () => localStorage.setItem('budgetCfg', JSON.stringify(bud.cfg));
+  const PRIO = { 1: 'Petit', 2: 'Moyen', 3: 'Gros' };
+
+  /* sac à dos : meilleure combinaison de prix qui tient dans le budget (favoris privilégiés) */
+  function knap(cands, cap) {
+    cap = Math.max(0, Math.floor(cap));
+    const n = cands.length;
+    if (!n || !cap) return [];
+    const w = cands.map((c) => Math.max(1, Math.round(c.price)));
+    const v = cands.map((c) => c.price * (c.favorite ? 1.6 : 1) - 0.5);
+    const dp = Array.from({ length: n + 1 }, () => new Float64Array(cap + 1));
+    for (let i = 1; i <= n; i++) for (let c = 0; c <= cap; c++) {
+      dp[i][c] = dp[i - 1][c];
+      if (w[i - 1] <= c) { const t = dp[i - 1][c - w[i - 1]] + v[i - 1]; if (t > dp[i][c]) dp[i][c] = t; }
+    }
+    const out = []; let c = cap;
+    for (let i = n; i >= 1; i--) if (dp[i][c] !== dp[i - 1][c]) { out.push(cands[i - 1]); c -= w[i - 1]; }
+    return out;
+  }
+  function planBudget() {
+    const { people } = bud.data;
+    const chosen = people.filter((p) => (bud.cfg.people[p.id] || {}).on);
+    const prio = (p) => (bud.cfg.people[p.id] || {}).prio || 2;
+    const already = chosen.reduce((s, p) => s + p.mine.reduce((a, i) => a + (num(i.price) || 0), 0), 0);
+    const eff = Math.max(0, Number(bud.cfg.total || 0) - already);
+    const sumW = chosen.reduce((s, p) => s + prio(p), 0) || 1;
+    const out = chosen.map((p) => ({ p, alloc: eff * prio(p) / sumW, picks: [], spent: 0 }));
+    out.forEach((o) => { o.picks = knap(o.p.cands, o.alloc); o.spent = o.picks.reduce((s, i) => s + i.price, 0); });
+    let left = eff - out.reduce((s, o) => s + o.spent, 0);
+    [...out].sort((a, b) => prio(b.p) - prio(a.p)).forEach((o) => {
+      if (left < 1) return;
+      const rest = o.p.cands.filter((c) => !o.picks.includes(c));
+      const add = knap(rest, Math.min(left, o.alloc * 0.6));
+      add.forEach((i) => { o.picks.push(i); o.spent += i.price; left -= i.price; });
+    });
+    return { out, eff, already, left, spent: out.reduce((s, o) => s + o.spent, 0) };
+  }
+
+  async function loadBudget() {
+    const lists = await q(sb.from('lists').select('id, title, owner_id, owner:owner_id(first_name, avatar_url), grp:group_id(name)').neq('owner_id', me.id));
+    const ids = lists.map((l) => l.id);
+    const items = ids.length ? await q(sb.from('items').select('*').in('list_id', ids)) : [];
+    const res = items.length ? await q(sb.from('reservations').select('item_id, user_id').in('item_id', items.map((i) => i.id))) : [];
+    const byItem = new Map(res.map((r) => [r.item_id, r.user_id]));
+    const ppl = new Map();
+    lists.forEach((l) => {
+      if (!ppl.has(l.owner_id)) ppl.set(l.owner_id, { id: l.owner_id, name: l.owner?.first_name || '?', avatar: l.owner?.avatar_url, groups: new Set(), cands: [], mine: [], noPrice: 0 });
+      if (l.grp?.name) ppl.get(l.owner_id).groups.add(l.grp.name);
+    });
+    const ownerOf = new Map(lists.map((l) => [l.id, l.owner_id]));
+    items.forEach((i) => {
+      const p = ppl.get(ownerOf.get(i.list_id));
+      const by = byItem.get(i.id);
+      if (by === me.id) { p.mine.push(i); return; }
+      if (by) return;
+      if (num(i.price) > 0) p.cands.push({ ...i, price: num(i.price) }); else p.noPrice++;
+    });
+    bud.data = { people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')) };
+  }
+
+  function paintBudget() {
+    const v = $('#view');
+    if (!v || !bud.data) return;
+    const { people } = bud.data;
+    const plan = bud.res;
+    v.innerHTML = `
+      <div class="card" style="display:grid;gap:10px">
+        <label>Mon budget total (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bud.cfg.total)}"></label>
+        <p class="muted" style="font-size:.88rem">Choisis les personnes à qui tu veux offrir quelque chose et leur priorité : plus c’est « gros », plus elles reçoivent une grosse part du budget.</p>
+      </div>
+      <h2 class="section-title">À qui offrir ?</h2>
+      ${people.length ? people.map((p) => {
+        const c = bud.cfg.people[p.id] || {};
+        return `<div class="person ${c.on ? 'sel' : ''}"><label class="row pick-row"><input type="checkbox" data-bp="${p.id}" ${c.on ? 'checked' : ''}>${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${[...p.groups].map(esc).join(' · ') || 'Liste partagée'}</small></div><span class="count">${p.cands.length}</span></label>
+          ${c.on ? `<div class="seg">${[1, 2, 3].map((n) => `<button type="button" class="chip ${(c.prio || 2) === n ? 'on' : ''}" data-act="bprio" data-p="${p.id}" data-n="${n}">${PRIO[n]}</button>`).join('')}</div>` : ''}
+          ${p.noPrice ? `<small>${p.noPrice} cadeau${p.noPrice > 1 ? 'x' : ''} sans prix : ignoré${p.noPrice > 1 ? 's' : ''}.</small>` : ''}
+        </div>`;
+      }).join('') : '<div class="card empty"><p>Aucune liste de proche pour l’instant.<br>Rejoins un groupe pour voir leurs listes.</p></div>'}
+      <button class="btn primary block" data-act="bplan" ${people.some((p) => (bud.cfg.people[p.id] || {}).on) ? '' : 'disabled'}>Proposer une sélection</button>
+      ${plan ? `<h2 class="section-title">Ma sélection</h2>
+        <div class="card bsum"><div><small>Total proposé</small><strong>${eur(plan.spent)}</strong></div><div><small>Budget restant</small><strong>${eur(Math.max(0, plan.eff - plan.spent))}</strong></div></div>
+        ${plan.already ? `<p class="hint">Tu as déjà réservé ${eur(plan.already)} pour ces personnes : c’est déduit du budget.</p>` : ''}
+        ${plan.out.map((o) => `<div class="card"><div class="rgroup"><strong>${esc(o.p.name)}</strong><span>${eur(o.spent)} / ${eur(o.alloc)}</span></div>
+          ${o.picks.length ? o.picks.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${eur(i.price)}</b></div>`).join('') + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>` : '<small>Rien ne rentre dans la part de budget de cette personne. Augmente le budget ou la priorité.</small>'}</div>`).join('')}` : ''}`;
+  }
+
+  async function viewBudget(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Budget cadeaux', tab: 'budget' });
+    if (!quiet) v.innerHTML = loading;
+    try {
+      await loadBudget();
+      if (gen !== renderGen) return;
+      bud.res = null;
+      paintBudget();
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
 
   /* ------------------------------------------------------------ profil */
@@ -657,24 +873,47 @@
     return { rows, info, tips, advice };
   }
 
+  /* Tiroirs : on ouvre ce qu'on veut, le reste reste rangé */
+  const drawer = (title, n, inner) => `<details class="drawer"><summary><span>${title}</span>${n ? `<em>${n}</em>` : ''}</summary><div class="dbody">${inner}</div></details>`;
+  const drawerOpen = (title, n, inner) => `<details class="drawer" ${n ? '' : 'open'}><summary><span>${title}</span>${n ? `<em>${n}</em>` : ''}</summary><div class="dbody">${inner}</div></details>`;
+
+  /* Mes réservations : tous les cadeaux que j'ai pris, avec le total */
+  function reservationsHtml(resv) {
+    const rows = resv.filter((r) => r.it);
+    if (!rows.length) return '';
+    const total = rows.reduce((s, r) => s + (num(r.it.price) || 0), 0);
+    const noPrice = rows.filter((r) => num(r.it.price) == null).length;
+    const by = new Map();
+    rows.forEach((r) => { const k = r.it.list?.owner?.first_name || '?'; (by.get(k) || by.set(k, []).get(k)).push(r); });
+    return `<details class="drawer resv" open><summary><span>Mes cadeaux à offrir</span><em>${rows.length} · ${eur(total)}</em></summary><div class="dbody">
+      ${[...by.entries()].map(([name, rs]) => `<div class="rgroup"><strong>${esc(name)}</strong><span>${eur(rs.reduce((s, r) => s + (num(r.it.price) || 0), 0))}</span></div>${rs.map((r) => `<div class="rrow"><a href="#/list/${r.it.list?.id}">${esc(r.it.title)}</a><b>${num(r.it.price) != null ? eur(r.it.price) : '—'}</b><button class="icon-btn" data-act="unreserve" data-id="${r.item_id}" aria-label="Annuler">${ICONS.trash}</button></div>`).join('')}`).join('')}
+      <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div>${noPrice ? `<small>${noPrice} cadeau${noPrice > 1 ? 'x' : ''} sans prix, non compté${noPrice > 1 ? 's' : ''}.</small>` : ''}
+    </div></details>`;
+  }
+
   async function viewProfile(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mon profil', tab: 'profile' });
     if (!quiet) v.innerHTML = loading;
     try {
-      const d = (await q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle())) || {};
+      const [d0, resv] = await Promise.all([
+        q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()),
+        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, store, list:list_id(id, title, owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => [])
+      ]);
+      const d = d0 || {};
+      mySizesCache = d.sizes ? { ...d.sizes, shoe_size: d.shoe_size } : (d.shoe_size ? { shoe_size: d.shoe_size } : {});
       if (gen !== renderGen) return;
       const st = { file: null };
       const sz = d.sizes || {};
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = `<form id="profForm" class="card">
+      v.innerHTML = reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
 
-          <h2 class="section-title">Mes tailles par vêtement</h2>
+          ${drawerOpen('Mes tailles', ROWS.filter(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k])).length, `
           <div class="sizes two-col">${ROWS.map(rowInput).join('')}</div>
           <details class="calcbox" ${known ? '' : 'open'}>
             <summary>Calculer mes tailles depuis mes mesures</summary>
@@ -685,12 +924,11 @@
             <div class="calc" id="calc"></div>
             <label class="check tick"><input type="checkbox" name="show_advice" ${sz.show_advice ? 'checked' : ''}> Afficher les conseils (morphologie, avant de payer)</label>
             <div class="advice" id="advice"></div>
-          </details>
-
-          <h2 class="section-title">Mes goûts</h2>${picker('tastes', d.tastes)}
-          <h2 class="section-title">Mes hobbies</h2>${picker('hobbies', d.hobbies)}
-          <h2 class="section-title">Allergies</h2>${picker('allergies', d.allergies)}
-          <h2 class="section-title">Ce que je ne veux surtout pas</h2>${picker('dislikes', d.dislikes)}
+          </details>`)}
+          ${drawer('Mes goûts', splitList(d.tastes).length, picker('tastes', d.tastes))}
+          ${drawer('Mes hobbies', splitList(d.hobbies).length, picker('hobbies', d.hobbies))}
+          ${drawer('Allergies', splitList(d.allergies).length, picker('allergies', d.allergies))}
+          ${drawer('Ce que je ne veux surtout pas', splitList(d.dislikes).length, picker('dislikes', d.dislikes))}
           <button class="btn primary block" type="submit">Enregistrer</button>
         </form>
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>
@@ -766,6 +1004,17 @@
       await q(sb.from('items').delete().eq('id', el.dataset.id));
       cur.items = cur.items.filter((i) => i.id !== el.dataset.id); paintList();
     },
+    bprio: (el) => { (bud.cfg.people[el.dataset.p] = bud.cfg.people[el.dataset.p] || { on: true }).prio = Number(el.dataset.n); saveBud(); bud.res = null; paintBudget(); },
+    bplan: () => { bud.res = planBudget(); paintBudget(); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); },
+    breserve: async (el) => {
+      const o = bud.res.out.find((x) => x.p.id === el.dataset.p);
+      if (!o || !o.picks.length) return;
+      if (!confirm(`Réserver ${o.picks.length} cadeau(x) pour ${o.p.name} (${eur(o.spent)}) ?`)) return;
+      await q(sb.from('reservations').insert(o.picks.map((i) => ({ item_id: i.id, user_id: me.id }))));
+      toast('Réservé 🎁');
+      await loadBudget(); bud.res = planBudget(); paintBudget();
+    },
+    cat: (el) => { ui.cat = el.dataset.c; paintList(); },
     fav: async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
       await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
@@ -785,6 +1034,19 @@
         try {
           const g = await q(sb.from('groups').insert({ name: e.target.elements.name.value.trim(), owner_id: me.id }).select('id').single());
           closeModal(); location.hash = '#/group/' + g.id;
+        } catch (err) { fail(err); btn.disabled = false; }
+      };
+    },
+    'rename-group': () => {
+      const body = openModal('Renommer le groupe', `<form id="renForm"><label>Nom du groupe<input name="name" required maxlength="60" value="${esc(cur.group.name)}"></label><button class="btn primary block" type="submit">Enregistrer</button></form>`);
+      const inp = $('input', body); setTimeout(() => { inp.focus(); inp.select(); }, 150);
+      $('#renForm', body).onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $('button', e.target); btn.disabled = true;
+        try {
+          const name = e.target.elements.name.value.trim();
+          await q(sb.from('groups').update({ name }).eq('id', cur.group.id));
+          closeModal(); toast('Groupe renommé ✓'); refresh();
         } catch (err) { fail(err); btn.disabled = false; }
       };
     },
@@ -817,11 +1079,39 @@
     e.preventDefault();
     try { await acts[el.dataset.act](el, e); } catch (err) { fail(err); }
   });
-  document.addEventListener('change', (e) => { if (e.target.id === 'sortSel') { ui.sort = e.target.value; paintList(); } });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'sortSel') { ui.sort = e.target.value; paintList(); }
+    if (e.target.id === 'budTotal') { bud.cfg.total = Math.max(0, Number(e.target.value) || 0); saveBud(); bud.res = null; paintBudget(); }
+    if (e.target.dataset && e.target.dataset.bp) {
+      const c = (bud.cfg.people[e.target.dataset.bp] = bud.cfg.people[e.target.dataset.bp] || { prio: 2 });
+      c.on = e.target.checked; saveBud(); bud.res = null; paintBudget();
+    }
+  });
   document.addEventListener('error', (e) => {
     const t = e.target;
     if (t && t.tagName === 'IMG' && t.classList.contains('pimg')) { const s = document.createElement('span'); s.innerHTML = ICONS.gift; t.replaceWith(s); }
   }, true);
+
+  /* ------------------------------------------------------------ balayage entre les onglets */
+  const TABS = ['#/', '#/groups', '#/budget', '#/profile'];
+  let tx = null;
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    tx = e.touches.length === 1 && t.clientX > 28 && t.clientX < window.innerWidth - 28 && !e.target.closest('.filters, .modal, input, textarea, select, .picks, .seg, details[open]') ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!tx || document.querySelector('.modal')) return;
+    const t = e.changedTouches[0], dx = t.clientX - tx.x, dy = t.clientY - tx.y;
+    tx = null;
+    if (Math.abs(dx) < 80 || Math.abs(dy) > 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    const hash = location.hash || '#/';
+    const i = TABS.indexOf(hash === '' ? '#/' : hash);
+    if (i < 0) return;
+    const j = i + (dx < 0 ? 1 : -1);
+    if (j < 0 || j >= TABS.length) return;
+    document.body.dataset.slide = dx < 0 ? 'l' : 'r';
+    location.hash = TABS[j];
+  }, { passive: true });
 
   /* ------------------------------------------------------------ routeur */
   async function route() {
@@ -842,10 +1132,13 @@
       live(typeof specs === 'function' ? specs() : specs, () => rerender(true));
     };
     window.scrollTo(0, 0);
+    const vv = $('#view');
+    if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
     if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }] : [])]);
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
     if (a === 'profile') return run((qu) => viewProfile(qu));
+    if (a === 'budget') return run((qu) => viewBudget(qu));
     return run((qu) => viewHome(qu), [{ table: 'lists' }]);
   }
 
