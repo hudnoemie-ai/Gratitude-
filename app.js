@@ -82,51 +82,113 @@
   }
   function closeModal() { $('.modal')?.remove(); document.body.classList.remove('noscroll'); }
 
-  /* ------------------------------------------------------------ tutoriel */
-  const TOUR = [
-    { ic: 'gift', t: 'Bienvenue dans Gratitude', p: ['Gratitude sert à ne plus jamais se demander quoi offrir : chacun note ses envies, ses proches les voient, et personne n’offre deux fois la même chose.', 'Le principe : <b>la personne qui reçoit ne sait jamais qui a réservé quoi</b>. La surprise est préservée, les autres sont coordonnés.', 'Ce tutoriel dure 2 minutes. Tu pourras le revoir à tout moment depuis <b>Profil → Revoir le tutoriel</b>.'] },
-    { ic: 'plus', t: 'Créer une liste et ajouter des idées', p: ['Dans l’onglet <b>Listes</b>, appuie sur <b>+</b> en haut pour créer une liste (Noël, anniversaire, envies du moment…).', 'Pour ajouter une idée : écris-la dans la barre « Idée rapide », ou ouvre la liste et appuie sur le bouton appareil photo / <b>+</b>. Tu peux coller le <b>lien d’un site</b> : l’appli récupère toute seule le nom, la photo et le prix.', 'Tu peux aussi, depuis ton navigateur ou une boutique, utiliser <b>Partager → Gratitude</b> : l’idée arrive directement dans l’appli.', 'Sur chaque idée, indique la taille, la couleur ou un commentaire, et mets un cœur sur ce que tu veux le plus.'] },
-    { ic: 'user', t: 'Deux types de listes', p: ['<b>Ma liste</b> : ce que toi tu aimerais recevoir. Tes proches la voient et réservent, mais <b>toi, tu ne vois pas qui a réservé</b>. Tu ne vois rien de ce qui est réservé : la surprise reste entière.', '<b>Liste pour quelqu’un</b> : tu notes des idées pour une autre personne (par exemple pour ton conjoint), et tu la partages avec ses proches. <b>La personne concernée ne la voit jamais</b>, mais tous les invités voient les réservations pour s’organiser.', 'Tu choisis ça dans « Pour qui ? » en créant la liste.'] },
-    { ic: 'users', t: 'Les groupes : qui voit quoi', p: ['Un <b>groupe</b> rassemble des gens (Famille, Amis, Collègues…). Dans l’onglet <b>Groupes</b>, crée-en un et partage le <b>code d’invitation</b> ou le lien pour que les autres le rejoignent.', 'Pour chaque liste, tu choisis : <b>Privée</b> (juste toi), <b>visible dans un ou plusieurs groupes</b> (tu cases ceux que tu veux), ou <b>seulement certaines personnes</b>.', 'Une même liste peut être dans plusieurs groupes : une personne présente dans deux groupes ne la voit qu’une fois.', 'Les prénoms de ceux qui réservent ne sont visibles que par les personnes de leur groupe : les autres voient juste « réservé ».'] },
-    { ic: 'lock', t: 'Réserver sans se marcher dessus', p: ['Sur la liste d’un proche, appuie sur <b>« Je le prends »</b> : le cadeau est marqué réservé pour tous les autres, et la personne concernée n’en sait rien.', 'Avant de réserver, l’appli te rappelle sa <b>taille, ses goûts, ses allergies</b> : plus d’erreur de pointure.', 'Tu changes d’avis ? Tu peux annuler ta réservation. Une fois le cadeau donné, appuie sur <b>« Offert »</b> pour le ranger dans l’historique de la personne.', 'Si tu ajoutes un cadeau qui existe déjà, l’appli te prévient pour éviter les doublons.'] },
-    { ic: 'card', t: 'La fiche d’un proche', p: ['Sur la liste de quelqu’un, appuie sur <b>« Voir sa fiche »</b> : tailles, pointure, couleurs et styles préférés, allergies, ce qu’il n’aime pas, anniversaire, et les cadeaux déjà reçus.', 'Tu remplis la tienne dans <b>Profil</b>, et tu choisis par groupe si tu veux la partager ou non.', 'C’est la page à ouvrir <b>juste avant d’acheter</b>.'] },
-    { ic: 'coins', t: 'La cagnotte pour un gros cadeau', p: ['Un cadeau trop cher ? Appuie sur la pièce : <b>« Proposer une cagnotte »</b>, avec une date limite si tu veux. Tous ceux qui voient la liste reçoivent la demande, sauf la personne concernée.', 'Une main qui salue ✋ signale une demande à laquelle tu n’as pas répondu. Tu peux répondre : <b>« Je participe »</b> (avec ton montant), <b>« Je ne participe pas »</b>, ou <b>« Je suis partant(e) »</b> si tu veux juste le dire.', 'On voit le total, ce qu’il reste et qui participe. Celui qui a lancé la cagnotte peut la clôturer. <b>L’appli organise, mais ne gère pas l’argent</b> : virement, Lydia ou espèces se règlent entre vous.', 'Tant qu’une cagnotte est ouverte, personne ne peut réserver le cadeau seul.'] },
-    { ic: 'chat', t: 'Discuter d’un cadeau', p: ['Sur chaque idée d’un proche, la bulle de discussion te permet d’échanger avec les autres invités (« je prends la couleur bleue ? », « qui s’en occupe ? »).', 'Les messages arrivent en direct. <b>La personne concernée ne voit jamais</b> ces discussions.', 'Une pastille orange t’indique un message non lu.'] },
-    { ic: 'bell', t: 'Événements et notifications', p: ['L’accueil affiche les <b>prochains événements</b> avec le compte à rebours : Noël, anniversaires de tes groupes, et ceux que tu ajoutes. Dans un groupe, tu peux aussi organiser un <b>Secret Santa</b> : le tirage au sort est fait par l’appli et chacun ne voit que la personne qu’il doit gâter.', 'Quand l’appli est ouverte, un <b>bandeau saumon</b> apparaît en haut quand il se passe quelque chose : nouvelle idée (il disparaît après 8 secondes), demande de cagnotte ou message (ils restent dans la <b>cloche</b>).', 'Rien n’est jamais envoyé sur ton téléphone en dehors de l’appli, et on ne te dit jamais qui a réservé quoi.'] },
-    { ic: 'wallet', t: 'Le budget malin', p: ['Dans l’onglet <b>Budget</b>, fixe ton budget total pour Noël, les anniversaires ou un événement précis.', 'Coche les personnes à qui offrir, et règle pour chacune une <b>fourchette</b> avec les deux poignées (par exemple 20 à 50 €) ainsi qu’une priorité.', 'Appuie sur <b>« Proposer une sélection »</b> : l’appli choisit dans leurs listes des idées qui rentrent dans ta fourchette, te montre le total prévu face à ton budget, et peut tout réserver d’un coup.'] },
-    { ic: 'pin', t: 'Ton accueil, à ta façon', p: ['Appuie sur la <b>punaise</b> d’une de tes listes pour l’épingler : elle s’affiche en grande tuile tout en haut. Les autres listes sont des bandeaux compacts, un appui les ouvre.', 'Dans <b>Profil → Bilan de l’année</b>, retrouve ce que tu as offert et dépensé, par personne et par événement.', 'Tu peux balayer l’écran à gauche ou à droite pour passer d’un onglet à l’autre.'] },
-    { ic: 'share', t: 'Installer l’appli et l’utiliser hors-ligne', p: ['<b>Sur Android</b> : dans Chrome, menu ⋮ → « Installer l’application ». <b>Sur iPhone</b> : Safari, bouton Partager → « Sur l’écran d’accueil ». Gratitude se lance alors comme une vraie appli.', 'Sans réseau, tu peux toujours consulter tes listes et ajouter des idées : elles sont envoyées automatiquement dès que la connexion revient.', 'Si l’appli semble ne pas se mettre à jour, ferme-la complètement et rouvre-la deux fois.'] },
-    { ic: 'heart', t: 'C’est parti !', p: ['Pour commencer : crée ta première liste, ajoute quelques idées, puis invite tes proches dans un groupe.', 'Tu retrouveras ce guide à tout moment dans <b>Profil → Revoir le tutoriel</b>.'] }
+  /* ------------------------------------------------------------ visite guidée (fausse interface) */
+  const DM = {
+    hdr: (title, back, bell) => `<header class="top">${back ? `<span class="icon-btn" style="border-color:transparent;margin-left:-8px">${ICONS.back}</span>` : `<span class="logo">${LOGO}</span>`}<h1>${title}</h1><div class="top-actions"><span class="icon-btn bell" data-demo="bell">${ICONS.bell}${bell ? '<b class="badge">1</b>' : ''}</span></div></header>`,
+    tabs: (on) => `<nav class="tabs">${[['home', ICONS.gift, 'Listes'], ['groups', ICONS.users, 'Groupes'], ['budget', ICONS.wallet, 'Budget'], ['profile', ICONS.user, 'Profil']].map(([k, i, l]) => `<a class="${on === k ? 'on' : ''}" data-demo="tab-${k}">${i}<span>${l}</span></a>`).join('')}</nav>`,
+    item: (t, price, foot, extra = '') => `<article class="item"><div class="open"><div class="pic">${ICONS.gift}<span class="pill">${price} €</span></div><div class="body"><h3>${t}</h3></div></div>${extra}<div class="foot">${foot}</div></article>`,
+    clean: (h) => h.replace(/ data-act="[^"]*"/g, '').replace(/ href="[^"]*"/g, '')
+  };
+  const DEMO_SCREENS = {
+    home: (o = {}) => `${DM.hdr('Mes listes', false, o.bell)}<main>
+      ${o.banner ? `<div class="wbanner">${WAVE}<span><strong>1 demande de cagnotte</strong><small>en attente de ta réponse</small></span></div>` : ''}
+      <form class="qa"><input placeholder="Idée rapide : tape et valide…" disabled><button class="btn primary" type="button">${ICONS.plus}</button></form>
+      <div class="bigtile"><div class="tile t-l"><b class="n">7</b><span class="t"><strong>Noël 2026</strong><small>Famille · Amis</small></span></div></div>
+      <div class="bands">
+        <div class="band"><a><strong>Mon anniversaire</strong><span class="gbs"><i class="gb">Famille</i></span><b class="count">4</b></a><span class="pinbtn ${o.pinned ? 'on' : ''}" data-demo="pin">${ICONS.pin}</span></div>
+        <div class="band"><a><strong>Pour Samuel</strong><span class="gbs"><i class="gb">Famille de Samuel</i></span><b class="count">3</b></a><span class="pinbtn">${ICONS.pin}</span></div>
+        <div class="band new" data-demo="new">${ICONS.plus}<span>Nouvelle liste</span></div>
+      </div></main>${DM.tabs('home')}`,
+    form: () => `${DM.hdr('Nouvelle liste', true)}<main>
+      <div class="card" style="display:grid;gap:12px">
+        <label>Nom de la liste<input value="Noël 2026" disabled></label>
+        <label data-demo="for">Pour qui ?<select disabled><option>Pour moi (mes souhaits)</option></select></label>
+        <div class="checks" data-demo="vis"><span class="section-title">Visible dans</span><label class="check"><input type="checkbox" checked disabled> Famille</label><label class="check"><input type="checkbox" checked disabled> Amis</label><label class="check"><input type="checkbox" disabled> Collègues</label></div>
+        <button class="btn primary block" data-demo="save">Enregistrer</button>
+      </div></main>${DM.tabs('home')}`,
+    list: () => `${DM.hdr('Noël 2026', true)}<main>
+      <form class="qa" data-demo="quick"><input placeholder="Idée rapide : tape et valide…" disabled><button class="btn primary" type="button">${ICONS.plus}</button></form>
+      <div class="items">${DM.item('Casque audio', 79, `<button class="icon-btn fav on">${ICONS.heart}</button><div class="btn-row" style="gap:6px"><span class="icon-btn">${ICONS.edit}</span></div>`)}${DM.item('Plaid gris', 35, `<button class="icon-btn fav">${ICONS.heart}</button><div class="btn-row" style="gap:6px"><span class="icon-btn">${ICONS.edit}</span></div>`)}</div></main>${DM.tabs('home')}`,
+    groups: () => `${DM.hdr('Groupes', false)}<main>
+      <div class="card"><h3>Famille</h3><small>4 membres</small>
+        <div class="rrow" style="margin-top:10px"><span class="grow">Code d’invitation</span><b data-demo="code" style="letter-spacing:.15em;padding:4px 10px;background:var(--lavender)">K7M2QX</b></div></div></main>${DM.tabs('groups')}`,
+    friend: (o = {}) => `${DM.hdr('Samuel', true)}<main>
+      <div class="row"><span class="badge">${ICONS.user}Liste de Samuel</span><span class="btn small" data-demo="fiche" style="margin-left:auto">${ICONS.card} Voir sa fiche</span></div>
+      <div class="items">
+        ${DM.item('Casque audio', 79, `<span class="btn small primary block" data-demo="take">Je le prends</span><span class="icon-btn" data-demo="coin">${ICONS.coins}</span><span class="icon-btn" data-demo="chat">${ICONS.chat}</span>`, o.wave ? `<span class="wpill on-card">${WAVE}Demande de cagnotte : réponds</span>` : '')}
+        ${DM.item('Pull en laine', 50, `<span class="who">Réservé</span><span class="icon-btn">${ICONS.chat}</span>`)}
+      </div></main>${DM.tabs('home')}`,
+    fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div></main>${DM.tabs('home')}`,
+    pot: () => DEMO_SCREENS.friend({ wave: true }) + `<div class="modal" style="z-index:1"><div class="sheet"><div class="sheet-head"><h2>Cagnotte</h2></div><div class="sheet-body"><p class="fiche-item"><b>Casque audio</b><br><small>Prix 79 € · réuni 30 € · reste 49 €</small></p><span class="bar big"><i style="width:38%"></i></span><div class="rrow"><span class="grow">Marie</span><b>30 €</b></div><label>Ma participation (€)<input value="20" disabled></label><button class="btn primary block" data-demo="part">Je participe</button><button class="btn block" style="margin-top:8px">Je ne participe pas</button><button class="btn block" style="margin-top:8px">Je suis partant(e)</button></div></div></div>`,
+    budget: () => `${DM.hdr('Budget', false)}<main>
+      <div class="card"><label>Budget global (€)<input value="150" disabled></label></div>
+      <div class="person sel"><label class="row pick-row"><input type="checkbox" checked disabled><div class="grow"><strong class="pname">Samuel</strong></div><span class="count">3</span></label>
+        <div class="range2" data-demo="slider"><div class="rv"><b>20 € – 50 €</b></div><div class="rwrap"><div class="rtrack"><i style="left:4%;right:90%"></i></div></div></div></div>
+      <button class="btn primary block">Proposer une sélection</button></main>${DM.tabs('budget')}`
+  };
+  const DEMO_STEPS = [
+    { intro: true, t: 'Visite guidée', p: 'On va faire un tour sur une <b>fausse appli</b> (rien n’est enregistré). Appuie sur les éléments qui brillent : je t’explique à quoi ils servent.' },
+    { s: () => DEMO_SCREENS.home(), k: 'new', t: 'Crée une liste', p: 'Une liste, c’est un endroit où ranger des idées de cadeaux : tes envies, ou des idées pour quelqu’un. Appuie sur <b>Nouvelle liste</b>.' },
+    { s: () => DEMO_SCREENS.form(), k: 'for', t: 'Pour qui ?', p: '<b>Pour moi</b> : tes souhaits, tes proches réservent sans que tu voies qui. <b>Pour quelqu’un</b> : tes idées pour une autre personne, qu’elle ne verra jamais. Appuie ici pour continuer.' },
+    { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
+    { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
+    { s: () => DEMO_SCREENS.list(), k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici, ou colle le <b>lien d’un site</b> : l’appli récupère la photo, le nom et le prix toute seule. Tu peux aussi utiliser « Partager » depuis ton navigateur. Appuie ici.' },
+    { s: () => DEMO_SCREENS.home({ pinned: false }), k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
+    { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
+    { s: () => DEMO_SCREENS.friend(), k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.fiche(), k: 'tab-home', t: 'Retour à la liste', p: 'Voilà sa fiche : pointure, goûts, ce qu’il n’aime pas. Reviens à la liste avec l’onglet <b>Listes</b>.' },
+    { s: () => DEMO_SCREENS.friend(), k: 'take', t: 'Réserve un cadeau', p: '<b>Je le prends</b> : le cadeau devient « réservé » pour tous les autres, donc pas de doublon. <b>Samuel, lui, ne voit jamais</b> qui a réservé quoi. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.friend(), k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
+    { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
+    { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.budget(), k: 'slider', t: 'Un budget en fourchettes', p: 'Dans <b>Budget</b>, tu règles pour chaque personne une fourchette avec deux poignées (ici 20 à 50 €). L’appli te propose des cadeaux de leurs listes qui rentrent dedans. Appuie ici.' },
+    { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
+    { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → Revoir la visite guidée</b>.' }
   ];
-  function openTour(auto) {
-    document.getElementById('tour')?.remove();
+  function openTour() {
+    document.getElementById('demo')?.remove();
     let i = 0;
     const el = document.createElement('div');
-    el.id = 'tour';
-    el.innerHTML = '<div class="tour-card"><div class="tour-ic"></div><h2></h2><div class="tour-body"></div><div class="tour-dots"></div><div class="tour-nav"><button class="btn" data-t="prev">Précédent</button><button class="btn primary" data-t="next">Suivant</button></div><button class="tour-skip" data-t="skip">Passer</button></div>';
+    el.id = 'demo';
+    el.innerHTML = '<div class="d-screen"></div><div class="d-block"></div><div class="d-spot" hidden></div><div class="d-tip"></div>';
     document.body.appendChild(el);
     document.body.classList.add('noscroll');
     const done = async () => {
       el.remove(); document.body.classList.remove('noscroll');
-      if (profile && !profile.tour_done) { try { profile.tour_done = true; await sb.from('profiles').update({ tour_done: true }).eq('id', me.id); } catch { /* sera reproposé */ } }
+      removeEventListener('resize', place);
+      if (profile && !profile.tour_done) { try { profile.tour_done = true; await sb.from('profiles').update({ tour_done: true }).eq('id', me.id); } catch { /* reproposé */ } }
     };
-    const paint = () => {
-      const st = TOUR[i];
-      $('.tour-ic', el).innerHTML = ICONS[st.ic];
-      $('h2', el).textContent = st.t;
-      $('.tour-body', el).innerHTML = st.p.map((x) => `<p>${x}</p>`).join('');
-      $('.tour-dots', el).innerHTML = TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
-      $('[data-t=prev]', el).style.visibility = i ? 'visible' : 'hidden';
-      $('[data-t=next]', el).textContent = i === TOUR.length - 1 ? 'Terminer' : 'Suivant';
-      $('.tour-skip', el).style.display = i === TOUR.length - 1 ? 'none' : '';
-      $('.tour-card', el).scrollTop = 0;
-    };
+    const next = () => { if (i >= DEMO_STEPS.length - 1) return done(); i++; paint(); };
+    function place() {
+      const st = DEMO_STEPS[i], spot = $('.d-spot', el), tip = $('.d-tip', el);
+      if (st.intro || st.outro) { spot.hidden = true; tip.className = 'd-tip mid'; tip.style.cssText = ''; return; }
+      const t = $(`[data-demo="${st.k}"]`, el);
+      if (!t) return;
+      const r = t.getBoundingClientRect(), pad = 6;
+      spot.hidden = false;
+      spot.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+      const below = r.top < innerHeight * 0.45;
+      tip.className = 'd-tip ' + (below ? 'below' : 'above');
+      tip.style.cssText = below ? `top:${r.bottom + 18}px` : `bottom:${innerHeight - r.top + 18}px`;
+    }
+    function paint() {
+      const st = DEMO_STEPS[i];
+      if (st.s) { const h = DM.clean(st.s()); const sc = $('.d-screen', el); if (sc.dataset.k !== String(st.s)) { sc.innerHTML = h; sc.dataset.k = String(st.s); } }
+      const total = DEMO_STEPS.length - 2, n = Math.min(i, total);
+      const mid = st.intro || st.outro;
+      $('.d-tip', el).innerHTML = `${mid ? '' : `<small class="d-count">Étape ${n} sur ${total}</small>`}<h3>${st.t}</h3><p>${st.p}</p>
+        ${st.intro ? '<button class="btn primary block" data-d="next">Commencer</button>' : st.outro ? '<button class="btn primary block" data-d="next">Terminer</button>' : '<small class="d-hint">👆 Appuie sur ce qui brille</small>'}
+        ${st.outro ? '' : '<button class="d-skip" data-d="skip">Passer la visite</button>'}`;
+      requestAnimationFrame(place); setTimeout(place, 350);
+    }
     el.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-t]')?.dataset.t;
-      if (t === 'next') { if (i === TOUR.length - 1) return done(); i++; paint(); }
-      else if (t === 'prev') { i--; paint(); }
-      else if (t === 'skip') done();
+      const d = e.target.closest('[data-d]')?.dataset.d;
+      if (d === 'next') return next();
+      if (d === 'skip') return done();
+      const st = DEMO_STEPS[i];
+      if (e.target.closest('.d-spot') && !st.intro && !st.outro) next();
     });
+    addEventListener('resize', place);
     paint();
   }
 
@@ -1303,7 +1365,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a><button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir le tutoriel</strong><small>Comment fonctionne Gratitude, pas à pas</small></button>` + reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = `<a class="card bilan-link" href="#/bilan"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></a><button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>` + reservationsHtml(resv) + `<form id="profForm" class="card">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Seules tes <b>tailles</b> sont montrées, et seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
