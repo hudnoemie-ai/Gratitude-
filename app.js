@@ -6,7 +6,7 @@
   const root = document.getElementById('app');
   let sb = null, me = null, profile = null, channel = null;
   let renderGen = 0, routeId = 0, rerender = null, cur = null;
-  const ui = { bucket: 'all', sort: 'fav', cat: 'all' };
+  const ui = { bucket: 'all', sort: 'fav', cat: 'all', limit: 30, limitFor: null };
   let mySizesCache = null;
 
   /* ------------------------------------------------------------ utilitaires */
@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.07b';
+  const APP_VERSION = '2026.12.07c';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -836,7 +836,7 @@
   }
 
   function itemCard(it, r, isOwner, canEdit) {
-    const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift;
+    const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
       <div class="body">${(() => { const c = catOf(it); const bits = [it.store, c !== 'autre' ? CAT_LABEL[c] : ''].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
@@ -904,6 +904,7 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit } = cur;
+    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; }
     const resBy = new Map(res.map((r) => [r.item_id, r]));
     const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
@@ -927,7 +928,7 @@
       ${canEdit ? quickBar(list.id, true) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${catChips}
       <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      ${shown.length ? `<div class="items">${shown.map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit)).join('')}</div>`
+      ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
         : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
       ${canEdit ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
   }
@@ -1752,7 +1753,8 @@
       <h3 class="news-date">Propriété</h3>
       <p>Le nom, le logo et l’application Gratitude appartiennent à Isara. © 2026 Isara, tous droits réservés.</p>`),
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
-    chip: (el) => { ui.bucket = el.dataset.b; paintList(); },
+    chip: (el) => { ui.bucket = el.dataset.b; ui.limit = 30; paintList(); },
+    'more-items': () => { ui.limit += 40; paintList(); },
     'quick-photo': (el) => {
       const listId = el?.dataset?.list || cur.list?.id;
       closeModal();
@@ -1825,7 +1827,7 @@
       toast('Réservé 🎁');
       await loadBudget(); bud.res = null; bud.seen = {}; paintBudget();
     },
-    cat: (el) => { ui.cat = el.dataset.c; paintList(); },
+    cat: (el) => { ui.cat = el.dataset.c; ui.limit = 30; paintList(); },
     fav: async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
       await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
@@ -2037,7 +2039,7 @@
     c.max = mx; saveBud(); bud.res = null;
   });
   document.addEventListener('change', (e) => {
-    if (e.target.id === 'sortSel') { ui.sort = e.target.value; paintList(); }
+    if (e.target.id === 'sortSel') { ui.sort = e.target.value; ui.limit = 30; paintList(); }
     if (e.target.id === 'budTotal') { bset().total = Math.max(0, Number(e.target.value) || 0); saveBud(); bud.res = null; paintBudget(); }
     if (e.target.dataset && e.target.dataset.bp) {
       const c = bperson(e.target.dataset.bp);
