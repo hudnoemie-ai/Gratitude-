@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.07a';
+  const APP_VERSION = '2026.12.07b';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -658,7 +658,8 @@
       (l.grpNames || []).forEach((g) => p.groups.add(g));
       p.lists.push(l);
     });
-    return `<div class="people">${[...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => {
+    const cnt = (p) => p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
+    return `<div class="people">${[...by.values()].sort((a, b) => cnt(b) - cnt(a) || a.name.localeCompare(b.name, 'fr')).map((p) => {
       const n = p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
       return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><a class="icon-btn pfiche" href="#/person/${p.id}" aria-label="Fiche de ${esc(p.name)}">${ICONS.card}</a><span class="count">${n}</span></div>
         <div class="plists">${p.lists.map((l) => `<a class="pl" href="#/list/${l.id}">${pend.get(l.id) ? WAVE : ''}${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div>${p.lists.some((l) => pend.get(l.id)) ? wavePill(p.lists.reduce((t, l) => t + (pend.get(l.id) || 0), 0)) : ''}</div>`;
