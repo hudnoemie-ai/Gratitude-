@@ -628,3 +628,5 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 :root[data-season=meres] { --logo-rib: #f8d4e8; }
 :root[data-season=peres] { --logo-rib: #c9a53f; }
 :root[data-season=anniv] { --logo-rib: #f4c542; }
+
+.codebig { font-size: 1.15rem; letter-spacing: .15em; padding: 4px 10px; background: var(--lavender); color: var(--ink); user-select: all; }
