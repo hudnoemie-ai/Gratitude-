@@ -135,7 +135,7 @@
   const DEMO_STEPS = [
     { intro: true, t: 'Visite guidée', p: 'On va faire un tour sur une <b>fausse appli</b> (rien n’est enregistré). Appuie sur les éléments qui brillent : je t’explique à quoi ils servent.' },
     { s: () => DEMO_SCREENS.home(), k: 'new', t: 'Crée une liste', p: 'Une liste, c’est un endroit où ranger des idées de cadeaux : tes envies, ou des idées pour quelqu’un. Appuie sur <b>Nouvelle liste</b>.' },
-    { s: () => DEMO_SCREENS.form(), k: 'for', t: 'Pour qui ?', p: '<b>Pour moi</b> : tes souhaits, tes proches réservent sans que tu voies qui. <b>Pour quelqu’un</b> : tes idées pour une autre personne, qu’elle ne verra jamais. Appuie ici pour continuer.' },
+    { s: () => DEMO_SCREENS.form(), id: 'form', k: 'for', t: 'Pour qui ?', p: '<b>Pour moi</b> : tes souhaits, tes proches réservent sans que tu voies qui. <b>Pour quelqu’un</b> : tes idées pour une autre personne, qu’elle ne verra jamais. <b>Pour un proche sans compte</b> (Papa…) : tu écris son prénom, tu peux « prendre » ses cadeaux et ils comptent dans ton budget. Appuie ici pour continuer.' },
     { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
     { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
     { s: () => DEMO_SCREENS.list(), id: 'ajout', k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici et valide avec <b>+</b>. L’icône <b>appareil photo</b> prend une photo en magasin en un appui. Le bouton flottant <b>Ajouter</b> propose Photo, <b>Lien</b> (l’appli récupère la photo, le nom et le prix toute seule) ou Note rapide. Appuie ici.' },
@@ -148,7 +148,7 @@
     { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
-    { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
+    { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne, y compris pour celles dont tu as fait la liste toi-même (Papa…), un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
     { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), <b>thème de fête</b> (Noël, Saint-Valentin, fêtes des mères et des pères, ton anniversaire), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.07c';
+  const APP_VERSION = '2026.12.07d';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -272,6 +272,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-07', big: false, date: '7 décembre 2026', title: 'Listes pour un proche sans compte', items: [
+      { t: 'Réserver sur ta liste pour Papa', p: 'Quand tu crées une liste, choisis « Pour un proche sans compte » et écris son prénom. Tu peux alors appuyer sur « Je le prends » sur ses cadeaux, et ils comptent dans ton écran Budget.', step: 'form' }
+    ] },
     { id: '2026-12-06c', big: false, date: '6 décembre 2026', title: 'Thèmes de fête', items: [
       { t: 'Thèmes de fête', p: 'L’appli se pare pour Noël, la Saint-Valentin, la fête des mères, la fête des pères et ton anniversaire (7 jours avant et après). Réglages → Apparence → Thème de fête : automatique, désactivé, ou un thème précis pour le voir tout de suite.', step: 'reglages' }
     ] },
@@ -622,10 +625,13 @@
   }
 
   /* ------------------------------------------------------------ accueil : mes listes */
-  const visLabel = (l) => (l.for_user_id ? `Pour ${l.subj?.first_name || '?'}${l.grp ? ' · ' + l.grp.name : ''}` : l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `${l.grpNames?.length > 1 ? 'Groupes' : 'Groupe'} : ${l.grp?.name || '?'}` : 'Personnes choisies');
+  const forWho = (l) => (l.for_user_id ? l.subj?.first_name : l.for_name) || null; // pour qui est la liste (compte ou simple prénom)
+  const isFor = (l) => !!(l.for_user_id || l.for_name);
+  const visBase = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `${l.grpNames?.length > 1 ? 'Groupes' : 'Groupe'} : ${l.grp?.name || '?'}` : 'Personnes choisies');
+  const visLabel = (l) => (l.for_user_id ? `Pour ${l.subj?.first_name || '?'}${l.grp ? ' · ' + l.grp.name : ''}` : l.for_name ? `Pour ${l.for_name} · ${visBase(l)}` : visBase(l));
   const listCard = (l, own) => `<a class="tile" href="#/list/${l.id}">
       <b class="n">${l.items?.[0]?.count ?? 0}</b>
-      <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `${l.for_user_id ? 'pour ' + esc(l.subj?.first_name || '?') + ' · par ' : 'de '}${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
+      <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `${isFor(l) ? 'pour ' + esc(forWho(l) || '?') + ' · par ' : 'de '}${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
   const WAVE = '<img class="wave" src="hand.png" alt="" width="20" height="20">';
   const wavePill = (n) => `<span class="wpill">${WAVE}${n > 1 ? n + ' demandes de cagnotte' : '1 demande de cagnotte'}</span>`;
   const grpBadges = (l) => (l.grpNames || []).map((g) => `<i class="gb">${esc(g)}</i>`).join('') || `<i class="gb off">${l.visibility === 'private' ? 'Privée' : 'Choisis'}</i>`;
@@ -883,7 +889,7 @@
       if (gen !== renderGen) return;
       if (!list) { shell({ title: 'Liste', back: '#/' }).innerHTML = '<div class="card empty"><p>Cette liste n’existe pas, ou elle n’est pas partagée avec toi.</p></div>'; return; }
       const canEdit = list.owner_id === me.id;
-      const isOwner = canEdit && !list.for_user_id; // la personne dont c'est la liste ne voit pas les réservations
+      const isOwner = canEdit && !isFor(list); // la personne dont c'est la liste ne voit pas les réservations (liste pour un proche : on les voit)
       const items = await q(sb.from('items').select('*').eq('list_id', id).order('created_at', { ascending: false }));
       let res = [];
       if (!isOwner && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
@@ -917,7 +923,7 @@
     const catChips = catCount.size > 1 ? `<div class="filters cats"><button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-act="cat" data-c="all">Toutes catégories</button>${CATS.filter(([k]) => catCount.has(k)).map(([k, l]) => `<button class="chip ${ui.cat === k ? 'on' : ''}" data-act="cat" data-c="${k}">${l} · ${catCount.get(k)}</button>`).join('')}</div>` : '';
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
-      : `<div class="row"><span class="badge">${ICONS.user}${list.for_user_id ? `Pour ${esc(list.subj?.first_name || '?')}${canEdit ? '' : ' · par ' + esc(list.owner?.first_name || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}${list.for_user_id ? '' : `<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button>`}</div>${list.for_user_id ? `<p class="hint">${esc(list.subj?.first_name || 'La personne')} ne voit pas cette liste. Les réservations sont visibles par tous les invités.</p>` : ''}${(() => {
+      : `<div class="row"><span class="badge">${ICONS.user}${isFor(list) ? `Pour ${esc(forWho(list) || '?')}${canEdit ? '' : ' · par ' + esc(list.owner?.first_name || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}${isFor(list) ? '' : `<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button>`}</div>${isFor(list) ? `<p class="hint">${list.for_user_id ? `${esc(list.subj?.first_name || 'La personne')} ne voit pas cette liste. Les réservations sont visibles par tous les invités.` : `Liste pour ${esc(list.for_name)}, qui n’a pas de compte. ${list.visibility === 'private' ? 'Toi seul(e) la vois et tes réservations comptent dans ton budget.' : 'Les réservations sont visibles par tous ceux qui voient la liste : ne la partage pas avec ' + esc(list.for_name) + '.'}`}</p>` : ''}${(() => {
         const taken = res.filter((r) => r.user_id === me.id).map((r) => items.find((i) => i.id === r.item_id)).filter(Boolean);
         if (!taken.length) return '';
         const total = taken.reduce((s, i) => s + (num(i.price) || 0), 0);
@@ -1026,7 +1032,9 @@
           <select name="for_user">
             <option value="">Pour moi (mes souhaits)</option>
             ${[...people].map(([id, n]) => `<option value="${id}" ${list?.for_user_id === id ? 'selected' : ''}>Pour ${esc(n)} (ne la voit pas)</option>`).join('')}
+            <option value="__name" ${list?.for_name ? 'selected' : ''}>Pour un proche sans compte (Papa, un ami…)</option>
           </select></label>
+        <label id="nameWrap" style="display:none">Son prénom<input name="for_name" maxlength="60" placeholder="Papa" value="${esc(list?.for_name || '')}"></label>
         <label>Qui peut la voir ?
           <select name="visibility">
             <option value="private" ${vis0 === 'private' ? 'selected' : ''}>Privée : juste moi</option>
@@ -1041,6 +1049,7 @@
       </form>`);
     const f = $('#listForm', body), gw = $('#grpWrap', body), vw = $('#viewersWrap', body);
     const sync = () => {
+      $('#nameWrap', body).style.display = f.elements.for_user.value === '__name' ? '' : 'none';
       const vis = f.elements.visibility.value;
       gw.style.display = vis === 'group' ? '' : 'none';
       if (vis !== 'restricted') { vw.innerHTML = ''; return; }
@@ -1050,15 +1059,18 @@
     };
     vw.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.checked ? viewers.add(e.target.value) : viewers.delete(e.target.value); });
     f.elements.visibility.onchange = sync;
+    f.elements.for_user.onchange = sync;
     sync();
     f.onsubmit = async (e) => {
       e.preventDefault();
       const vis = f.elements.visibility.value;
       const gids = vis === 'group' ? $$('input[name=g]:checked', body).map((i) => i.value) : [];
       if (vis === 'group' && !gids.length) return toast('Coche au moins un groupe.');
+      const fu = f.elements.for_user.value, fname = f.elements.for_name.value.trim();
+      if (fu === '__name' && !fname) return toast('Écris son prénom.');
       const btn = $('button[type=submit]', f); btn.disabled = true;
       try {
-        const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gids[0] || null, for_user_id: f.elements.for_user.value || null, pinned: f.elements.pinned.checked };
+        const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gids[0] || null, for_user_id: fu && fu !== '__name' ? fu : null, for_name: fu === '__name' ? fname : null, pinned: f.elements.pinned.checked };
         let id = list?.id;
         if (list) await q(sb.from('lists').update(row).eq('id', id));
         else id = (await q(sb.from('lists').insert({ ...row, owner_id: me.id }).select('id').single())).id;
@@ -1288,19 +1300,20 @@
     return { tiers };
   }
 
+  const pKey = (l) => l.for_user_id || (l.for_name ? 'n:' + l.owner_id + ':' + l.for_name.toLowerCase() : l.owner_id);
   async function loadBudget() {
-    const lists = withGroups(await q(sb.from('lists').select(`id, title, owner_id, for_user_id, owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).or(`owner_id.neq.${me.id},for_user_id.not.is.null`)));
+    const lists = withGroups(await q(sb.from('lists').select(`id, title, owner_id, for_user_id, for_name, owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).or(`owner_id.neq.${me.id},for_user_id.not.is.null,for_name.not.is.null`)));
     const ids = lists.map((l) => l.id);
     const items = ids.length ? await q(sb.from('items').select('*').in('list_id', ids)) : [];
     const res = items.length ? await q(sb.from('reservations').select('item_id, user_id').in('item_id', items.map((i) => i.id))) : [];
     const byItem = new Map(res.map((r) => [r.item_id, r.user_id]));
     const ppl = new Map();
     lists.forEach((l) => {
-      const k = l.for_user_id || l.owner_id, who = l.for_user_id ? l.subj : l.owner;
+      const k = pKey(l), who = l.for_user_id ? l.subj : l.for_name ? { first_name: l.for_name } : l.owner;
       if (!ppl.has(k)) ppl.set(k, { id: k, name: who?.first_name || '?', avatar: who?.avatar_url, groups: new Set(), cands: [], mine: [], noPrice: 0 });
       (l.grpNames || []).forEach((g) => ppl.get(k).groups.add(g));
     });
-    const ownerOf = new Map(lists.map((l) => [l.id, l.for_user_id || l.owner_id]));
+    const ownerOf = new Map(lists.map((l) => [l.id, pKey(l)]));
     items.forEach((i) => {
       const p = ppl.get(ownerOf.get(i.list_id));
       const by = byItem.get(i.id);
@@ -1560,7 +1573,7 @@
     const total = rows.reduce((s, r) => s + (num(r.it.price) || 0), 0);
     const noPrice = rows.filter((r) => num(r.it.price) == null).length;
     const by = new Map();
-    rows.forEach((r) => { const k = r.it.list?.owner?.first_name || '?'; (by.get(k) || by.set(k, []).get(k)).push(r); });
+    rows.forEach((r) => { const k = r.it.list?.for_name || r.it.list?.owner?.first_name || '?'; (by.get(k) || by.set(k, []).get(k)).push(r); });
     return `<details class="drawer resv"><summary><span>Mes cadeaux à offrir</span><em>${rows.length} · ${eur(total)}</em></summary><div class="dbody">
       ${[...by.entries()].map(([name, rs]) => `<div class="rgroup"><strong>${esc(name)}</strong><span>${eur(rs.reduce((s, r) => s + (num(r.it.price) || 0), 0))}</span></div>${rs.map((r) => `<div class="rrow"><a href="#/list/${r.it.list?.id}">${esc(r.it.title)}</a><b>${num(r.it.price) != null ? eur(r.it.price) : '—'}</b><button class="icon-btn" data-act="unreserve" data-id="${r.item_id}" aria-label="Annuler">${ICONS.trash}</button></div>`).join('')}`).join('')}
       <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div>${noPrice ? `<small>${noPrice} cadeau${noPrice > 1 ? 'x' : ''} sans prix, non compté${noPrice > 1 ? 's' : ''}.</small>` : ''}
@@ -1599,7 +1612,7 @@
     try {
       const [d0, resv] = await Promise.all([
         q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()),
-        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, store, list:list_id(id, title, owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => [])
+        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, store, list:list_id(id, title, for_name, owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => [])
       ]);
       const d = d0 || {};
       mySizesCache = d.sizes ? { ...d.sizes, shoe_size: d.shoe_size } : (d.shoe_size ? { shoe_size: d.shoe_size } : {});
@@ -1843,7 +1856,7 @@
       const it = cur.items.find((i) => i.id === el.dataset.id);
       if (!it) return;
       const pt = (cur.pots || []).find((p) => p.item_id === it.id);
-      const who = cur.list.for_user_id ? cur.list.subj?.first_name : cur.list.owner?.first_name;
+      const who = forWho(cur.list) || cur.list.owner?.first_name;
       if (!pt || pt.state === 'closed') {
         const body = openModal('Gros cadeau ?', `<p class="fiche-item"><b>${esc(it.title)}</b>${it.price != null ? `<br><small>${eur(it.price)}</small>` : ''}</p>
           <p class="hint">Une proposition de cagnotte prévient tous ceux qui voient la liste, sauf ${esc(who || 'la personne concernée')}. Chacun dit s’il participe et combien. Tant qu’elle est ouverte, personne ne peut réserver le cadeau seul.</p>
@@ -1913,7 +1926,7 @@
         box.innerHTML = rows.length ? rows.map((m) => `<div class="msg ${m.user_id === me.id ? 'me' : ''}"><small>${m.user_id === me.id ? 'Toi' : esc(m.who?.first_name || 'Quelqu’un')} · ${new Date(m.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p>${esc(m.body)}</p></div>`).join('') : '<p class="muted">Aucun message. Lance la discussion !</p>';
         box.scrollTop = box.scrollHeight;
       };
-      const body = openModal(`Discussion : ${it.title}`, `<p class="hint">Visible seulement par ceux qui voient les réservations, jamais par ${esc((cur.list.for_user_id ? cur.list.subj?.first_name : cur.list.owner?.first_name) || 'la personne concernée')}.</p><div class="thread" id="thr">…</div>
+      const body = openModal(`Discussion : ${it.title}`, `<p class="hint">Visible seulement par ceux qui voient les réservations, jamais par ${esc(forWho(cur.list) || cur.list.owner?.first_name || 'la personne concernée')}.</p><div class="thread" id="thr">…</div>
         <form id="thrForm" class="thr-form"><input name="m" maxlength="500" placeholder="Ton message" autocomplete="off" required><button class="btn primary" type="submit">Envoyer</button></form>`);
       const box = $('#thr', body);
       await paint(box).catch(fail);
