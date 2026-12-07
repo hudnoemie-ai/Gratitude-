@@ -1,0 +1,48 @@
+GRATITUDE - Historique des versions
+Appli de listes de cadeaux en famille (PWA), un projet du groupe Isara.
+Tout s'est passé du 5 au 6 décembre 2026. Numéros rétroactifs (PWA, donc 0.x).
+
+------------------------------------------------------------
+0.1 - 5 déc. 2026
+Nouveautés : listes, réservations sans spoiler, photo rapide, anniversaires à venir, budget par liste.
+Correctifs : chemins relatifs pour GitHub Pages.
+
+0.2 - 5 déc. 2026
+Nouveautés : style bleu "tuiles ruban", page liste en grille 2 colonnes.
+Correctifs : mises à jour immédiates (service worker).
+
+0.3 - 5 et 6 déc. 2026
+Nouveautés : Idée rapide, profil à suggestions, fiche complète (tailles, mesures, morphologie, checklist "avant de payer").
+Correctifs : fond bleu-gris, saisie directe des tailles.
+
+0.4 - 6 déc. 2026
+Nouveautés : classement automatique, lecture des liens (titre, image, prix), fiche d'un proche depuis sa liste, partage vers Gratitude, détection des doublons, mode hors ligne.
+Correctifs : tiroirs fermés par défaut, balayage sans rechargement, catégories ajoutées.
+
+0.5 - 6 déc. 2026
+Nouveautés : cagnotte à plusieurs, événements avec compte à rebours, Secret Santa, listes dans plusieurs groupes ou pour quelqu'un, taille de tuile par liste.
+Correctifs : compatibilité des anciennes listes.
+
+0.6 - 6 déc. 2026
+Nouveautés : cagnotte sur proposition, notifications sans spoiler, fil de discussion par cadeau, "partant(e)", bilan de l'année, listes épinglées, temps réel.
+Correctifs : le budget compte les listes créées pour quelqu'un.
+
+0.7 - 6 déc. 2026
+Nouveautés : visite guidée interactive, fenêtre "Quoi de neuf ?", Réglages (clair/sombre, bandeau, suppression du compte), cartes avec bouton pleine largeur.
+Correctifs : Secret Santa devenu facultatif.
+
+0.8 - 6 déc. 2026
+Nouveautés : à propos Isara et mentions légales, appareil photo plus discret avec menu "Ajouter", budget en 3 propositions, tiroirs Maison et Fondamentaux, import de la liste Youpili (137 idées).
+Correctifs : bilan de l'année accessible depuis Budget et Réglages.
+
+0.9 - 6 déc. 2026 (pas encore fusionnée)
+Nouveautés : thèmes de saison, thèmes de fête (Noël, Saint-Valentin, fête des mères, fête des pères, anniversaire), décors dessinés derrière les cartes.
+Correctifs : le ruban du logo suit la couleur du thème.
+
+------------------------------------------------------------
+Améliorations prévues
+- Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.
+- Tester à deux comptes : temps réel, partage, Secret Santa, suppression de compte.
+- Remplacer les liens Youpili de "Mes envies" par les vrais liens des boutiques.
+- Choisir par groupe si la section Maison est visible.
+- Ménage technique : supprimer la fonction temporaire d'import dans Supabase, ajouter le fichier du schéma de base, mettre à jour l'URL du site dans Supabase, supprimer l'ancien site Netlify, traiter les avertissements de sécurité Supabase.

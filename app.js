@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '2026.12.06j';
+  const APP_VERSION = '2026.12.07a';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1118,7 +1118,8 @@
       v.innerHTML = `
         <div class="card" style="display:grid;gap:10px">
           <strong>Inviter quelqu’un</strong>
-          <small>Envoie ce lien : la personne crée son profil puis rejoint le groupe. Code : <b>${esc(grp.invite_code)}</b></small>
+          <div class="rrow"><span class="grow">Code d’invitation<br><small>À taper dans Groupes → « Rejoindre avec un code »</small></span><b class="codebig">${esc(grp.invite_code)}</b><button class="icon-btn" data-act="copy-link" data-link="${esc(grp.invite_code)}" data-msg="Code copié" aria-label="Copier le code">${ICONS.copy}</button></div>
+          <small>Ou envoie ce lien : la personne crée son profil puis rejoint le groupe.</small>
           <div class="invite"><input readonly value="${esc(link)}" onfocus="this.select()"><button class="icon-btn" data-act="copy-link" data-link="${esc(link)}" aria-label="Copier">${ICONS.copy}</button><button class="icon-btn" data-act="share-link" data-link="${esc(link)}" data-name="${esc(grp.name)}" aria-label="Partager">${ICONS.share}</button></div>
         </div>
         <label class="card check"><input type="checkbox" id="shareDetails" ${mine?.share_details ? 'checked' : ''}> Montrer ma fiche (mensurations, pointure, goûts…) à ce groupe</label>
@@ -1996,7 +1997,7 @@
       $('#joinForm', body).onsubmit = (e) => { e.preventDefault(); const c = e.target.elements.code.value.trim(); closeModal(); doJoin(c); };
     },
     'copy-val': async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copié : ' + el.dataset.v); } catch (_) { toast('Sélectionne le texte et copie-le'); } },
-    'copy-link': async (el) => { try { await navigator.clipboard.writeText(el.dataset.link); toast('Lien copié'); } catch (_) { toast('Sélectionne le lien et copie-le'); } },
+    'copy-link': async (el) => { try { await navigator.clipboard.writeText(el.dataset.link); toast(el.dataset.msg || 'Lien copié'); } catch (_) { toast('Sélectionne le lien et copie-le'); } },
     'share-link': async (el) => {
       if (navigator.share) { try { await navigator.share({ title: 'Gratitude', text: `Rejoins « ${el.dataset.name} » sur Gratitude`, url: el.dataset.link }); } catch (_) { /* annulé */ } }
       else acts['copy-link'](el);
