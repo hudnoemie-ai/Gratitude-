@@ -1,0 +1,105 @@
+# Gratitude
+
+## À venir
+- Tester à deux comptes : temps réel, partage, Secret Santa, suppression de compte
+- Remplacer les liens Youpili de « Mes envies » par les vrais liens des boutiques
+- Ajouter le fichier du schéma de base de données au dépôt
+- Traiter les avertissements de sécurité de Supabase
+- Piste : choisir par groupe si la section Maison est visible
+
+## 0.10 — 2026-12-07 — Proches sans compte
+### Nouveautés
+- Une liste peut être faite pour un proche sans compte (Papa, un ami) : on écrit son prénom
+- Sur ces listes, le bouton « Je le prends » apparaît et les cadeaux pris comptent dans le Budget
+- Le code d'invitation du groupe est affiché en grand, avec un bouton pour le copier
+- « Chez mes proches » est classé par nombre de cadeaux, les listes les plus remplies en haut
+### Correctifs
+- Les très longues listes ne ralentissent plus l'appli : les cadeaux s'affichent par paquets avec « Voir plus »
+
+## 0.9 — 2026-12-06 — Saisons et fêtes
+### Nouveautés
+- Thèmes de saison : hiver, printemps, été, automne, avec des décors derrière les cartes
+- Thèmes de fête : Noël, Saint-Valentin, fête des mères, fête des pères, anniversaire
+- Réglages pour choisir le thème de saison et le thème de fête
+### Correctifs
+- Le ruban du logo suit la couleur du thème
+
+## 0.8 — 2026-12-06 — Isara et budget
+### Nouveautés
+- Page À propos d'Isara et mentions légales
+- Appareil photo plus discret, avec un menu « Ajouter »
+- Budget : trois propositions de sélection de cadeaux
+- Tiroirs Maison et Fondamentaux sur le profil
+- Import d'une liste Youpili
+### Correctifs
+- Le bilan de l'année est accessible depuis Budget et depuis Réglages
+
+## 0.7 — 2026-12-06 — Visite guidée
+### Nouveautés
+- Visite guidée interactive
+- Fenêtre « Quoi de neuf ? »
+- Réglages : mode clair ou sombre, bandeau, suppression du compte
+- Cartes avec bouton pleine largeur
+### Correctifs
+- Secret Santa devenu facultatif
+
+## 0.6 — 2026-12-06 — Cagnotte et notifications
+### Nouveautés
+- Cagnotte sur proposition
+- Notifications sans spoiler
+- Fil de discussion par cadeau
+- Bouton « partant(e) » pour les cagnottes
+- Bilan de l'année
+- Listes épinglées
+- Mise à jour en temps réel
+### Correctifs
+- Le budget compte les listes créées pour quelqu'un
+
+## 0.5 — 2026-12-06 — Groupes et événements
+### Nouveautés
+- Cagnotte à plusieurs
+- Événements avec compte à rebours
+- Secret Santa
+- Listes visibles dans plusieurs groupes ou faites pour quelqu'un
+- Taille de tuile réglable par liste
+### Correctifs
+- Compatibilité avec les anciennes listes
+
+## 0.4 — 2026-12-06 — Liens et hors ligne
+### Nouveautés
+- Classement automatique des cadeaux
+- Lecture des liens : titre, image et prix
+- Fiche d'un proche accessible depuis sa liste
+- Partage vers Gratitude depuis le téléphone
+- Détection des doublons
+- Mode hors ligne
+### Correctifs
+- Tiroirs fermés par défaut
+- Balayage sans rechargement de la page
+- Catégories ajoutées
+
+## 0.3 — 2026-12-05 — Profil et fiche
+### Nouveautés
+- Idée rapide
+- Profil avec suggestions
+- Fiche complète : tailles, mesures, morphologie, checklist « avant de payer »
+### Correctifs
+- Fond bleu-gris
+- Saisie directe des tailles
+
+## 0.2 — 2026-12-05 — Style tuiles ruban
+### Nouveautés
+- Style bleu avec tuiles ruban
+- Page liste en grille de deux colonnes
+### Correctifs
+- Mises à jour immédiates grâce au service worker
+
+## 0.1 — 2026-12-05 — Première version
+### Nouveautés
+- Listes de cadeaux
+- Réservations sans spoiler
+- Photo rapide
+- Anniversaires à venir
+- Budget par liste
+### Correctifs
+- Chemins relatifs pour GitHub Pages
