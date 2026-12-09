@@ -7,6 +7,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.11 — 2026-12-09 — Lots de cadeaux
+### Nouveautés
+- Sur la liste d'un proche, « Composer un lot » permet de cocher plusieurs cadeaux pour un montant
+- Une barre en bas affiche le total, le budget et ce qu'il reste, et les cadeaux trop chers pour le reste se grisent
+- « Je prends ce lot » réserve tous les cadeaux cochés d'un coup
+- Le budget d'un lot est retenu pour chaque liste, ou repris de l'écran Budget
+
 ## 0.10 — 2026-12-07 — Proches sans compte
 ### Nouveautés
 - Une liste peut être faite pour un proche sans compte (Papa, un ami) : on écrit son prénom

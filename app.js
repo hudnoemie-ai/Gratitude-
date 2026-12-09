@@ -6,7 +6,7 @@
   const root = document.getElementById('app');
   let sb = null, me = null, profile = null, channel = null;
   let renderGen = 0, routeId = 0, rerender = null, cur = null;
-  const ui = { bucket: 'all', sort: 'fav', cat: 'all', limit: 30, limitFor: null };
+  const ui = { bucket: 'all', sort: 'fav', cat: 'all', limit: 30, limitFor: null, lot: null };
   let mySizesCache = null;
 
   /* ------------------------------------------------------------ utilitaires */
@@ -144,7 +144,7 @@
     { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
     { s: () => DEMO_SCREENS.friend(), id: 'fichemaison', k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
     { s: () => DEMO_SCREENS.fiche(), k: 'tab-home', t: 'Retour à la liste', p: 'Voilà sa fiche : pointure, goûts, ce qu’il n’aime pas, et sa <b>Maison</b> (taille du lit, couette, coussins…) avec un bouton <b>Copier</b> sur chaque dimension. Reviens à la liste avec l’onglet <b>Listes</b>.' },
-    { s: () => DEMO_SCREENS.friend(), k: 'take', t: 'Réserve un cadeau', p: '<b>Je le prends</b> : le cadeau devient « réservé » pour tous les autres, donc pas de doublon. <b>Samuel, lui, ne voit jamais</b> qui a réservé quoi. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.friend(), id: 'take', k: 'take', t: 'Réserve un cadeau', p: '<b>Je le prends</b> : le cadeau devient « réservé » pour tous les autres, donc pas de doublon. <b>Samuel, lui, ne voit jamais</b> qui a réservé quoi. Plusieurs petits cadeaux pour un montant ? <b>Composer un lot</b>, en haut de la liste : tu coches, la barre du bas compte le total, puis « Je prends ce lot ». Appuie dessus.' },
     { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
@@ -201,7 +201,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.10';
+  const APP_VERSION = '0.11';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -272,6 +272,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-09', big: false, date: '9 décembre 2026', title: 'Composer un lot', items: [
+      { t: 'Composer un lot', p: 'Sur la liste d’un proche, « Composer un lot » te laisse cocher plusieurs cadeaux pour un montant. Une barre affiche le total et ce qu’il reste, les cadeaux trop chers se grisent, et « Je prends ce lot » réserve tout d’un coup.', step: 'take' }
+    ] },
     { id: '2026-12-07', big: false, date: '7 décembre 2026', title: 'Listes pour un proche sans compte', items: [
       { t: 'Réserver sur ta liste pour Papa', p: 'Quand tu crées une liste, choisis « Pour un proche sans compte » et écris son prénom. Tu peux alors appuyer sur « Je le prends » sur ses cadeaux, et ils comptent dans ton écran Budget.', step: 'form' }
     ] },
@@ -841,7 +844,7 @@
     return out.sort((a, b) => (a.favorite === b.favorite ? byNew(a, b) : a.favorite ? -1 : 1));
   }
 
-  function itemCard(it, r, isOwner, canEdit) {
+  function itemCard(it, r, isOwner, canEdit, lot) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
@@ -870,7 +873,10 @@
       top = `<div class="rline"><span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span></div>`;
       icons = slot('') + slot(chatB) + slot(menuB);
     }
-    const foot = `${top}<div class="icons">${icons}</div>`;
+    const lotable = !!lot && !isOwner && !r && !potOpen;
+    const foot = lotable
+      ? `<button class="btn small block lotbtn" data-act="lot-toggle" data-id="${it.id}">Ajouter au lot</button>`
+      : `${top}<div class="icons">${icons}</div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
     const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
     const pot = !cs.length ? '' : potRow.state === 'closed'
@@ -878,7 +884,7 @@
       : `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>`;
     const waiting = potOpen && !isOwner && potRow.by_user !== me.id && !(cur.myResp?.has(it.id)) && !(cur.con || []).some((c) => c.item_id === it.id && c.user_id === me.id);
     const wv = waiting ? `<button class="wpill on-card" data-act="pot" data-id="${it.id}">${WAVE}Demande de cagnotte : réponds</button>` : '';
-    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
+    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''}" data-id="${it.id}" data-price="${it.price != null ? it.price : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
   }
 
   async function viewList(id, quiet) {
@@ -910,8 +916,10 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit } = cur;
-    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; }
+    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; }
     const resBy = new Map(res.map((r) => [r.item_id, r]));
+    const lotOn = !isOwner && !!ui.lot && ui.lot.listId === list.id;
+    if (lotOn) { const free = new Set(items.filter((i) => !resBy.has(i.id) && !(cur.pots || []).some((p) => p.item_id === i.id && p.state === 'open')).map((i) => i.id)); ui.lot.ids = new Set([...ui.lot.ids].filter((id) => free.has(id))); }
     const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
     const shown = sortItems(items.filter(bucket[2]).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
@@ -933,10 +941,44 @@
     v.innerHTML = `${sub}
       ${canEdit ? quickBar(list.id, true) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${catChips}
-      <div class="sortbar"><small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
+      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
         : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
-      ${canEdit ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}`;
+      ${canEdit && !lotOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
+      ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
+        <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
+    if (lotOn) lotSync();
+  }
+
+  /* Lot : on coche plusieurs cadeaux pour rester dans un montant, puis on les réserve d'un coup */
+  const lotBudget0 = () => {
+    const l = cur.list;
+    try { const sv = localStorage.getItem('lot:' + l.id); if (sv != null && sv !== '') return Number(sv); } catch (e) { /* pas de stockage */ }
+    const c = bud.cfg.sets?.[bud.cfg.key]?.people?.[pKey(l)];
+    return c && c.on ? Number(c.max) : null;
+  };
+  function lotSync() {
+    const L = ui.lot;
+    if (!L || !cur) return;
+    const by = new Map(cur.items.map((i) => [i.id, i]));
+    let total = 0, noPrice = 0;
+    L.ids.forEach((id) => { const p = num(by.get(id)?.price); if (p == null) noPrice++; else total += p; });
+    const b = L.budget, left = b != null ? b - total : null;
+    $$('.item[data-id]').forEach((a) => {
+      const inl = L.ids.has(a.dataset.id), pr = a.dataset.price === '' ? null : Number(a.dataset.price);
+      const costly = !inl && left != null && pr != null && pr > left + 1e-9;
+      a.classList.toggle('inlot', inl);
+      a.classList.toggle('costly', costly);
+      const bt = $('.lotbtn', a);
+      if (bt) { bt.disabled = costly; bt.classList.toggle('primary', inl); bt.textContent = inl ? 'Dans le lot ✓' : costly ? 'Trop cher pour le reste' : 'Ajouter au lot'; }
+    });
+    const n = L.ids.size;
+    const nEl = $('#lotN'), lEl = $('#lotLeft'), go = $('#lotGo');
+    if (!nEl) return;
+    nEl.textContent = `${n} cadeau${n > 1 ? 'x' : ''} · ${eur(total)}${b != null ? ' sur ' + eur(b) : ''}`;
+    lEl.textContent = (left != null ? (left < 0 ? `Dépasse de ${eur(-left)}` : `Reste ${eur(left)}`) : '') + (noPrice ? `${left != null ? ' · ' : ''}${noPrice} sans prix` : '');
+    lEl.classList.toggle('over', left != null && left < 0);
+    go.disabled = !n;
   }
 
   function openItemForm(item) {
@@ -1768,6 +1810,20 @@
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
     chip: (el) => { ui.bucket = el.dataset.b; ui.limit = 30; paintList(); },
     'more-items': () => { ui.limit += 40; paintList(); },
+    'lot-start': () => { ui.lot = { listId: cur.list.id, ids: new Set(), budget: lotBudget0() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    'lot-stop': () => { ui.lot = null; paintList(); },
+    'lot-toggle': (el) => { const L = ui.lot; if (!L) return; L.ids.has(el.dataset.id) ? L.ids.delete(el.dataset.id) : L.ids.add(el.dataset.id); lotSync(); },
+    'lot-go': async () => {
+      const L = ui.lot;
+      if (!L || !L.ids.size) return;
+      const ids = [...L.ids];
+      try {
+        await q(sb.from('reservations').insert(ids.map((id) => ({ item_id: id, user_id: me.id }))));
+        toast(`${ids.length} cadeau${ids.length > 1 ? 'x réservés' : ' réservé'} pour toi 🎁`);
+        ui.lot = null;
+      } catch (e) { fail(e); }
+      refresh();
+    },
     'quick-photo': (el) => {
       const listId = el?.dataset?.list || cur.list?.id;
       closeModal();
@@ -2046,6 +2102,13 @@
     try { await acts[el.dataset.act](el, e); } catch (err) { fail(err); }
   });
   document.addEventListener('input', (e) => {
+    if (e.target.id === 'lotBudget' && ui.lot) {
+      const v0 = e.target.value.trim();
+      ui.lot.budget = v0 === '' ? null : Math.max(0, Number(v0) || 0);
+      try { localStorage.setItem('lot:' + ui.lot.listId, v0); } catch (er) { /* pas de stockage */ }
+      lotSync();
+      return;
+    }
     const w = e.target.closest?.('.range2');
     if (!w) return;
     const [mn, mx, c] = syncRange(w);
