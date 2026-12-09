@@ -630,3 +630,22 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 :root[data-season=anniv] { --logo-rib: #f4c542; }
 
 .codebig { font-size: 1.15rem; letter-spacing: .15em; padding: 4px 10px; background: var(--lavender); color: var(--ink); user-select: all; }
+
+/* lot : on coche plusieurs cadeaux pour un montant */
+.lotbar {
+  position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 11;
+  margin: 0 auto; max-width: 760px; padding: 10px 14px; display: grid; gap: 8px;
+  background: var(--surface); border-top: 2px solid var(--ink); box-shadow: 0 -6px 16px rgba(0, 0, 0, .12);
+}
+.lotbar .lt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.lotbar .lt b { font-size: 1.05rem; color: var(--ink); }
+.lotbar .lt span { font-size: .88rem; color: var(--ink-2); }
+.lotbar .lt span.over { color: #b3261e; font-weight: 700; }
+.lotbar .lr { display: flex; align-items: center; gap: 8px; }
+.lotbar .lr label { display: flex; align-items: center; gap: 6px; margin-right: auto; font-weight: 700; }
+.lotbar .lr input { width: 78px; padding: 6px 8px; }
+.item.inlot { outline: 3px solid var(--blue); outline-offset: -3px; }
+.item.costly { opacity: .45; }
+.lotbtn:disabled { opacity: .7; cursor: default; }
+.lotbar ~ .fab { display: none; }
+#view:has(.lotbar) { padding-bottom: 150px; }
