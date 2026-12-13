@@ -214,7 +214,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.13';
+  const APP_VERSION = '0.14';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1038,6 +1038,8 @@
       const u = normUrl(f.elements.url.value);
       if (!u || u === last) return;
       last = u; ms.innerHTML = SPIN + ' Recherche de l’image, du nom et du prix…';
+      const hadImg = !!(st.image || st.file);
+      if (!hadImg) pv.innerHTML = SPIN_BIG;
       try {
         const m = await fetchMeta(u);
         if (!f.elements.title.value.trim() && m.title) f.elements.title.value = m.title.slice(0, 160);
@@ -1046,6 +1048,7 @@
         if (!st.image && !st.file && m.image) { st.image = m.image; f.elements.image.value = m.image; drawPv(m.image); }
         ms.textContent = m.image ? 'Image trouvée ✓' + (m.price != null ? ' · Prix trouvé ✓' : '') : (m.price != null ? 'Prix trouvé ✓ · pas d’image sur cette page : ajoute une photo.' : 'Pas d’image sur cette page : ajoute une photo.');
       } catch (_) { ms.textContent = 'Le site ne se laisse pas lire (ou quota atteint) : ajoute une photo ou l’adresse de l’image.'; }
+      if (!st.image && !st.file) drawPv('');
     };
     f.elements.url.addEventListener('change', doMeta);
     f.elements.url.addEventListener('paste', () => setTimeout(doMeta, 60));
