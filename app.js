@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.19';
+  const APP_VERSION = '0.20';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -252,7 +252,15 @@
     paintDecor(se);
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', (BAR[dark ? 'dark' : 'light'][se]) || (dark ? '#0a1530' : '#082567'));
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    applyTheme();
+    // retour dans l'appli après une pause : accueil, sauf si une fenêtre ou un formulaire est ouvert
+    const h = location.hash || '#/';
+    if (hiddenAt && Date.now() - hiddenAt > 120000 && h !== '#/' && !/^#\/join\//.test(h) && !document.querySelector('.modal') && !localStorage.getItem('pendingShare')) location.hash = '#/';
+    hiddenAt = 0;
+  });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   /* ---- notifications push (téléphone) ---- */
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -367,6 +375,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-13d', big: false, date: '13 décembre 2026', title: '14 nouvelles médailles', items: [
+      { t: '31 médailles au total', p: 'Nouvelles médailles : 300 et 1 000 cadeaux, favoris, listes créées, 100 cadeaux réservés, 500 € réservés, cagnotte lancée, groupe créé ou de 8 personnes, messages, événement, historique, photo de profil, notifications. Elles se débloquent toutes seules si tu les as déjà méritées.', step: 'medailles' }
+    ] },
     { id: '2026-12-13c', big: false, date: '13 décembre 2026', title: 'Médailles', items: [
       { t: 'Des médailles à gagner', p: 'Dans ton profil, 17 médailles récompensent ce que tu fais : ajouter des cadeaux (10, 20, 50, 100, 200, 500), en réserver, créer ou rejoindre un groupe, participer à une cagnotte… Appuie sur une médaille pour voir comment l’obtenir. Une médaille gagnée ne se perd jamais.', step: 'medailles' },
       { t: 'Profil rangé dans un tiroir', p: 'Ta fiche (photo, tailles, maison, goûts…) est maintenant dans le tiroir « Mon profil », fermé par défaut.', step: 'medailles' }
@@ -1809,8 +1820,22 @@
     ['organisation-04-esprit-d-equipe', 'organisation', 'Esprit d’équipe', 'groups', 1, 'Un groupe', 'Crée ou rejoins un groupe.'],
     ['organisation-05-tribu-au-complet', 'organisation', 'Tribu au complet', 'tribu', 1, '4 personnes', 'Fais partie d’un groupe d’au moins 4 personnes.'],
     ['organisation-06-tous-ensemble', 'organisation', 'Tous ensemble', 'pot', 1, 'Une cagnotte', 'Participe à une cagnotte.'],
-    ['organisation-07-pensee-pour-un-proche', 'organisation', 'Pensée pour un proche', 'proche', 1, 'Une liste', 'Fais une liste pour quelqu’un qui n’a pas de compte.']
-  ].map(([id, g, n, stat, min, lab, d]) => ({ id, g, n, stat, min, lab, d }));
+    ['organisation-07-pensee-pour-un-proche', 'organisation', 'Pensée pour un proche', 'proche', 1, 'Une liste', 'Fais une liste pour quelqu’un qui n’a pas de compte.'],
+    ['collection-07-montagne-d-idees', 'collection', 'Montagne d’idées', 'items', 300, '300 cadeaux', 'Ajoute 300 cadeaux à tes listes.'],
+    ['collection-08-mille-et-une-envies', 'collection', 'Mille et une envies', 'items', 1000, '1 000 cadeaux', 'Ajoute 1 000 cadeaux à tes listes.'],
+    ['collection-09-coups-de-coeur', 'collection', 'Coups de cœur', 'favs', 10, '10 favoris', 'Mets 10 cadeaux en favori dans tes listes.'],
+    ['collection-10-range-en-listes', 'collection', 'Rangé en listes', 'lists', 5, '5 listes', 'Crée 5 listes.'],
+    ['offrir-05-hotte-legendaire', 'offrir', 'Hotte légendaire', 'res', 100, '100 réservés', 'Réserve 100 cadeaux pour tes proches.'],
+    ['offrir-06-porte-bonheur', 'offrir', 'Porte-bonheur', 'eur', 500, '500 €', 'Réserve pour 500 € de cadeaux au total.', ' €'],
+    ['offrir-07-cagnotte-lancee', 'offrir', 'Cagnotte lancée', 'potstart', 1, 'Une cagnotte', 'Propose une cagnotte pour un gros cadeau.'],
+    ['organisation-08-tribu-fondee', 'organisation', 'Tribu fondée', 'owned', 1, 'Un groupe', 'Crée un groupe.'],
+    ['organisation-09-grande-tribu', 'organisation', 'Grande tribu', 'grande', 1, '8 personnes', 'Fais partie d’un groupe d’au moins 8 personnes.'],
+    ['organisation-10-grande-discussion', 'organisation', 'Grande discussion', 'msgs', 10, '10 messages', 'Écris 10 messages dans les discussions de cadeaux.'],
+    ['organisation-11-fete-organisee', 'organisation', 'Fête organisée', 'events', 1, 'Un événement', 'Crée un événement dans un groupe.'],
+    ['organisation-12-memoire-d-elephant', 'organisation', 'Mémoire d’éléphant', 'history', 5, '5 cadeaux', 'Note 5 cadeaux dans l’historique des cadeaux offerts.'],
+    ['organisation-13-visage-connu', 'organisation', 'Visage connu', 'avatar', 1, 'Ta photo', 'Ajoute une photo de profil.'],
+    ['organisation-14-toujours-prevenu', 'organisation', 'Toujours prévenu', 'push', 1, 'Notifications', 'Active les notifications du téléphone dans Réglages.']
+  ].map(([id, g, n, stat, min, lab, d, u]) => ({ id, g, n, stat, min, lab, d, u: u || '' }));
   const medDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const medImg = (m, w = 92) => `<img src="medailles/${m.id}.webp" alt="" width="${w}" height="${w}" loading="lazy" decoding="async">`;
   let badgeStats = null, badgeBusy = false, badgeLast = 0, badgeTimer = null;
@@ -1864,7 +1889,7 @@
     const m = MEDALS.find((x) => x.id === id);
     if (!m) return;
     const have = (profile.badges || {})[id], n = (badgeStats || {})[m.stat] || 0;
-    const prog = !have && m.min > 1 ? `<div class="medbar"><i style="width:${Math.min(100, Math.round(n / m.min * 100))}%"></i></div><p class="muted">${Math.min(n, m.min)} sur ${m.min} · encore ${Math.max(0, m.min - n)}</p>` : '';
+    const prog = !have && m.min > 1 ? `<div class="medbar"><i style="width:${Math.min(100, Math.round(n / m.min * 100))}%"></i></div><p class="muted">${Math.min(n, m.min)}${m.u} sur ${m.min}${m.u} · encore ${Math.max(0, m.min - n)}${m.u}</p>` : '';
     openModal(m.n, `<div class="medbig ${have ? 'on' : ''}">${medImg(m, 220)}</div><p style="text-align:center">${esc(m.d)}</p>${have ? `<p class="muted" style="text-align:center">Obtenue le ${medDate(have)}</p>` : prog}`);
   }
 
@@ -2504,6 +2529,15 @@
   /* ------------------------------------------------------------ démarrage */
   async function init() {
     captureShare();
+    // à chaque ouverture de l'appli : page d'accueil (sauf invitation, partage ou clic sur une notification)
+    {
+      const fromPush = new URLSearchParams(location.search).has('push');
+      if (fromPush) history.replaceState(null, '', location.pathname + location.hash);
+      if (!sessionStorage.getItem('gStarted')) {
+        sessionStorage.setItem('gStarted', '1');
+        if (!fromPush && !/^#\/join\//.test(location.hash) && !localStorage.getItem('pendingShare')) history.replaceState(null, '', location.pathname + '#/');
+      }
+    }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
       // clic sur une notification pendant que l'appli est ouverte

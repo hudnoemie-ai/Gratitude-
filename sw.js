@@ -1,6 +1,6 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v56';
+const CACHE = 'gratitude-v57';
 const SHELL = ['./', 'index.html', 'style.css', 'theme-core.js', 'app.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png', 'decor/noel.png', 'decor/valentin.png', 'decor/meres.png', 'decor/peres.png', 'decor/anniv.png'];
 
 self.addEventListener('install', (e) => {
@@ -53,15 +53,16 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || '#/', self.registration.scope).href;
+  const u = new URL((e.notification.data && e.notification.data.url) || '#/', self.registration.scope);
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (wins.length) {
       const w = wins[0];
       try { await w.focus(); } catch { /* ignoré */ }
-      try { await w.navigate(url); } catch { w.postMessage({ go: url }); }
+      w.postMessage({ go: u.href });
       return;
     }
-    await self.clients.openWindow(url);
+    u.searchParams.set('push', '1'); // l'appli sait ainsi qu'elle doit garder cette page
+    await self.clients.openWindow(u.href);
   })());
 });
