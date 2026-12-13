@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.21';
+  const APP_VERSION = '0.22';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -820,10 +820,10 @@
         ...bdays.map((b) => ({ t: 'Anniversaire de ' + b.name, sub: fmtDay(b.day), n: b.n })),
         ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
-      const bdayHtml = evRows.length ? `<h2 class="section-title">Prochains événements</h2>${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}` : '';
+      const bdayHtml = evRows.length ? `<h2 class="section-title">Prochains événements</h2><div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>` : '';
       v.innerHTML = quickBar('inbox') + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
-        ${mine.filter((l) => l.pinned).map((l) => bigTile(l, 0)).join('')}
+        <div class="bigs">${mine.filter((l) => l.pinned).map((l) => bigTile(l, 0)).join('')}</div>
         <div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>
         <h2 class="section-title">Chez mes proches</h2>
         ${others.length ? peopleHtml(others, pend.byList) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;

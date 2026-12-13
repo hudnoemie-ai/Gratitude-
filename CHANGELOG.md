@@ -8,6 +8,12 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.22 — 2026-12-13 — Version ordinateur
+### Nouveautés
+- Sur grand écran, le menu passe à gauche et la page utilise toute la largeur
+- Événements, listes et cartes de proches s'affichent en colonnes
+- L'affichage du téléphone ne change pas
+
 ## 0.21 — 2026-12-13 — 14 nouvelles médailles
 ### Nouveautés
 - Collection : 300 cadeaux, 1 000 cadeaux, 10 favoris, 5 listes créées
