@@ -1,7 +1,6 @@
 # Gratitude
 
 ## À venir
-- Remplacer les visuels provisoires des 14 nouvelles médailles par les dessins définitifs
 - Piste : couper les notifications d'un groupe précis
 - Tester à deux comptes : temps réel, partage, Secret Santa, suppression de compte
 - Remplacer les liens Youpili de « Mes envies » par les vrais liens des boutiques
@@ -9,13 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
-## 0.20 — 2026-12-13 — 14 nouvelles médailles
+## 0.21 — 2026-12-13 — 14 nouvelles médailles
 ### Nouveautés
 - Collection : 300 cadeaux, 1 000 cadeaux, 10 favoris, 5 listes créées
 - Offrir : 100 cadeaux réservés, 500 € de cadeaux réservés, première cagnotte proposée
 - Organisation : groupe créé, groupe de 8 personnes ou plus, 10 messages sur des cadeaux, événement créé, 5 cadeaux dans l'historique, photo de profil, notifications activées
 - Les médailles déjà méritées se débloquent à l'ouverture du profil
-- Les nouvelles médailles ont un visuel provisoire en attendant les dessins définitifs
+- Chaque nouvelle médaille a son dessin
 
 ## 0.20 — 2026-12-13 — Retour à l'accueil à l'ouverture
 ### Nouveautés
