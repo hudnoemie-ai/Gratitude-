@@ -8,10 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.30 — 2026-12-13 — Carrés plus raisonnables sur ordinateur
+### Correctifs
+- Sur grand écran, les carrés des listes épinglées gardent une taille fixe au lieu de grossir avec la fenêtre
+
 ## 0.29 — 2026-12-13 — Profil dans le mode simple
 ### Nouveautés
 - Le mode simple a un bouton Mon profil pour renseigner sa taille de haut, de bas, sa pointure et ses couleurs
-- Un gros bouton permet de passer à l'affichage complet depuis ce profil
+- Un écran Paramètres permet de passer à l'affichage complet
 
 ## 0.28 — 2026-12-13 — Mode simple
 ### Nouveautés

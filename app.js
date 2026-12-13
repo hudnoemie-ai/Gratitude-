@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.29';
+  const APP_VERSION = '0.30';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2513,7 +2513,7 @@
           <a class="sbig b2" href="#/s/offrir"><b>Offrir un cadeau</b><small>Voir les idées des autres</small></a>
           <a class="sbig b3" href="#/s/prevu"><b>Ce que j’ai prévu</b><small>Les cadeaux dont je m’occupe</small></a>
           <a class="sbig mini" href="#/s/profil"><b>Mon profil</b><small>Mes tailles et mes réglages</small></a>
-          <button class="slink" data-act="s-off">Passer à l’affichage complet</button>`;
+          <a class="slink" href="#/s/reglages">Paramètres</a>`;
         return;
       }
       if (sub === 'envies') {
@@ -2575,7 +2575,12 @@
         v.innerHTML = `<p class="sask">Pour que l’on t’offre le bon cadeau.</p>
           <div class="sadd">${f('pTop', 'Ma taille de haut', d.sizes?.top, 'Par exemple : M')}${f('pBottom', 'Ma taille de bas (pantalon)', d.sizes?.bottom, 'Par exemple : 40')}${f('pShoe', 'Ma pointure', d.shoe_size, 'Par exemple : 39')}${f('pLike', 'Les couleurs que j’aime', d.extra?.colors_like, 'Par exemple : bleu, vert')}${f('pAvoid', 'Les couleurs que je n’aime pas', d.extra?.colors_avoid, 'Par exemple : jaune')}
           <button class="sbtn" data-act="s-save-prof">Enregistrer</button></div>
-          <h2 class="stitle">Autre affichage</h2><button class="sbtn ghost" data-act="s-off">Passer à l’affichage complet</button>`;
+`;
+        return;
+      }
+      if (sub === 'reglages') {
+        const v = sshell('Paramètres', '#/s');
+        v.innerHTML = `<p class="sask">Affichage</p><p class="sempty" style="padding-top:0">L’affichage complet montre toutes les fonctions de l’appli : budget, groupes, médailles… Il est plus compliqué.</p><button class="sbtn" data-act="s-off">Passer à l’affichage complet</button>`;
         return;
       }
       if (sub === 'prevu') {

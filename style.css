@@ -734,7 +734,7 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
   .tile.t-l { grid-column: span 2; }
   .items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .bdays { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bigs { --cols: 6; --g: 12px; }
+  .bigs { --g: 12px; grid-template-columns: repeat(auto-fill, 150px); grid-auto-rows: 150px; }
   .bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .people { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .fab { right: 28px; bottom: 28px; }
