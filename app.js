@@ -223,7 +223,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.15';
+  const APP_VERSION = '0.16';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1066,7 +1066,6 @@
         <button class="btn primary block" type="submit">Enregistrer</button>
       </form>`);
     const f = $('#itemForm', body), pv = $('#pv', body), ms = $('#metaState', body), file = $('#photoIn', body);
-    ensureSizes();
     let autoNote = '';
     const trySize = () => {
       const h = sizeHint(f.elements.title.value);
@@ -1075,6 +1074,7 @@
       if (!h) { if (cur && cur === autoNote) { f.elements.note.value = ''; autoNote = ''; } ss.textContent = ''; return; }
       if (!cur || cur === autoNote) { autoNote = 'Taille : ' + h; f.elements.note.value = autoNote; ss.textContent = 'Taille ajoutée depuis ton profil ✓ (modifiable)'; }
     };
+    ensureSizes().then(trySize); // le profil peut arriver après la saisie du titre
     f.elements.title.addEventListener('input', trySize);
     f.elements.title.addEventListener('change', trySize);
     const drawPv = (src) => { pv.innerHTML = safeUrl(src) || (src || '').startsWith('blob:') ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Pas d’image'; };
@@ -1088,7 +1088,7 @@
       if (!hadImg) pv.innerHTML = SPIN_BIG;
       try {
         const m = await fetchMeta(u);
-        if (!f.elements.title.value.trim() && m.title) f.elements.title.value = m.title.slice(0, 160);
+        if (!f.elements.title.value.trim() && m.title) { f.elements.title.value = m.title.slice(0, 160); trySize(); } // le titre trouvé par le lien déclenche aussi la taille
         if (!f.elements.store.value.trim() && m.store) f.elements.store.value = m.store;
         if (!f.elements.price.value.trim() && m.price != null) f.elements.price.value = String(m.price).replace('.', ',');
         if (!st.image && !st.file && m.image) { st.image = m.image; f.elements.image.value = m.image; drawPv(m.image); }

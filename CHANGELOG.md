@@ -7,6 +7,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.16 — 2026-12-13 — Tailles automatiques
+### Correctifs
+- Quand le titre d'un cadeau vient d'un lien collé, la taille du profil est maintenant ajoutée dans la note comme pour un titre tapé
+- La taille est aussi ajoutée si le profil se charge après la saisie du titre
+
 ## 0.15 — 2026-12-13 — Déplacer des cadeaux
 ### Nouveautés
 - Le menu d'un cadeau propose « Déplacer vers… » pour le ranger dans une autre de ses listes
