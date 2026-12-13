@@ -223,7 +223,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.17';
+  const APP_VERSION = '0.18';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2259,7 +2259,7 @@
       try {
         const { data, error } = await sb.functions.invoke('send-push', { body: { action: 'test' } });
         if (error) throw error;
-        toast(data?.sent ? 'Test envoyé, regarde ton téléphone' : 'Rien n’est parti : désactive puis réactive les notifications');
+        toast(data?.sent ? 'Test envoyé, regarde ton téléphone' : 'Rien n’est parti (' + (data?.errors?.[0] || (data?.subs ? 'erreur' : 'aucun téléphone enregistré')) + '). Désactive puis réactive les notifications');
       } catch (e) { fail(e); }
       drawPush();
     },

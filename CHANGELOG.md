@@ -9,6 +9,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.18 — 2026-12-13 — Test de notification corrigé
+### Correctifs
+- Le bouton « Envoyer un test » affiche la notification même quand l'appli est ouverte
+- Quand le test échoue, le message donne la raison au lieu d'un texte générique
+
 ## 0.17 — 2026-12-13 — Notifications sur le téléphone
 ### Nouveautés
 - Notification sur le téléphone, même appli fermée, quand quelqu'un réserve un cadeau dans une liste que l'on voit

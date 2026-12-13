@@ -1,6 +1,6 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v54';
+const CACHE = 'gratitude-v55';
 const SHELL = ['./', 'index.html', 'style.css', 'theme-core.js', 'app.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png', 'decor/noel.png', 'decor/valentin.png', 'decor/meres.png', 'decor/peres.png', 'decor/anniv.png'];
 
 self.addEventListener('install', (e) => {
@@ -44,7 +44,7 @@ self.addEventListener('push', (e) => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
     // appli déjà ouverte : le bandeau suffit (sur iPhone, une notification doit toujours s'afficher)
-    if (!ios && wins.some((w) => w.visibilityState === 'visible')) return;
+    if (!d.force && !ios && wins.some((w) => w.visibilityState === 'visible')) return;
     await self.registration.showNotification(d.title || 'Gratitude', {
       body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url: d.url || '#/' }
     });
