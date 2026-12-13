@@ -13,6 +13,9 @@
 - Nouveau mode simple pour les personnes peu à l'aise avec le téléphone, à activer dans Réglages sur l'appareil concerné
 - Trois gros boutons : mes envies, offrir un cadeau, ce que j'ai prévu
 - Écriture très grosse, boutons larges, phrases simples et bouton Retour toujours en haut
+- Photo, lien vers le site, prix et précisions de chaque idée affichés en grand pour celui qui offre
+- Taille, pointure et couleurs de la personne rappelées pour les vêtements
+- Case facultative de précisions et photo facultative pour ajouter une envie
 - Un lien en bas de l'accueil permet de repasser à l'affichage complet
 
 ## 0.27 — 2026-12-13 — Médailles en tiroir

@@ -2304,11 +2304,19 @@
       const n = cur.list.owner?.first_name || 'Sa';
       openModal(`Fiche de ${n}`, ficheBody(d, n) + `<a class="btn block" href="#/person/${cur.list.owner_id}" style="margin-top:10px">Voir la fiche complète</a>`);
     },
+    's-photo': () => $('#sPhoto')?.click(),
     's-add': async (el) => {
       const inp = $('#sIdea'); const t = (inp?.value || '').trim();
       if (!t) { toast('Écris d’abord ton idée'); inp?.focus(); return; }
       busy(el);
-      try { const l = await sMyList(true); await q(sb.from('items').insert({ list_id: l.id, title: t })); toast('C’est ajouté'); } catch (e) { fail(e); }
+      try {
+        const l = await sMyList(true);
+        const note = ($('#sNote')?.value || '').trim();
+        const file = $('#sPhoto')?.files?.[0];
+        const image = file ? await uploadPhoto(file) : null;
+        await q(sb.from('items').insert({ list_id: l.id, title: t, ...(note ? { note } : {}), ...(image ? { image_url: image } : {}) }));
+        toast('C’est ajouté');
+      } catch (e) { fail(e); }
       refresh();
     },
     's-del-ask': (el) => openModal('Enlever cette idée ?', `<p class="sask">« ${esc(el.dataset.t)} »</p><button class="sbtn" data-act="s-del" data-id="${el.dataset.id}">Oui, l’enlever</button><button class="sbtn ghost" data-act="close-modal">Non, la garder</button>`),
@@ -2496,10 +2504,14 @@
         const v = sshell('Mes envies', '#/s');
         if (!quiet) v.innerHTML = loading;
         const list = await sMyList(false);
-        const items = list ? await q(sb.from('items').select('id, title').eq('list_id', list.id).order('created_at', { ascending: false })) : [];
+        const items = list ? await q(sb.from('items').select('id, title, note, image_url').eq('list_id', list.id).order('created_at', { ascending: false })) : [];
         if (gen !== renderGen) return;
-        v.innerHTML = `<div class="sadd"><label for="sIdea">Qu’est-ce qui te ferait plaisir ?</label><input id="sIdea" class="sinput" type="text" autocomplete="off" placeholder="Par exemple : un pull bleu"><button class="sbtn" data-act="s-add">Ajouter à ma liste</button></div>
-          ${items.length ? `<h2 class="stitle">Ma liste</h2>${items.map((i) => `<div class="srow"><span>${esc(i.title)}</span><button class="sbtn small" data-act="s-del-ask" data-id="${i.id}" data-t="${esc(i.title)}">Enlever</button></div>`).join('')}` : '<p class="sempty">Ta liste est vide pour l’instant.</p>'}`;
+        v.innerHTML = `<div class="sadd"><label for="sIdea">Qu’est-ce qui te ferait plaisir ?</label><input id="sIdea" class="sinput" type="text" autocomplete="off" placeholder="Par exemple : un pull bleu">
+          <label for="sNote" class="slab">Précisions ? <small>(facultatif : couleur, taille…)</small></label><input id="sNote" class="sinput" type="text" autocomplete="off" placeholder="Par exemple : bleu, taille M">
+          <input id="sPhoto" type="file" accept="image/*" hidden><button type="button" class="sbtn ghost" data-act="s-photo">Ajouter une photo <span id="sPhotoOk"></span></button>
+          <button class="sbtn" data-act="s-add">Ajouter à ma liste</button></div>
+          ${items.length ? `<h2 class="stitle">Ma liste</h2>${items.map((i) => `<div class="srow">${safeUrl(i.image_url) ? `<img class="sthumb" src="${esc(safeUrl(i.image_url))}" alt="" loading="lazy">` : ''}<span>${esc(i.title)}${i.note ? `<small class="snote">${esc(i.note)}</small>` : ''}</span><button class="sbtn small" data-act="s-del-ask" data-id="${i.id}" data-t="${esc(i.title)}">Enlever</button></div>`).join('')}` : '<p class="sempty">Ta liste est vide pour l’instant.</p>'}`;
+        $('#sPhoto')?.addEventListener('change', (e) => { $('#sPhotoOk').textContent = e.target.files[0] ? '✓ choisie' : ''; });
         return;
       }
       if (sub === 'offrir' && !arg) {
@@ -2516,7 +2528,8 @@
         const v = sshell('Idées cadeaux', '#/s/offrir');
         if (!quiet) v.innerHTML = loading;
         const lists = (await q(sb.from('lists').select('id, owner_id, for_user_id, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)').neq('owner_id', me.id))).filter((l) => l.for_user_id !== me.id && (l.for_user_id || l.owner_id) === arg);
-        const items = lists.length ? await q(sb.from('items').select('id, title, list_id').in('list_id', lists.map((l) => l.id)).order('created_at', { ascending: false })) : [];
+        const items = lists.length ? await q(sb.from('items').select('id, title, list_id, image_url, url, price, note').in('list_id', lists.map((l) => l.id)).order('created_at', { ascending: false })) : [];
+        const det = items.some((i) => sizeKeyOf(i.title)) ? await q(sb.from('profile_details').select('sizes, shoe_size, extra').eq('user_id', arg).maybeSingle()).catch(() => null) : null;
         const res = items.length ? await q(sb.from('reservations').select('item_id, user_id').in('item_id', items.map((i) => i.id))) : [];
         if (gen !== renderGen) return;
         const name = lists[0] ? sName(lists[0]) : '';
@@ -2526,7 +2539,14 @@
           const act = !r ? `<button class="sbtn" data-act="s-res" data-id="${i.id}">Je m’en occupe</button>`
             : r.user_id === me.id ? `<p class="sstate">C’est toi qui t’en occupes</p><button class="sbtn small ghost" data-act="s-unres" data-id="${i.id}">Finalement non</button>`
             : '<p class="sstate">Quelqu’un s’en occupe déjà</p>';
-          return `<div class="sgift"><span class="sgt">${esc(i.title)}</span>${act}</div>`;
+          const sk = sizeKeyOf(i.title);
+          let size = '';
+          if (sk) {
+            const val = sk === 'shoe_size' ? det?.shoe_size : det?.sizes?.[sk];
+            const likes = det?.extra?.colors_like, avoid = det?.extra?.colors_avoid;
+            size = `<p class="ssize">${val ? (sk === 'shoe_size' ? 'Sa pointure : ' : 'Sa taille : ') + `<b>${esc(val)}</b>` : 'Demande-lui sa taille avant d’acheter.'}${likes ? `<br>Couleurs aimées : ${esc(likes)}` : ''}${avoid ? `<br>Couleurs à éviter : ${esc(avoid)}` : ''}</p>`;
+          }
+          return `<div class="sgift">${safeUrl(i.image_url) ? `<img class="spic" src="${esc(safeUrl(i.image_url))}" alt="" loading="lazy">` : ''}<span class="sgt">${esc(i.title)}</span>${i.note ? `<p class="snote2">Précisions : ${esc(i.note)}</p>` : ''}${size}${i.price != null ? `<p class="sprice">Environ ${esc(String(Math.round(i.price)))} €</p>` : ''}${safeUrl(i.url) ? `<a class="sbtn ghost" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}${act}</div>`;
         }).join('') : '<p class="sempty">Pas encore d’idée dans cette liste.</p>';
         return;
       }
