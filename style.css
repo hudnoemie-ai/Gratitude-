@@ -757,3 +757,34 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .drawer.hd[open] { background: transparent; border-color: var(--line); }
 .drawer.hd > summary { padding: 15px 2px; }
 .drawer.hd .dbody { padding-top: 4px; }
+
+/* ---- mode simple ---- */
+body.simple { font-size: 20px; padding-bottom: 28px; }
+body.simple .tabs, body.simple .fab, body.simple .medpop, body.simple #banner { display: none !important; }
+.s-top { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 8px; }
+.s-top h1 { font-size: 2.2rem; white-space: normal; }
+.s-back { display: inline-block; font-size: 1.25rem; font-weight: 800; padding: 12px 20px; border: 3px solid var(--ink); background: var(--surface); }
+.sbig { display: block; padding: 30px 22px; background: var(--strong); color: #fff; font-size: 1.7rem; line-height: 1.2; }
+.sbig.b2 { background: var(--denim, #3a5a8c); }
+.sbig.b3 { background: var(--teal, #2f7a6f); }
+.sbig.sp { padding: 24px 22px; }
+.sbig b { display: block; font-weight: 800; }
+.sbig small { display: block; margin-top: 8px; font-size: 1.1rem; font-weight: 500; opacity: .92; }
+.slink { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 1rem; text-decoration: underline; padding: 16px 4px; justify-self: start; cursor: pointer; }
+.sask { font-size: 1.4rem; font-weight: 700; }
+.sadd { display: grid; gap: 12px; }
+.sadd label { font-size: 1.3rem; font-weight: 800; }
+.sinput { width: 100%; font: inherit; font-size: 1.4rem; padding: 18px; border: 3px solid var(--ink); background: var(--surface); color: var(--ink); border-radius: 0; }
+.sbtn { display: block; width: 100%; font: inherit; font-size: 1.3rem; font-weight: 800; padding: 20px 16px; border: 3px solid var(--strong); background: var(--strong); color: #fff; border-radius: 0; cursor: pointer; }
+.sbtn.small { width: auto; font-size: 1.05rem; padding: 12px 18px; flex: none; }
+.sbtn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); margin-top: 10px; }
+.stitle { font-size: 1.1rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-top: 14px; }
+.srow, .sgift { background: var(--surface); border: 3px solid var(--line); padding: 16px; display: grid; gap: 10px; }
+.srow { grid-template-columns: 1fr auto; align-items: center; }
+.srow span, .sgt { font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+.sfor { font-size: 1rem; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: .08em; }
+.sstate { font-size: 1.15rem; font-weight: 700; color: var(--denim, #3a5a8c); }
+.sempty { font-size: 1.25rem; color: var(--ink-2); padding: 20px 4px; }
+.sbig small { color: inherit; }
+body.simple #season-decor { display: none; }
+body.simple main { gap: 16px; padding-top: 10px; }

@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.28 — 2026-12-13 — Mode simple
+### Nouveautés
+- Nouveau mode simple pour les personnes peu à l'aise avec le téléphone, à activer dans Réglages sur l'appareil concerné
+- Trois gros boutons : mes envies, offrir un cadeau, ce que j'ai prévu
+- Écriture très grosse, boutons larges, phrases simples et bouton Retour toujours en haut
+- Un lien en bas de l'accueil permet de repasser à l'affichage complet
+
 ## 0.27 — 2026-12-13 — Médailles en tiroir
 ### Nouveautés
 - Sur le profil, seule la dernière médaille obtenue s'affiche en grand

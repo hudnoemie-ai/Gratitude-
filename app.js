@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.27';
+  const APP_VERSION = '0.28';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -356,6 +356,7 @@
       <div class="card"><label class="check"><input type="checkbox" id="bannerOn" ${nb ? '' : 'checked'}> Afficher le bandeau en haut de l’appli</label>
         <p class="hint" style="margin-top:10px">Le bandeau saumon prévient quand l’appli est ouverte. Si tu le coupes, tout reste dans la cloche (cagnottes et messages).</p></div>
       <div class="card" id="pushCard"><p class="hint">Chargement…</p></div>
+      <div class="card"><h2 class="section-title" style="margin-top:0">Mode simple</h2><p class="hint">Pour quelqu’un qui n’est pas à l’aise avec le téléphone : gros boutons, trois choix seulement. Il ne concerne que cet appareil.</p><button class="btn block" data-act="s-on">Activer le mode simple ici</button></div>
       <h2 class="section-title">Compte</h2>
       <div class="card"><p class="muted" style="margin-bottom:10px">${esc(me.email || '')}</p><button class="btn block" data-act="logout">Me déconnecter</button></div>
       <details class="card danger-zone"><summary>Supprimer mon compte</summary>
@@ -2303,6 +2304,19 @@
       const n = cur.list.owner?.first_name || 'Sa';
       openModal(`Fiche de ${n}`, ficheBody(d, n) + `<a class="btn block" href="#/person/${cur.list.owner_id}" style="margin-top:10px">Voir la fiche complète</a>`);
     },
+    's-add': async (el) => {
+      const inp = $('#sIdea'); const t = (inp?.value || '').trim();
+      if (!t) { toast('Écris d’abord ton idée'); inp?.focus(); return; }
+      busy(el);
+      try { const l = await sMyList(true); await q(sb.from('items').insert({ list_id: l.id, title: t })); toast('C’est ajouté'); } catch (e) { fail(e); }
+      refresh();
+    },
+    's-del-ask': (el) => openModal('Enlever cette idée ?', `<p class="sask">« ${esc(el.dataset.t)} »</p><button class="sbtn" data-act="s-del" data-id="${el.dataset.id}">Oui, l’enlever</button><button class="sbtn ghost" data-act="close-modal">Non, la garder</button>`),
+    's-del': async (el) => { closeModal(); try { await q(sb.from('items').delete().eq('id', el.dataset.id)); toast('C’est enlevé'); } catch (e) { fail(e); } refresh(); },
+    's-res': async (el) => { busy(el); try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast('C’est noté, tu t’en occupes'); } catch (e) { fail(e); } refresh(); },
+    's-unres': async (el) => { busy(el); try { await q(sb.from('reservations').delete().eq('item_id', el.dataset.id).eq('user_id', me.id)); toast('C’est annulé'); } catch (e) { fail(e); } refresh(); },
+    's-on': () => { setSimple(true); location.hash = '#/s'; },
+    's-off': () => { setSimple(false); location.hash = '#/'; },
     reserve: async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
       const key = it ? sizeKeyOf(it.title) : null;
@@ -2449,6 +2463,85 @@
   }, { passive: true });
 
   /* ------------------------------------------------------------ routeur */
+  /* ------------------------------------------------------------ mode simple (pour les personnes peu à l'aise) */
+  const isSimple = () => localStorage.getItem('simpleMode') === '1';
+  const setSimple = (on) => { localStorage.setItem('simpleMode', on ? '1' : '0'); document.body.classList.toggle('simple', on); };
+  function sshell(title, back) {
+    const v = shell({ title, back });
+    $('#topbar').innerHTML = `<header class="top s-top">${back ? `<a class="s-back" href="${back}">← Retour</a>` : ''}<h1>${esc(title)}</h1></header>`;
+    return v;
+  }
+  const sName = (l) => l.for_name || l.subj?.first_name || l.owner?.first_name || '?';
+  async function sMyList(create) {
+    const lists = await q(sb.from('lists').select('id, title, for_user_id, for_name').eq('owner_id', me.id).order('created_at'));
+    const own = lists.filter((l) => !l.for_user_id && !l.for_name);
+    const l = own.find((x) => x.title === 'Mes envies') || own.find((x) => x.title !== INBOX) || own[0];
+    if (l || !create) return l || null;
+    const g = await q(sb.from('group_members').select('group_id').eq('user_id', me.id).limit(1)).catch(() => []);
+    return q(sb.from('lists').insert({ title: 'Mes envies', owner_id: me.id, visibility: g[0] ? 'group' : 'private', group_id: g[0]?.group_id || null }).select('id, title').single());
+  }
+  async function viewSimple(sub, arg, quiet) {
+    const gen = ++renderGen;
+    document.body.classList.add('simple');
+    try {
+      if (!sub) {
+        const v = sshell('Bonjour ' + profile.first_name, null);
+        v.innerHTML = `<a class="sbig" href="#/s/envies"><b>Mes envies</b><small>Ce qui me ferait plaisir</small></a>
+          <a class="sbig b2" href="#/s/offrir"><b>Offrir un cadeau</b><small>Voir les idées des autres</small></a>
+          <a class="sbig b3" href="#/s/prevu"><b>Ce que j’ai prévu</b><small>Les cadeaux dont je m’occupe</small></a>
+          <button class="slink" data-act="s-off">Passer à l’affichage complet</button>`;
+        return;
+      }
+      if (sub === 'envies') {
+        const v = sshell('Mes envies', '#/s');
+        if (!quiet) v.innerHTML = loading;
+        const list = await sMyList(false);
+        const items = list ? await q(sb.from('items').select('id, title').eq('list_id', list.id).order('created_at', { ascending: false })) : [];
+        if (gen !== renderGen) return;
+        v.innerHTML = `<div class="sadd"><label for="sIdea">Qu’est-ce qui te ferait plaisir ?</label><input id="sIdea" class="sinput" type="text" autocomplete="off" placeholder="Par exemple : un pull bleu"><button class="sbtn" data-act="s-add">Ajouter à ma liste</button></div>
+          ${items.length ? `<h2 class="stitle">Ma liste</h2>${items.map((i) => `<div class="srow"><span>${esc(i.title)}</span><button class="sbtn small" data-act="s-del-ask" data-id="${i.id}" data-t="${esc(i.title)}">Enlever</button></div>`).join('')}` : '<p class="sempty">Ta liste est vide pour l’instant.</p>'}`;
+        return;
+      }
+      if (sub === 'offrir' && !arg) {
+        const v = sshell('Offrir un cadeau', '#/s');
+        if (!quiet) v.innerHTML = loading;
+        const lists = (await q(sb.from('lists').select('id, owner_id, for_user_id, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)').neq('owner_id', me.id))).filter((l) => l.for_user_id !== me.id);
+        if (gen !== renderGen) return;
+        const by = new Map();
+        lists.forEach((l) => { const k = l.for_user_id || l.owner_id; if (!by.has(k)) by.set(k, sName(l)); });
+        v.innerHTML = by.size ? `<p class="sask">Pour qui veux-tu offrir un cadeau ?</p>${[...by].map(([k, n]) => `<a class="sbig sp" href="#/s/offrir/${k}"><b>${esc(n)}</b></a>`).join('')}` : '<p class="sempty">Personne n’a encore partagé de liste avec toi.</p>';
+        return;
+      }
+      if (sub === 'offrir') {
+        const v = sshell('Idées cadeaux', '#/s/offrir');
+        if (!quiet) v.innerHTML = loading;
+        const lists = (await q(sb.from('lists').select('id, owner_id, for_user_id, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)').neq('owner_id', me.id))).filter((l) => l.for_user_id !== me.id && (l.for_user_id || l.owner_id) === arg);
+        const items = lists.length ? await q(sb.from('items').select('id, title, list_id').in('list_id', lists.map((l) => l.id)).order('created_at', { ascending: false })) : [];
+        const res = items.length ? await q(sb.from('reservations').select('item_id, user_id').in('item_id', items.map((i) => i.id))) : [];
+        if (gen !== renderGen) return;
+        const name = lists[0] ? sName(lists[0]) : '';
+        $('#topbar h1').textContent = name ? 'Pour ' + name : 'Idées cadeaux';
+        v.innerHTML = items.length ? items.map((i) => {
+          const r = res.find((x) => x.item_id === i.id);
+          const act = !r ? `<button class="sbtn" data-act="s-res" data-id="${i.id}">Je m’en occupe</button>`
+            : r.user_id === me.id ? `<p class="sstate">C’est toi qui t’en occupes</p><button class="sbtn small ghost" data-act="s-unres" data-id="${i.id}">Finalement non</button>`
+            : '<p class="sstate">Quelqu’un s’en occupe déjà</p>';
+          return `<div class="sgift"><span class="sgt">${esc(i.title)}</span>${act}</div>`;
+        }).join('') : '<p class="sempty">Pas encore d’idée dans cette liste.</p>';
+        return;
+      }
+      if (sub === 'prevu') {
+        const v = sshell('Ce que j’ai prévu', '#/s');
+        if (!quiet) v.innerHTML = loading;
+        const rows = await q(sb.from('reservations').select('item_id, it:item_id(id, title, list:list_id(for_name, subj:for_user_id(first_name), owner:owner_id(first_name)))').eq('user_id', me.id));
+        if (gen !== renderGen) return;
+        v.innerHTML = rows.length ? rows.map((r) => `<div class="sgift"><span class="sfor">Pour ${esc(r.it?.list ? sName(r.it.list) : '?')}</span><span class="sgt">${esc(r.it?.title || '')}</span><button class="sbtn small ghost" data-act="s-unres" data-id="${r.item_id}">Finalement non</button></div>`).join('') : '<p class="sempty">Tu n’as rien prévu pour l’instant.</p>';
+        return;
+      }
+      location.replace('#/s');
+    } catch (e) { fail(e); if (gen === renderGen) { const v = $('#view'); if (v) v.innerHTML = errBox; } }
+  }
+
   async function route() {
     const pv = $('#view');
     if (pv && lastHash !== null && TAB_KEYS.includes(lastHash) && pv.firstElementChild && !/Chargement…|Oups/.test(pv.textContent.slice(0, 60))) viewCache[lastHash] = pv.innerHTML;
@@ -2457,7 +2550,8 @@
     const hash = location.hash.replace(/^#/, '') || '/';
     lastHash = hash;
     badgeSoon();
-    const [, a, b] = hash.split('/');
+    const [, a, b, c3] = hash.split('/');
+    document.body.classList.toggle('simple', a === 's');
     if (!me) { viewCache = {}; if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
     if (!profile) return renderProfileSetup();
     if (!navigator.onLine) return renderOffline();
@@ -2475,6 +2569,8 @@
       if (rid !== routeId || !specs) return;
       live(typeof specs === 'function' ? specs() : specs, () => rerender(true));
     };
+    if (a !== 's' && a !== 'settings' && isSimple()) { location.replace('#/s'); return; }
+    if (a === 's') return run((qu) => viewSimple(b, c3, qu), [{ table: 'items' }, { table: 'reservations' }]);
     window.scrollTo(0, 0);
     const vv = $('#view');
     if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
