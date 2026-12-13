@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.26 — 2026-12-13 — Carrés mieux rangés
+### Correctifs
+- Les grands carrés passent en premier, les petits se rangent à côté, il reste moins de vide
+
 ## 0.25 — 2026-12-13 — Carrés plus propres
 ### Correctifs
 - Les listes épinglées n'ont plus que deux tailles de carré, petit sous 20 cadeaux et grand à partir de 20

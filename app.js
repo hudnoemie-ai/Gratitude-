@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.25';
+  const APP_VERSION = '0.26';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -828,7 +828,7 @@
       const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
       v.innerHTML = quickBar('inbox') + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
-        <div class="bigs">${mine.filter((l) => l.pinned).map((l) => bigTile(l, 0)).join('')}</div>
+        <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
         ${homeDrawer('others', 'Chez mes proches', new Set(others.map((l) => l.for_user_id || l.owner_id)).size, others.length ? peopleHtml(others, pend.byList) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>')}`;
       v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
