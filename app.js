@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.22';
+  const APP_VERSION = '0.24';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -755,7 +755,8 @@
   const WAVE = '<img class="wave" src="hand.png" alt="" width="20" height="20">';
   const wavePill = (n) => `<span class="wpill">${WAVE}${n > 1 ? n + ' demandes de cagnotte' : '1 demande de cagnotte'}</span>`;
   const grpBadges = (l) => (l.grpNames || []).map((g) => `<i class="gb">${esc(g)}</i>`).join('') || `<i class="gb off">${l.visibility === 'private' ? 'Privée' : 'Choisis'}</i>`;
-  const bigTile = (l, pend) => `<div class="bigtile"><a class="tile t-l" href="#/list/${l.id}"><b class="n">${l.items?.[0]?.count ?? 0}</b><span class="t"><strong>${esc(l.title)}</strong><small>${esc(visLabel(l))}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a><button class="pinbtn on" data-act="pin" data-id="${l.id}" data-v="0" aria-label="Désépingler">${ICONS.pin}</button>${pend ? wavePill(pend) : ''}</div>`;
+  const bigSize = (n) => (n >= 30 ? 'l' : n >= 10 ? 'm' : 's');
+  const bigTile = (l, pend) => `<div class="bigtile sz-${bigSize(l.items?.[0]?.count ?? 0)}"><a class="tile t-l" href="#/list/${l.id}"><b class="n">${l.items?.[0]?.count ?? 0}</b><span class="t"><strong>${esc(l.title)}</strong><small>${esc(visLabel(l))}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a><button class="pinbtn on" data-act="pin" data-id="${l.id}" data-v="0" aria-label="Désépingler">${ICONS.pin}</button>${pend ? wavePill(pend) : ''}</div>`;
   const band = (l, pend) => `<div class="band"><a href="#/list/${l.id}"><strong>${esc(l.title)}</strong><span class="gbs">${grpBadges(l)}</span>${pend ? `<span class="wmini">${WAVE}</span>` : ''}<b class="count">${l.items?.[0]?.count ?? 0}</b></a><button class="pinbtn" data-act="pin" data-id="${l.id}" data-v="1" aria-label="Épingler en grande tuile">${ICONS.pin}</button></div>`;
   async function pendingPots() {
     const pots = await q(sb.from('pots').select('item_id, by_user, it:item_id(list_id)').eq('state', 'open').neq('by_user', me.id)).catch(() => []);
@@ -773,6 +774,10 @@
   }
   const newTile = '<button class="tile new" data-act="new-list">' + ICONS.plus + 'Nouvelle liste</button>';
 
+  /* accueil : sections rangées dans des tiroirs, ouverts ou fermés comme on les a laissés */
+  const homeDrawerState = () => { try { return JSON.parse(localStorage.getItem('homeDrawers') || '{}'); } catch { return {}; } };
+  const homeDrawerSave = (k, open) => { try { localStorage.setItem('homeDrawers', JSON.stringify({ ...homeDrawerState(), [k]: open })); } catch { /* ignoré */ } };
+  const homeDrawer = (k, title, n, inner) => `<details class="drawer hd" data-hd="${k}" ${homeDrawerState()[k] ? 'open' : ''}><summary><span>${title}</span><em>${n}</em></summary><div class="dbody">${inner}</div></details>`;
   /* Chez mes proches : une carte par personne (prénom en grand, groupes dessous, listes en pastilles) */
   function peopleHtml(lists, pend = new Map()) {
     const by = new Map();
@@ -820,13 +825,13 @@
         ...bdays.map((b) => ({ t: 'Anniversaire de ' + b.name, sub: fmtDay(b.day), n: b.n })),
         ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
-      const bdayHtml = evRows.length ? `<h2 class="section-title">Prochains événements</h2><div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>` : '';
+      const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
       v.innerHTML = quickBar('inbox') + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).map((l) => bigTile(l, 0)).join('')}</div>
-        <div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>
-        <h2 class="section-title">Chez mes proches</h2>
-        ${others.length ? peopleHtml(others, pend.byList) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>'}`;
+        ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
+        ${homeDrawer('others', 'Chez mes proches', new Set(others.map((l) => l.for_user_id || l.owner_id)).size, others.length ? peopleHtml(others, pend.byList) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>')}`;
+      v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
 
