@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.29 — 2026-12-13 — Profil dans le mode simple
+### Nouveautés
+- Le mode simple a un bouton Mon profil pour renseigner sa taille de haut, de bas, sa pointure et ses couleurs
+- Un gros bouton permet de passer à l'affichage complet depuis ce profil
+
 ## 0.28 — 2026-12-13 — Mode simple
 ### Nouveautés
 - Nouveau mode simple pour les personnes peu à l'aise avec le téléphone, à activer dans Réglages sur l'appareil concerné

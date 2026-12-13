@@ -800,3 +800,5 @@ body.simple main { gap: 16px; padding-top: 10px; }
 .sprice { font-weight: 700; }
 a.sbtn { text-align: center; text-decoration: none; }
 a.sbtn.ghost { margin-top: 0; }
+
+.sbig.mini { background: transparent; color: var(--ink); border: 3px solid var(--ink); padding: 18px 22px; font-size: 1.35rem; }

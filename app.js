@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.28';
+  const APP_VERSION = '0.29';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2323,6 +2323,21 @@
     's-del': async (el) => { closeModal(); try { await q(sb.from('items').delete().eq('id', el.dataset.id)); toast('C’est enlevé'); } catch (e) { fail(e); } refresh(); },
     's-res': async (el) => { busy(el); try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast('C’est noté, tu t’en occupes'); } catch (e) { fail(e); } refresh(); },
     's-unres': async (el) => { busy(el); try { await q(sb.from('reservations').delete().eq('item_id', el.dataset.id).eq('user_id', me.id)); toast('C’est annulé'); } catch (e) { fail(e); } refresh(); },
+    's-save-prof': async (el) => {
+      busy(el);
+      try {
+        const old = (await q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()).catch(() => null)) || {};
+        const g = (id) => ($('#' + id)?.value || '').trim();
+        const sizes = { ...(old.sizes || {}), top: g('pTop') || undefined, bottom: g('pBottom') || undefined };
+        Object.keys(sizes).forEach((k) => sizes[k] === undefined && delete sizes[k]);
+        const extra = { ...(old.extra || {}), colors_like: g('pLike') || undefined, colors_avoid: g('pAvoid') || undefined };
+        Object.keys(extra).forEach((k) => extra[k] === undefined && delete extra[k]);
+        await q(sb.from('profile_details').upsert({ user_id: me.id, home: old.home || {}, extra, measurements: old.measurements || null, sizes, shoe_size: g('pShoe') || null, tastes: old.tastes || null, hobbies: old.hobbies || null, allergies: old.allergies || null, dislikes: old.dislikes || null }));
+        mySizesCache = null;
+        toast('C’est enregistré');
+      } catch (e) { fail(e); }
+      idle(el);
+    },
     's-on': () => { setSimple(true); location.hash = '#/s'; },
     's-off': () => { setSimple(false); location.hash = '#/'; },
     reserve: async (el) => {
@@ -2497,6 +2512,7 @@
         v.innerHTML = `<a class="sbig" href="#/s/envies"><b>Mes envies</b><small>Ce qui me ferait plaisir</small></a>
           <a class="sbig b2" href="#/s/offrir"><b>Offrir un cadeau</b><small>Voir les idées des autres</small></a>
           <a class="sbig b3" href="#/s/prevu"><b>Ce que j’ai prévu</b><small>Les cadeaux dont je m’occupe</small></a>
+          <a class="sbig mini" href="#/s/profil"><b>Mon profil</b><small>Mes tailles et mes réglages</small></a>
           <button class="slink" data-act="s-off">Passer à l’affichage complet</button>`;
         return;
       }
@@ -2548,6 +2564,18 @@
           }
           return `<div class="sgift">${safeUrl(i.image_url) ? `<img class="spic" src="${esc(safeUrl(i.image_url))}" alt="" loading="lazy">` : ''}<span class="sgt">${esc(i.title)}</span>${i.note ? `<p class="snote2">Précisions : ${esc(i.note)}</p>` : ''}${size}${i.price != null ? `<p class="sprice">Environ ${esc(String(Math.round(i.price)))} €</p>` : ''}${safeUrl(i.url) ? `<a class="sbtn ghost" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">Voir sur le site</a>` : ''}${act}</div>`;
         }).join('') : '<p class="sempty">Pas encore d’idée dans cette liste.</p>';
+        return;
+      }
+      if (sub === 'profil') {
+        const v = sshell('Mon profil', '#/s');
+        if (!quiet) v.innerHTML = loading;
+        const d = (await q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()).catch(() => null)) || {};
+        if (gen !== renderGen) return;
+        const f = (id, label, val, ph) => `<label for="${id}" class="slab">${label}</label><input id="${id}" class="sinput" type="text" autocomplete="off" value="${esc(val || '')}" placeholder="${ph}">`;
+        v.innerHTML = `<p class="sask">Pour que l’on t’offre le bon cadeau.</p>
+          <div class="sadd">${f('pTop', 'Ma taille de haut', d.sizes?.top, 'Par exemple : M')}${f('pBottom', 'Ma taille de bas (pantalon)', d.sizes?.bottom, 'Par exemple : 40')}${f('pShoe', 'Ma pointure', d.shoe_size, 'Par exemple : 39')}${f('pLike', 'Les couleurs que j’aime', d.extra?.colors_like, 'Par exemple : bleu, vert')}${f('pAvoid', 'Les couleurs que je n’aime pas', d.extra?.colors_avoid, 'Par exemple : jaune')}
+          <button class="sbtn" data-act="s-save-prof">Enregistrer</button></div>
+          <h2 class="stitle">Autre affichage</h2><button class="sbtn ghost" data-act="s-off">Passer à l’affichage complet</button>`;
         return;
       }
       if (sub === 'prevu') {
