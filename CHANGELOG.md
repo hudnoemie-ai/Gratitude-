@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.24 — 2026-12-13 — Listes épinglées en carrés
+### Nouveautés
+- Les listes épinglées s'affichent en carrés dans une mosaïque
+- La taille du carré suit le nombre de cadeaux : petit sous 10, moyen de 10 à 29, grand à partir de 30
+
 ## 0.23 — 2026-12-13 — Accueil en tiroirs
 ### Nouveautés
 - Sur l'accueil, les prochains événements, mes listes et chez mes proches sont rangés dans des tiroirs

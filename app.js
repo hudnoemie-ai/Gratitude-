@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.23';
+  const APP_VERSION = '0.24';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -755,7 +755,8 @@
   const WAVE = '<img class="wave" src="hand.png" alt="" width="20" height="20">';
   const wavePill = (n) => `<span class="wpill">${WAVE}${n > 1 ? n + ' demandes de cagnotte' : '1 demande de cagnotte'}</span>`;
   const grpBadges = (l) => (l.grpNames || []).map((g) => `<i class="gb">${esc(g)}</i>`).join('') || `<i class="gb off">${l.visibility === 'private' ? 'Privée' : 'Choisis'}</i>`;
-  const bigTile = (l, pend) => `<div class="bigtile"><a class="tile t-l" href="#/list/${l.id}"><b class="n">${l.items?.[0]?.count ?? 0}</b><span class="t"><strong>${esc(l.title)}</strong><small>${esc(visLabel(l))}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a><button class="pinbtn on" data-act="pin" data-id="${l.id}" data-v="0" aria-label="Désépingler">${ICONS.pin}</button>${pend ? wavePill(pend) : ''}</div>`;
+  const bigSize = (n) => (n >= 30 ? 'l' : n >= 10 ? 'm' : 's');
+  const bigTile = (l, pend) => `<div class="bigtile sz-${bigSize(l.items?.[0]?.count ?? 0)}"><a class="tile t-l" href="#/list/${l.id}"><b class="n">${l.items?.[0]?.count ?? 0}</b><span class="t"><strong>${esc(l.title)}</strong><small>${esc(visLabel(l))}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a><button class="pinbtn on" data-act="pin" data-id="${l.id}" data-v="0" aria-label="Désépingler">${ICONS.pin}</button>${pend ? wavePill(pend) : ''}</div>`;
   const band = (l, pend) => `<div class="band"><a href="#/list/${l.id}"><strong>${esc(l.title)}</strong><span class="gbs">${grpBadges(l)}</span>${pend ? `<span class="wmini">${WAVE}</span>` : ''}<b class="count">${l.items?.[0]?.count ?? 0}</b></a><button class="pinbtn" data-act="pin" data-id="${l.id}" data-v="1" aria-label="Épingler en grande tuile">${ICONS.pin}</button></div>`;
   async function pendingPots() {
     const pots = await q(sb.from('pots').select('item_id, by_user, it:item_id(list_id)').eq('state', 'open').neq('by_user', me.id)).catch(() => []);
