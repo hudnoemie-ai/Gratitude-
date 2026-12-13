@@ -6,7 +6,7 @@
   const root = document.getElementById('app');
   let sb = null, me = null, profile = null, channel = null;
   let renderGen = 0, routeId = 0, rerender = null, cur = null;
-  const ui = { bucket: 'all', sort: 'fav', cat: 'all', limit: 30, limitFor: null, lot: null };
+  const ui = { bucket: 'all', sort: 'fav', cat: 'all', limit: 30, limitFor: null, lot: null, sel: null };
   let mySizesCache = null;
 
   /* ------------------------------------------------------------ utilitaires */
@@ -64,6 +64,15 @@
     copy: ic('M9 9h11v11H9z|M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1')
   };
 
+  function toastUndo(msg, undo) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.style.pointerEvents = 'auto';
+    t.innerHTML = `<span>${esc(msg)}</span> <button class="btn small" style="margin-left:10px" type="button">Annuler</button>`;
+    document.body.appendChild(t);
+    const done = () => { t.classList.add('out'); setTimeout(() => t.remove(), 400); };
+    $('button', t).onclick = async () => { done(); try { await undo(); } catch (e) { fail(e); } };
+    setTimeout(done, 6500);
+  }
   function toast(msg) {
     const t = document.createElement('div');
     t.className = 'toast'; t.textContent = msg;
@@ -152,7 +161,7 @@
     { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
     { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
     { s: () => DEMO_SCREENS.list(), id: 'ajout', k: 'quick', t: 'Ajoute des idées', p: 'Tape une idée ici et valide avec <b>+</b>. L’icône <b>appareil photo</b> prend une photo en magasin en un appui. Le bouton flottant <b>Ajouter</b> propose Photo, <b>Lien</b> (l’appli récupère la photo, le nom et le prix toute seule) ou Note rapide. Appuie ici.' },
-    { s: () => DEMO_SCREENS.list(), id: 'menu', k: 'menu', t: 'Modifier ou supprimer', p: 'Le menu <b>⋯</b> de chaque carte permet de <b>modifier</b> ou de <b>supprimer</b> un cadeau (avec une confirmation avant de supprimer). Appuie dessus.' },
+    { s: () => DEMO_SCREENS.list(), id: 'menu', k: 'menu', t: 'Modifier, déplacer, supprimer', p: 'Le menu <b>⋯</b> de chaque carte permet de <b>modifier</b>, de <b>déplacer vers une autre liste</b> ou de <b>supprimer</b> un cadeau. Pour en déplacer plusieurs d’un coup, utilise <b>Sélectionner</b> en haut de la liste. Appuie dessus.' },
     { s: () => DEMO_SCREENS.home({ pinned: false }), id: 'pin', k: 'pin', t: 'Épingle ta liste principale', p: 'La punaise met une liste <b>en grande tuile tout en haut</b> de l’accueil. Les autres restent en bandeaux compacts. Appuie sur la punaise.' },
     { s: () => DEMO_SCREENS.groups(), k: 'code', t: 'Invite tes proches', p: 'Dans <b>Groupes</b>, chaque groupe a un <b>code d’invitation</b> : donne-le à tes proches pour qu’ils rejoignent le groupe et voient tes listes. Appuie sur le code.' },
     { s: () => DEMO_SCREENS.friend(), id: 'fichemaison', k: 'fiche', t: 'La fiche de la personne', p: 'Sur la liste de quelqu’un, <b>Voir sa fiche</b> montre ses tailles, ses goûts, ses allergies. À consulter avant d’acheter. Appuie dessus.' },
@@ -214,7 +223,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.14';
+  const APP_VERSION = '0.15';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -285,6 +294,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-13', big: false, date: '13 décembre 2026', title: 'Déplacer des cadeaux', items: [
+      { t: 'Changer un cadeau de liste', p: 'Dans le menu ⋯ d’un cadeau, « Déplacer vers… » le range dans une autre de tes listes. Avec « Sélectionner » en haut de la liste, tu en déplaces plusieurs d’un coup, et tu peux annuler juste après.', step: 'menu' }
+    ] },
     { id: '2026-12-09', big: false, date: '9 décembre 2026', title: 'Composer un lot', items: [
       { t: 'Composer un lot', p: 'Sur la liste d’un proche, « Composer un lot » te laisse cocher plusieurs cadeaux pour un montant. Une barre affiche le total et ce qu’il reste, les cadeaux trop chers se grisent, et « Je prends ce lot » réserve tout d’un coup.', step: 'take' }
     ] },
@@ -858,7 +870,7 @@
     return out.sort((a, b) => (a.favorite === b.favorite ? byNew(a, b) : a.favorite ? -1 : 1));
   }
 
-  function itemCard(it, r, isOwner, canEdit, lot) {
+  function itemCard(it, r, isOwner, canEdit, lot, sel) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
@@ -888,7 +900,10 @@
       icons = slot('') + slot(chatB) + slot(menuB);
     }
     const lotable = !!lot && !isOwner && !r && !potOpen;
-    const foot = lotable
+    const selable = !!sel && canEdit;
+    const foot = selable
+      ? `<button class="btn small block lotbtn" data-act="sel-toggle" data-id="${it.id}">Sélectionner</button>`
+      : lotable
       ? `<button class="btn small block lotbtn" data-act="lot-toggle" data-id="${it.id}">Ajouter au lot</button>`
       : `${top}<div class="icons">${icons}</div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
@@ -930,9 +945,11 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit } = cur;
-    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; }
+    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; }
     const resBy = new Map(res.map((r) => [r.item_id, r]));
     const lotOn = !isOwner && !!ui.lot && ui.lot.listId === list.id;
+    const selOn = canEdit && !!ui.sel && ui.sel.listId === list.id;
+    if (selOn) { const have = new Set(items.map((i) => i.id)); ui.sel.ids = new Set([...ui.sel.ids].filter((id) => have.has(id))); }
     if (lotOn) { const free = new Set(items.filter((i) => !resBy.has(i.id) && !(cur.pots || []).some((p) => p.item_id === i.id && p.state === 'open')).map((i) => i.id)); ui.lot.ids = new Set([...ui.lot.ids].filter((id) => free.has(id))); }
     const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
@@ -955,13 +972,42 @@
     v.innerHTML = `${sub}
       ${canEdit ? quickBar(list.id, true) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${catChips}
-      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
+      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}${canEdit && !selOn && items.length > 1 ? '<button class="btn small" data-act="sel-start" style="margin-right:auto">Sélectionner</button>' : ''}<small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
         : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
-      ${canEdit && !lotOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
+      ${canEdit && !lotOn && !selOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
+      ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button><button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
     if (lotOn) lotSync();
+    if (selOn) selSync();
+  }
+
+  /* Sélection : on coche des cadeaux de sa liste pour les déplacer dans une autre liste */
+  function selSync() {
+    const S = ui.sel;
+    if (!S) return;
+    $$('.item[data-id]').forEach((a) => {
+      const on = S.ids.has(a.dataset.id), bt = $('.lotbtn', a);
+      a.classList.toggle('inlot', on);
+      if (bt) { bt.classList.toggle('primary', on); bt.textContent = on ? 'Sélectionné ✓' : 'Sélectionner'; }
+    });
+    const n = S.ids.size;
+    const nEl = $('#selN'), go = $('#selGo');
+    if (nEl) nEl.textContent = n ? `${n} cadeau${n > 1 ? 'x' : ''} sélectionné${n > 1 ? 's' : ''}` : 'Coche les cadeaux à déplacer';
+    if (go) go.disabled = !n;
+  }
+  const VIS_RANK = { private: 0, restricted: 1, group: 2 };
+  async function movePick(ids) {
+    const here = cur.list;
+    let lists;
+    try { lists = (await q(sb.from('lists').select('id,title,visibility,for_user_id,for_name,occasion').eq('owner_id', me.id).order('created_at', { ascending: false }))).filter((l) => l.id !== here.id); }
+    catch (e) { return fail(e); }
+    if (!lists.length) return toast('Tu n’as pas d’autre liste : crées-en une d’abord.');
+    const lab = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? 'Groupe' : 'Personnes choisies');
+    const body = openModal(`Déplacer ${ids.length > 1 ? ids.length + ' cadeaux' : 'ce cadeau'} vers…`, lists.map((l) => `<button class="btn block" style="margin-top:8px;text-align:left" data-act="move-go" data-to="${l.id}">${esc(l.title)} <small style="opacity:.7">· ${lab(l)}${forWho(l) ? ' · pour ' + esc(forWho(l)) : ''}</small></button>`).join(''));
+    body.dataset.ids = ids.join(',');
+    body.__lists = lists;
   }
 
   /* Lot : on coche plusieurs cadeaux pour rester dans un montant, puis on les réserve d'un coup */
@@ -1827,6 +1873,31 @@
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
     chip: (el) => { ui.bucket = el.dataset.b; ui.limit = 30; paintList(); },
     'more-items': () => { ui.limit += 40; paintList(); },
+    'sel-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    'sel-stop': () => { ui.sel = null; paintList(); },
+    'sel-toggle': (el) => { const S = ui.sel; if (!S) return; S.ids.has(el.dataset.id) ? S.ids.delete(el.dataset.id) : S.ids.add(el.dataset.id); selSync(); },
+    'sel-move': () => { if (ui.sel && ui.sel.ids.size) movePick([...ui.sel.ids]); },
+    'move-pick': (el) => { closeModal(); movePick([el.dataset.id]); },
+    'move-go': async (el) => {
+      const modal = el.closest('[data-ids]') || $('[data-ids]');
+      const ids = (modal?.dataset.ids || '').split(',').filter(Boolean);
+      const dest = (modal?.__lists || []).find((l) => l.id === el.dataset.to);
+      if (!ids.length || !dest) return;
+      const from = cur.list;
+      if ((VIS_RANK[dest.visibility] ?? 0) > (VIS_RANK[from.visibility] ?? 0) && !confirm(`« ${dest.title} » est plus visible que « ${from.title} » : ${ids.length > 1 ? 'ces cadeaux seront visibles' : 'ce cadeau sera visible'} par ${dest.visibility === 'group' ? 'son groupe' : 'les personnes choisies'}. Continuer ?`)) return;
+      busy(el);
+      try {
+        await q(sb.from('items').update({ list_id: dest.id }).in('id', ids));
+      } catch (e) { idle(el); return fail(e); }
+      closeModal();
+      cur.items = cur.items.filter((i) => !ids.includes(i.id));
+      ui.sel = null; paintList();
+      toastUndo(`${ids.length} cadeau${ids.length > 1 ? 'x déplacés' : ' déplacé'} vers « ${dest.title} »`, async () => {
+        await q(sb.from('items').update({ list_id: from.id }).in('id', ids));
+        toast('Remis dans la liste');
+        refresh();
+      });
+    },
     'lot-start': () => { ui.lot = { listId: cur.list.id, ids: new Set(), budget: lotBudget0() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
     'lot-stop': () => { ui.lot = null; paintList(); },
     'lot-toggle': (el) => { const L = ui.lot; if (!L) return; L.ids.has(el.dataset.id) ? L.ids.delete(el.dataset.id) : L.ids.add(el.dataset.id); lotSync(); },
@@ -1894,7 +1965,7 @@
     },
     'item-menu': (el) => {
       const id = el.dataset.id;
-      const body = openModal('Options', `<button class="btn block" data-act="edit-item" data-id="${id}">${ICONS.edit} Modifier</button><button class="btn danger block" data-act="del-item" data-id="${id}" style="margin-top:8px">${ICONS.trash} Supprimer</button>`);
+      const body = openModal('Options', `<button class="btn block" data-act="edit-item" data-id="${id}">${ICONS.edit} Modifier</button><button class="btn block" data-act="move-pick" data-id="${id}" style="margin-top:8px">${ICONS.list || ICONS.gift} Déplacer vers…</button><button class="btn danger block" data-act="del-item" data-id="${id}" style="margin-top:8px">${ICONS.trash} Supprimer</button>`);
     },
     pin: async (el) => {
       const on = el.dataset.v === '1';

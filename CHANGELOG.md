@@ -7,6 +7,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.15 — 2026-12-13 — Déplacer des cadeaux
+### Nouveautés
+- Le menu d'un cadeau propose « Déplacer vers… » pour le ranger dans une autre de ses listes
+- « Sélectionner » en haut d'une liste permet de déplacer plusieurs cadeaux d'un coup
+- Un bouton « Annuler » permet de tout remettre en place juste après un déplacement
+- Une confirmation s'affiche quand la liste d'arrivée est visible par plus de monde
+
 ## 0.14 — 2026-12-13 — Roue visible pour les liens
 ### Nouveautés
 - Quand on colle un lien, un grand logo tourne à la place de l'image pendant que l'appli cherche l'image, le nom et le prix
