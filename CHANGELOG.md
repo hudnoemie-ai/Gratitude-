@@ -1,11 +1,22 @@
 # Gratitude
 
 ## À venir
+- Piste : couper les notifications d'un groupe précis
+- Piste : système de médailles
 - Tester à deux comptes : temps réel, partage, Secret Santa, suppression de compte
 - Remplacer les liens Youpili de « Mes envies » par les vrais liens des boutiques
 - Ajouter le fichier du schéma de base de données au dépôt
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
+
+## 0.17 — 2026-12-13 — Notifications sur le téléphone
+### Nouveautés
+- Notification sur le téléphone, même appli fermée, quand quelqu'un réserve un cadeau dans une liste que l'on voit
+- Notification quand une idée est ajoutée à une liste partagée, ou pour une cagnotte ou un message
+- La personne pour qui est une liste ne reçoit jamais la notification de réservation
+- Réglages → Notifications : activer sur ce téléphone, choisir les types reçus, envoyer un test
+- Un clic sur la notification ouvre directement la liste concernée
+- Une réservation apparaît aussi dans la cloche et le bandeau de l'appli
 
 ## 0.16 — 2026-12-13 — Tailles automatiques
 ### Correctifs

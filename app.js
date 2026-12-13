@@ -171,7 +171,7 @@
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
     { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne, y compris pour celles dont tu as fait la liste toi-même (Papa…), un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
-    { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message). Les cagnottes et messages restent dans la <b>cloche</b>. On ne te dit jamais qui a réservé quoi. Appuie sur la cloche.' },
+    { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message, réservation). Active aussi les <b>notifications du téléphone</b> dans Réglages : tu es prévenu même appli fermée. Elles restent dans la <b>cloche</b>. On ne te prévient jamais d’une réservation sur ta propre liste. Appuie sur la cloche.' },
     { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), <b>thème de fête</b> (Noël, Saint-Valentin, fêtes des mères et des pères, ton anniversaire), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
   ];
@@ -223,7 +223,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.16';
+  const APP_VERSION = '0.17';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -252,6 +252,75 @@
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  /* ---- notifications push (téléphone) ---- */
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STANDALONE = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const b64u = (s) => { const r = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  async function pushSub() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+    try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch { return null; }
+  }
+  async function pushState() {
+    if (IOS && !STANDALONE()) return 'ios-install';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    return Notification.permission === 'granted' && await pushSub() ? 'on' : 'off';
+  }
+  async function pushSave(sub) {
+    const j = sub.toJSON();
+    await q(sb.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }));
+  }
+  async function pushEnable() {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('denied');
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { data, error } = await sb.functions.invoke('send-push', { body: { action: 'key' } });
+      if (error || !data?.key) throw error || new Error('key');
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(data.key) });
+    }
+    await pushSave(sub);
+  }
+  async function pushOff() {
+    const sub = await pushSub();
+    if (!sub) return;
+    try { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); } catch { /* ignoré */ }
+    try { await sub.unsubscribe(); } catch { /* ignoré */ }
+  }
+  // déconnexion : ce téléphone ne reçoit plus les notifications de ce compte (il se rattache à la prochaine connexion)
+  async function pushDetach() {
+    const sub = await pushSub();
+    if (sub) await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+  }
+  // à chaque ouverture : rattache ce téléphone au compte connecté (changement de compte, abonnement renouvelé)
+  async function pushSync() {
+    if (!me || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const sub = await pushSub();
+    if (sub) await pushSave(sub).catch(() => {});
+  }
+  const PUSH_KINDS = [['res', 'Réservations', 'Quelqu’un réserve un cadeau dans une liste que tu vois (jamais pour toi)'], ['idea', 'Nouvelles idées', 'Un cadeau est ajouté à une liste partagée avec toi'], ['pot', 'Cagnottes et messages', 'Une cagnotte est proposée, un message est écrit sur un cadeau']];
+  async function drawPush() {
+    const el = $('#pushCard');
+    if (!el) return;
+    const st = await pushState();
+    if (!$('#pushCard')) return;
+    const prefs = profile?.notif_prefs || {};
+    const msg = {
+      'ios-install': 'Sur iPhone, ajoute d’abord Gratitude à l’écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite l’appli depuis son icône et reviens ici.',
+      unsupported: 'Ce navigateur ne gère pas les notifications. Essaie avec Chrome ou Safari à jour.',
+      denied: 'Les notifications sont bloquées pour Gratitude. Autorise-les dans les réglages du téléphone (notifications du navigateur ou de l’appli), puis reviens ici.'
+    }[st];
+    el.innerHTML = msg ? `<p class="hint">${msg}</p>`
+      : st === 'off' ? `<button class="btn block primary" data-act="push-on">Activer sur ce téléphone</button><p class="hint" style="margin-top:10px">Tu seras prévenu même quand l’appli est fermée.</p>`
+      : `<p class="muted" style="margin-bottom:8px">Activées sur ce téléphone ✓</p>
+        ${PUSH_KINDS.map(([k, n, h]) => `<div style="margin-top:14px"><label class="check"><input type="checkbox" data-pref="${k}" ${prefs[k] === false ? '' : 'checked'}> ${n}</label><p class="hint" style="margin-top:6px">${h}</p></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn grow" data-act="push-test">Envoyer un test</button><button class="btn grow" data-act="push-off">Désactiver</button></div>`;
+    $$('[data-pref]', el).forEach((c) => c.onchange = async () => {
+      const next = { ...(profile.notif_prefs || {}), [c.dataset.pref]: c.checked };
+      try { await q(sb.from('profiles').update({ notif_prefs: next }).eq('id', me.id)); profile.notif_prefs = next; } catch (e) { c.checked = !c.checked; fail(e); }
+    });
+  }
+
   async function viewSettings() {
     const gen = ++renderGen;
     const v = shell({ title: 'Réglages', back: '#/profile', tab: 'profile' });
@@ -276,6 +345,7 @@
       <h2 class="section-title">Notifications</h2>
       <div class="card"><label class="check"><input type="checkbox" id="bannerOn" ${nb ? '' : 'checked'}> Afficher le bandeau en haut de l’appli</label>
         <p class="hint" style="margin-top:10px">Le bandeau saumon prévient quand l’appli est ouverte. Si tu le coupes, tout reste dans la cloche (cagnottes et messages).</p></div>
+      <div class="card" id="pushCard"><p class="hint">Chargement…</p></div>
       <h2 class="section-title">Compte</h2>
       <div class="card"><p class="muted" style="margin-bottom:10px">${esc(me.email || '')}</p><button class="btn block" data-act="logout">Me déconnecter</button></div>
       <details class="card danger-zone"><summary>Supprimer mon compte</summary>
@@ -289,11 +359,15 @@
       <button class="card bilan-link" data-act="legal" style="width:100%;text-align:left;font:inherit"><strong>Mentions légales et confidentialité</strong><small>Qui édite l’appli, quelles données, tes droits</small></button>
       <p class="muted" style="text-align:center;font-size:.8rem">© 2026 Isara · Gratitude · version ${APP_VERSION}</p>`;
     $('#bannerOn', v).onchange = (e) => localStorage.setItem('noBanner', e.target.checked ? '0' : '1');
+    drawPush();
   }
 
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-13b', big: false, date: '13 décembre 2026', title: 'Notifications sur le téléphone', items: [
+      { t: 'Prévenu même appli fermée', p: 'Dans Réglages → Notifications, « Activer sur ce téléphone ». Tu reçois une notification quand quelqu’un réserve un cadeau dans une liste que tu vois, quand une idée est ajoutée à une liste partagée, ou pour une cagnotte ou un message. Tu choisis ce que tu veux recevoir, et un bouton envoie un test. Jamais de notification de réservation sur ta propre liste. Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil.', step: 'notif' }
+    ] },
     { id: '2026-12-13', big: false, date: '13 décembre 2026', title: 'Déplacer des cadeaux', items: [
       { t: 'Changer un cadeau de liste', p: 'Dans le menu ⋯ d’un cadeau, « Déplacer vers… » le range dans une autre de tes listes. Avec « Sélectionner » en haut de la liste, tu en déplaces plusieurs d’un coup, et tu peux annuler juste après.', step: 'menu' }
     ] },
@@ -2174,7 +2248,22 @@
       await q(sb.from('groups').delete().eq('id', cur.group.id));
       location.hash = '#/groups';
     },
-    logout: async () => { await sb.auth.signOut(); me = null; profile = null; cur = null; location.hash = '#/'; route(); }
+    'push-on': async (el) => {
+      busy(el);
+      try { await pushEnable(); toast('Notifications activées'); } catch (e) { if (e.message !== 'denied') fail(e); }
+      drawPush();
+    },
+    'push-off': async (el) => { busy(el); await pushOff(); toast('Notifications désactivées sur ce téléphone'); drawPush(); },
+    'push-test': async (el) => {
+      busy(el);
+      try {
+        const { data, error } = await sb.functions.invoke('send-push', { body: { action: 'test' } });
+        if (error) throw error;
+        toast(data?.sent ? 'Test envoyé, regarde ton téléphone' : 'Rien n’est parti : désactive puis réactive les notifications');
+      } catch (e) { fail(e); }
+      drawPush();
+    },
+    logout: async () => { await pushDetach().catch(() => {}); await sb.auth.signOut(); me = null; profile = null; cur = null; location.hash = '#/'; route(); }
   };
 
   document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('form.qa'); if (f) { e.preventDefault(); quickAdd(f); } });
@@ -2327,7 +2416,11 @@
   /* ------------------------------------------------------------ démarrage */
   async function init() {
     captureShare();
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+      // clic sur une notification pendant que l'appli est ouverte
+      navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.go) location.hash = new URL(e.data.go).hash || '#/'; });
+    }
     if (!cfg.SUPABASE_URL || /VOTRE/.test(cfg.SUPABASE_URL) || !cfg.SUPABASE_ANON_KEY || /VOTRE/.test(cfg.SUPABASE_ANON_KEY)) return renderSetup();
     if (!window.supabase) { root.innerHTML = '<p class="empty">Impossible de charger Supabase (connexion internet ?).</p>'; return; }
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
@@ -2348,7 +2441,7 @@
     await route();
     if (me && profile && !profile.tour_done) { markNewsSeen(); setTimeout(() => openTour(), 700); }
     else if (me && profile && lastBig() && profile.news_seen !== lastBig().id) setTimeout(() => openNews(false), 900);
-    if (me && profile) { runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => refreshNotifs()).subscribe(); }
+    if (me && profile) { pushSync().catch(() => {}); runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => refreshNotifs()).subscribe(); }
   }
   init();
 })();

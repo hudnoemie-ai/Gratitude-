@@ -1,6 +1,6 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v53';
+const CACHE = 'gratitude-v54';
 const SHELL = ['./', 'index.html', 'style.css', 'theme-core.js', 'app.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png', 'decor/noel.png', 'decor/valentin.png', 'decor/meres.png', 'decor/peres.png', 'decor/anniv.png'];
 
 self.addEventListener('install', (e) => {
@@ -34,4 +34,34 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(req).then((r) => r || caches.match('index.html')))
   );
+});
+
+// Notifications push : réservation, nouvelle idée, cagnotte, message.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
+    // appli déjà ouverte : le bandeau suffit (sur iPhone, une notification doit toujours s'afficher)
+    if (!ios && wins.some((w) => w.visibilityState === 'visible')) return;
+    await self.registration.showNotification(d.title || 'Gratitude', {
+      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url: d.url || '#/' }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '#/', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (wins.length) {
+      const w = wins[0];
+      try { await w.focus(); } catch { /* ignoré */ }
+      try { await w.navigate(url); } catch { w.postMessage({ go: url }); }
+      return;
+    }
+    await self.clients.openWindow(url);
+  })());
 });
