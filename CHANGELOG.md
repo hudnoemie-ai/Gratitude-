@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.23 — 2026-12-13 — Accueil en tiroirs
+### Nouveautés
+- Sur l'accueil, les prochains événements, mes listes et chez mes proches sont rangés dans des tiroirs
+- Les listes épinglées restent toujours visibles
+- Chaque tiroir garde l'état dans lequel on l'a laissé, ouvert ou fermé
+- Le nombre d'éléments s'affiche sur chaque tiroir fermé
+
 ## 0.22 — 2026-12-13 — Version ordinateur
 ### Nouveautés
 - Sur grand écran, le menu passe à gauche et la page utilise toute la largeur

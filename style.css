@@ -737,3 +737,9 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
   .people { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .top, main { max-width: 1400px; }
 }
+
+/* accueil : tiroirs */
+.drawer.hd { border: 2px solid var(--ink); background: var(--surface); padding: 0 14px; }
+.drawer.hd[open] { background: transparent; border-color: var(--line); }
+.drawer.hd > summary { padding: 15px 2px; }
+.drawer.hd .dbody { padding-top: 4px; }
