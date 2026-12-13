@@ -32,16 +32,18 @@ async function config() {
 async function sendTo(userId: string, payload: Record<string, unknown>) {
   const { data: subs } = await sb.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId);
   let sent = 0;
+  const errors: string[] = [];
   await Promise.all((subs || []).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400 });
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
+      errors.push(String(code || (e as Error).message).slice(0, 80));
       if (code === 404 || code === 410) await sb.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
     }
   }));
-  return sent;
+  return { sent, errors, subs: (subs || []).length };
 }
 
 Deno.serve(async (req) => {
@@ -59,10 +61,10 @@ Deno.serve(async (req) => {
     const { data: p } = await sb.from("profiles").select("notif_prefs").eq("id", user_id).maybeSingle();
     const prefs = (p?.notif_prefs || {}) as Record<string, boolean>;
     if (prefs[PREF[kind] || kind] === false) return json({ sent: 0, skipped: "pref" });
-    const sent = await sendTo(user_id, {
+    const r = await sendTo(user_id, {
       title: "Gratitude", body: title, url: list_id ? `#/list/${list_id}` : "#/", tag: `${kind}:${list_id || ""}`,
     });
-    return json({ sent });
+    return json(r);
   }
 
   // 2. appel de l'appli (utilisateur connecté)
@@ -71,8 +73,9 @@ Deno.serve(async (req) => {
   if (!u?.user) return json({ error: "unauthorized" }, 401);
   if (body.action === "key") return json({ key: cfg.vapid_pub });
   if (body.action === "test") {
-    const sent = await sendTo(u.user.id, { title: "Gratitude", body: "Ça marche, tu recevras les notifications ici.", url: "#/settings", tag: "test" });
-    return json({ sent });
+    // force : la notification s'affiche même si l'appli est ouverte
+    const r = await sendTo(u.user.id, { title: "Gratitude", body: "Ça marche, tu recevras les notifications ici.", url: "#/settings", tag: "test", force: true });
+    return json(r);
   }
   return json({ error: "bad request" }, 400);
 });
