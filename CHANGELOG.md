@@ -2,12 +2,23 @@
 
 ## À venir
 - Piste : couper les notifications d'un groupe précis
-- Piste : système de médailles
 - Tester à deux comptes : temps réel, partage, Secret Santa, suppression de compte
 - Remplacer les liens Youpili de « Mes envies » par les vrais liens des boutiques
 - Ajouter le fichier du schéma de base de données au dépôt
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
+
+## 0.19 — 2026-12-13 — Médailles et profil en tiroir
+### Nouveautés
+- 17 médailles à gagner dans le profil, en trois familles : Collection, Offrir et Organisation
+- Collection : 10, 20, 50, 100, 200 et 500 cadeaux ajoutés, sans compter les doublons exacts
+- Offrir : 1, 10, 25 et 50 cadeaux réservés
+- Organisation : premier lot, 10 cadeaux avec un lien, fiche complète, groupe, groupe de 4 personnes ou plus, cagnotte, liste pour un proche sans compte
+- Une médaille gagnée n'est jamais perdue, même si les cadeaux sont supprimés
+- Une fenêtre prévient quand une médaille est débloquée
+- Appuyer sur une médaille montre comment l'obtenir et l'avancement
+- Les médailles déjà méritées au premier affichage sont rangées sans fenêtre
+- La fiche du profil est rangée dans le tiroir « Mon profil », fermé par défaut
 
 ## 0.18 — 2026-12-13 — Test de notification corrigé
 ### Correctifs

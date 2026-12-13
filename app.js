@@ -74,6 +74,7 @@
     setTimeout(done, 6500);
   }
   function toast(msg) {
+    badgeSoon();
     const t = document.createElement('div');
     t.className = 'toast'; t.textContent = msg;
     document.body.appendChild(t);
@@ -145,7 +146,7 @@
       </div></main>${DM.tabs('home')}`,
     fiche: () => `${DM.hdr('Samuel', true)}<main><div class="card" style="display:grid;gap:8px"><h3>Sa fiche</h3><div class="rrow"><span class="grow">Taille haut</span><b>L</b></div><div class="rrow"><span class="grow">Pointure</span><b>43</b></div><div class="rrow"><span class="grow">Il aime</span><b>Bleu, randonnée</b></div><div class="rrow"><span class="grow">Il n’aime pas</span><b>Les peluches</b></div></div><div class="card" style="display:grid;gap:8px"><h3>Maison</h3><div class="rrow"><span class="grow">Housse de couette</span><b>240×260</b><span class="cp">${ICONS.copy}</span></div><div class="rrow"><span class="grow">Coussins</span><b>45×45</b><span class="cp">${ICONS.copy}</span></div></div></main>${DM.tabs('home')}`,
     pot: () => DEMO_SCREENS.friend({ wave: true }) + `<div class="modal" style="z-index:1"><div class="sheet"><div class="sheet-head"><h2>Cagnotte</h2></div><div class="sheet-body"><p class="fiche-item"><b>Casque audio</b><br><small>Prix 79 € · réuni 30 € · reste 49 €</small></p><span class="bar big"><i style="width:38%"></i></span><div class="rrow"><span class="grow">Marie</span><b>30 €</b></div><label>Ma participation (€)<input value="20" disabled></label><button class="btn primary block" data-demo="part">Je participe</button><button class="btn block" style="margin-top:8px">Je ne participe pas</button><button class="btn block" style="margin-top:8px">Je suis partant(e)</button></div></div></div>`,
-    profile: () => `<header class="top"><span class="logo">${LOGO}</span><h1>Mon profil</h1><div class="top-actions"><span class="icon-btn" data-demo="gear">${ICONS.gear}</span><span class="icon-btn bell">${ICONS.bell}</span></div></header><main><div class="card"><p class="muted">Ta fiche : prénom, anniversaire, tailles, goûts…</p></div></main>${DM.tabs('profile')}`,
+    profile: () => `<header class="top"><span class="logo">${LOGO}</span><h1>Mon profil</h1><div class="top-actions"><span class="icon-btn" data-demo="gear">${ICONS.gear}</span><span class="icon-btn bell">${ICONS.bell}</span></div></header><main><div class="card"><p class="muted"><b>Mon profil</b> : ta fiche, prénom, tailles, goûts… dans un tiroir.</p></div><div class="card" data-demo="medals"><p class="muted"><b>Mes médailles</b> · 3/17</p><div style="display:flex;gap:10px"><img src="medailles/collection-01-graine-d-idees.webp" width="54" height="54" alt=""><img src="medailles/offrir-01-premier-geste.webp" width="54" height="54" alt=""><img src="medailles/organisation-04-esprit-d-equipe.webp" width="54" height="54" alt=""></div></div></main>${DM.tabs('profile')}`,
     budget: () => `${DM.hdr('Budget', false)}<main>
       <div class="card bilan-link"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé</small></div>
       <div class="card"><label>Budget global (€)<input value="150" disabled></label></div>
@@ -173,6 +174,7 @@
     { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne, y compris pour celles dont tu as fait la liste toi-même (Papa…), un <b>plafond</b> (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message, réservation). Active aussi les <b>notifications du téléphone</b> dans Réglages : tu es prévenu même appli fermée. Elles restent dans la <b>cloche</b>. On ne te prévient jamais d’une réservation sur ta propre liste. Appuie sur la cloche.' },
     { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), <b>thème de fête</b> (Noël, Saint-Valentin, fêtes des mères et des pères, ton anniversaire), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés et la déconnexion. Appuie dessus.' },
+    { s: () => DEMO_SCREENS.profile(), id: 'medailles', k: 'medals', t: 'Tes médailles', p: 'Sous ton profil, <b>Mes médailles</b> récompensent ce que tu fais : cadeaux ajoutés, cadeaux réservés, groupes, cagnottes… Appuie sur une médaille pour voir comment l’obtenir. Une fenêtre te prévient quand tu en gagnes une. Ta fiche, elle, est rangée dans le tiroir <b>Mon profil</b>.' },
     { outro: true, t: 'À toi de jouer !', p: 'Crée ta première liste puis invite tes proches. Tu peux refaire cette visite à tout moment dans <b>Profil → rouage → Revoir la visite guidée</b>.' }
   ];
   function openTour(startAt) {
@@ -223,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.18';
+  const APP_VERSION = '0.19';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -365,6 +367,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-13c', big: false, date: '13 décembre 2026', title: 'Médailles', items: [
+      { t: 'Des médailles à gagner', p: 'Dans ton profil, 17 médailles récompensent ce que tu fais : ajouter des cadeaux (10, 20, 50, 100, 200, 500), en réserver, créer ou rejoindre un groupe, participer à une cagnotte… Appuie sur une médaille pour voir comment l’obtenir. Une médaille gagnée ne se perd jamais.', step: 'medailles' },
+      { t: 'Profil rangé dans un tiroir', p: 'Ta fiche (photo, tailles, maison, goûts…) est maintenant dans le tiroir « Mon profil », fermé par défaut.', step: 'medailles' }
+    ] },
     { id: '2026-12-13b', big: false, date: '13 décembre 2026', title: 'Notifications sur le téléphone', items: [
       { t: 'Prévenu même appli fermée', p: 'Dans Réglages → Notifications, « Activer sur ce téléphone ». Tu reçois une notification quand quelqu’un réserve un cadeau dans une liste que tu vois, quand une idée est ajoutée à une liste partagée, ou pour une cagnotte ou un message. Tu choisis ce que tu veux recevoir, et un bouton envoie un test. Jamais de notification de réservation sur ta propre liste. Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil.', step: 'notif' }
     ] },
@@ -1784,13 +1790,91 @@
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
 
+  /* ---- médailles ---- */
+  const MEDAL_GROUPS = [['collection', 'Collection'], ['offrir', 'Offrir'], ['organisation', 'Organisation']];
+  const MEDALS = [
+    ['collection-01-graine-d-idees', 'collection', 'Graine d’idées', 'items', 10, '10 cadeaux', 'Ajoute 10 cadeaux à tes listes.'],
+    ['collection-02-premier-carnet', 'collection', 'Premier carnet', 'items', 20, '20 cadeaux', 'Ajoute 20 cadeaux à tes listes.'],
+    ['collection-03-belle-collection', 'collection', 'Belle collection', 'items', 50, '50 cadeaux', 'Ajoute 50 cadeaux à tes listes.'],
+    ['collection-04-grande-collection', 'collection', 'Grande collection', 'items', 100, '100 cadeaux', 'Ajoute 100 cadeaux à tes listes.'],
+    ['collection-05-bibliotheque-de-reves', 'collection', 'Bibliothèque de rêves', 'items', 200, '200 cadeaux', 'Ajoute 200 cadeaux à tes listes.'],
+    ['collection-06-legende-des-envies', 'collection', 'Légende des envies', 'items', 500, '500 cadeaux', 'Ajoute 500 cadeaux à tes listes.'],
+    ['offrir-01-premier-geste', 'offrir', 'Premier geste', 'res', 1, '1 réservé', 'Réserve ton premier cadeau pour quelqu’un.'],
+    ['offrir-02-hotte-pleine', 'offrir', 'Hotte pleine', 'res', 10, '10 réservés', 'Réserve 10 cadeaux pour tes proches.'],
+    ['offrir-03-traineau-charge', 'offrir', 'Traîneau chargé', 'res', 25, '25 réservés', 'Réserve 25 cadeaux pour tes proches.'],
+    ['offrir-04-grand-coeur', 'offrir', 'Grand cœur', 'res', 50, '50 réservés', 'Réserve 50 cadeaux pour tes proches.'],
+    ['organisation-01-premier-lot', 'organisation', 'Premier lot', 'lot', 1, 'Un lot', 'Réserve plusieurs cadeaux d’un coup avec « Composer un lot ».'],
+    ['organisation-02-chasse-aux-liens', 'organisation', 'Chasse aux liens', 'links', 10, '10 liens', 'Ajoute 10 cadeaux avec un lien.'],
+    ['organisation-03-fiche-complete', 'organisation', 'Fiche complète', 'fiche', 1, 'Ta fiche', 'Remplis ta fiche : tailles, goûts et maison.'],
+    ['organisation-04-esprit-d-equipe', 'organisation', 'Esprit d’équipe', 'groups', 1, 'Un groupe', 'Crée ou rejoins un groupe.'],
+    ['organisation-05-tribu-au-complet', 'organisation', 'Tribu au complet', 'tribu', 1, '4 personnes', 'Fais partie d’un groupe d’au moins 4 personnes.'],
+    ['organisation-06-tous-ensemble', 'organisation', 'Tous ensemble', 'pot', 1, 'Une cagnotte', 'Participe à une cagnotte.'],
+    ['organisation-07-pensee-pour-un-proche', 'organisation', 'Pensée pour un proche', 'proche', 1, 'Une liste', 'Fais une liste pour quelqu’un qui n’a pas de compte.']
+  ].map(([id, g, n, stat, min, lab, d]) => ({ id, g, n, stat, min, lab, d }));
+  const medDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const medImg = (m, w = 92) => `<img src="medailles/${m.id}.webp" alt="" width="${w}" height="${w}" loading="lazy" decoding="async">`;
+  let badgeStats = null, badgeBusy = false, badgeLast = 0, badgeTimer = null;
+  async function badgeCheck(force) {
+    if (!me || !profile || badgeBusy || (!force && Date.now() - badgeLast < 4000)) return badgeStats;
+    badgeBusy = true; badgeLast = Date.now();
+    try {
+      const st = await q(sb.rpc('my_badge_stats'));
+      badgeStats = st;
+      const have = profile.badges || {};
+      const today = new Date().toISOString().slice(0, 10);
+      const won = MEDALS.filter((m) => !have[m.id] && (st[m.stat] || 0) >= m.min);
+      // première vérification : les médailles déjà méritées sont rangées sans fanfare
+      if (won.length || !have._init) {
+        const next = { ...have, _init: true };
+        won.forEach((m) => { next[m.id] = today; });
+        await q(sb.from('profiles').update({ badges: next }).eq('id', me.id));
+        profile.badges = next;
+        if (have._init && won.length) badgePop(won);
+      }
+    } catch { /* hors ligne */ }
+    badgeBusy = false;
+    return badgeStats;
+  }
+  const badgeSoon = () => { clearTimeout(badgeTimer); badgeTimer = setTimeout(() => badgeCheck(), 1500); };
+  function badgePop(won) {
+    $('.medpop')?.remove();
+    const m = won[won.length - 1];
+    const el = document.createElement('a');
+    el.className = 'medpop'; el.href = '#/profile';
+    el.innerHTML = `${medImg(m, 56)}<span><b>Médaille débloquée !</b>${esc(m.n)}${won.length > 1 ? ` <small>+ ${won.length - 1} autre${won.length > 2 ? 's' : ''}</small>` : ''}</span>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('on'), 30);
+    const hide = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); };
+    el.onclick = hide; setTimeout(hide, 6500);
+  }
+  function medalsHtml() {
+    const have = profile.badges || {}, st = badgeStats || {};
+    const got = MEDALS.filter((m) => have[m.id]);
+    const last = got.slice().sort((a, b) => have[b.id].localeCompare(have[a.id]) || MEDALS.indexOf(b) - MEDALS.indexOf(a))[0];
+    return `<h2 class="section-title">Mes médailles <span class="medcount">${got.length}/${MEDALS.length}</span></h2>
+      <div class="medhero">${last
+        ? `<button type="button" class="medfeat" data-act="medal" data-id="${last.id}">${medImg(last, 170)}</button><p class="medcap"><b>Obtenue le ${medDate(have[last.id])}</b><span>${esc(last.n)}</span></p>`
+        : '<p class="medcap"><b>Ta première médaille t’attend</b><span>Ajoute un cadeau ou réserve-en un.</span></p>'}</div>
+      ${MEDAL_GROUPS.map(([g, label]) => {
+        const ms = MEDALS.filter((m) => m.g === g);
+        return `<details class="drawer meds" open><summary><span>${label}</span><em>${ms.filter((m) => have[m.id]).length}/${ms.length}</em></summary><div class="dbody"><div class="medgrid">${ms.map((m) => `<button type="button" class="med ${have[m.id] ? 'on' : ''}" data-act="medal" data-id="${m.id}">${medImg(m)}<b>${esc(m.n)}</b><small>${esc(m.lab)}</small></button>`).join('')}</div></div></details>`;
+      }).join('')}`;
+  }
+  function medalModal(id) {
+    const m = MEDALS.find((x) => x.id === id);
+    if (!m) return;
+    const have = (profile.badges || {})[id], n = (badgeStats || {})[m.stat] || 0;
+    const prog = !have && m.min > 1 ? `<div class="medbar"><i style="width:${Math.min(100, Math.round(n / m.min * 100))}%"></i></div><p class="muted">${Math.min(n, m.min)} sur ${m.min} · encore ${Math.max(0, m.min - n)}</p>` : '';
+    openModal(m.n, `<div class="medbig ${have ? 'on' : ''}">${medImg(m, 220)}</div><p style="text-align:center">${esc(m.d)}</p>${have ? `<p class="muted" style="text-align:center">Obtenue le ${medDate(have)}</p>` : prog}`);
+  }
+
   async function viewProfile(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mon profil', tab: 'profile', actions: `<a class="icon-btn" href="#/settings" aria-label="Réglages">${ICONS.gear}</a>` });
     if (!quiet) v.innerHTML = loading;
     try {
       const [d0, resv] = await Promise.all([
-        q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()),
+        q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()).finally(() => badgeCheck(true)),
         q(sb.from('reservations').select('item_id, it:item_id(id, title, price, store, list:list_id(id, title, for_name, owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => [])
       ]);
       const d = d0 || {};
@@ -1801,7 +1885,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = reservationsHtml(resv) + `<form id="profForm" class="card">
+      v.innerHTML = reservationsHtml(resv) + `<details class="drawer prof" id="profDrawer" ${ui.profOpen ? 'open' : ''}><summary><span>Mon profil</span><em>${esc(profile.first_name)}</em></summary><div class="dbody"><form id="profForm">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle est montrée (tailles, maison, goûts…) seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -1843,8 +1927,10 @@
           ${drawer('Allergies', splitList(d.allergies).length, picker('allergies', d.allergies))}
           ${drawer('Ce que je ne veux surtout pas', splitList(d.dislikes).length, picker('dislikes', d.dislikes))}
           <button class="btn primary block" type="submit">Enregistrer</button>
-        </form>
+        </form></div></details>
+        ${medalsHtml()}
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>`;
+      $('#profDrawer').addEventListener('toggle', (e) => { if (e.target === e.currentTarget) ui.profOpen = e.target.open; });
       const f = $('#profForm'), file = $('#avIn');
       let cut = sz.cut === 'h' ? 'h' : 'f', last = { rows: {}, info: [], tips: [], advice: null };
       const readCm = () => Object.fromEntries(CM_ALL.map(([k]) => [k, f.elements['cm_' + k].value.trim()]));
@@ -2248,6 +2334,7 @@
       await q(sb.from('groups').delete().eq('id', cur.group.id));
       location.hash = '#/groups';
     },
+    medal: (el) => medalModal(el.dataset.id),
     'push-on': async (el) => {
       busy(el);
       try { await pushEnable(); toast('Notifications activées'); } catch (e) { if (e.message !== 'denied') fail(e); }
@@ -2338,6 +2425,7 @@
     const rid = ++routeId;
     const hash = location.hash.replace(/^#/, '') || '/';
     lastHash = hash;
+    badgeSoon();
     const [, a, b] = hash.split('/');
     if (!me) { viewCache = {}; if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
     if (!profile) return renderProfileSetup();
