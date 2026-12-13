@@ -724,7 +724,7 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
   .bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .people { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .fab { right: 28px; bottom: 28px; }
-  #season-decor { left: calc(50% + 115px); width: min(calc(100vw - 230px), 1180px); }
+  #season-decor { display: none; }
   #banner { left: 230px; }
   .medpop { left: calc(50% + 115px); bottom: 28px; }
   .lotbar { left: 230px; bottom: 0; }

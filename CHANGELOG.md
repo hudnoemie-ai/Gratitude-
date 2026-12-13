@@ -12,6 +12,7 @@
 ### Nouveautés
 - Sur grand écran, le menu passe à gauche et la page utilise toute la largeur
 - Événements, listes et cartes de proches s'affichent en colonnes
+- Le décor de fond n'apparaît pas sur grand écran
 - L'affichage du téléphone ne change pas
 
 ## 0.21 — 2026-12-13 — 14 nouvelles médailles
