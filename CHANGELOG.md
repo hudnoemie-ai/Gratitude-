@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.25 — 2026-12-13 — Carrés plus propres
+### Correctifs
+- Les listes épinglées n'ont plus que deux tailles de carré, petit sous 20 cadeaux et grand à partir de 20
+- Les carrés sont alignés en colonnes, sans trous
+
 ## 0.24 — 2026-12-13 — Listes épinglées en carrés
 ### Nouveautés
 - Les listes épinglées s'affichent en carrés dans une mosaïque
