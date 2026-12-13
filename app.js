@@ -34,7 +34,7 @@
     const txt = btn.textContent.trim();
     btn.dataset.h = btn.innerHTML;
     btn.innerHTML = SPIN + (txt ? ' ' + esc(txt) : '');
-    busy(btn);
+    btn.setAttribute('disabled', '');
   };
   const idle = (btn) => { if (btn && btn.dataset.h != null) { btn.innerHTML = btn.dataset.h; delete btn.dataset.h; btn.disabled = false; } };
   new MutationObserver((ms) => ms.forEach((m) => { const b = m.target; if (b.dataset && b.dataset.h != null && !b.disabled) idle(b); }))
@@ -214,7 +214,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.12';
+  const APP_VERSION = '0.13';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
