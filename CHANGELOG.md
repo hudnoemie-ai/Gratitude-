@@ -7,6 +7,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.14 — 2026-12-13 — Roue visible pour les liens
+### Nouveautés
+- Quand on colle un lien, un grand logo tourne à la place de l'image pendant que l'appli cherche l'image, le nom et le prix
+
 ## 0.13 — 2026-12-13 — Roue de chargement corrigée
 ### Correctifs
 - Le bouton d'envoi se grise bien pendant le chargement, ce qui évite d'envoyer deux fois
