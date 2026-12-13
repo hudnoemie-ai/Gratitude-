@@ -26,6 +26,19 @@
 
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d.split('|').map((p) => `<path d="${p}"/>`).join('')}</svg>`;
   const LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#f6f8fc" stroke-width="7" stroke-linejoin="round"><rect x="24" y="52" width="72" height="50" rx="6"/><rect x="18" y="38" width="84" height="16" rx="5"/><path d="M60 38C48 14 26 20 38 34 42 38 52 38 60 38Z"/><path d="M60 38C72 14 94 20 82 34 78 38 68 38 60 38Z"/></g><rect x="54" y="38" width="12" height="64" style="fill:var(--logo-rib,#4c9dd4)"/></svg>';
+  /* Roue de chargement : le logo pivote sur lui-même */
+  const SPIN = `<span class="gspin" role="status" aria-label="Chargement">${LOGO}</span>`;
+  const SPIN_BIG = `<span class="gspin big" role="status" aria-label="Chargement">${LOGO}</span>`;
+  const busy = (btn) => {
+    if (!btn || btn.dataset.h != null) return;
+    const txt = btn.textContent.trim();
+    btn.dataset.h = btn.innerHTML;
+    btn.innerHTML = SPIN + (txt ? ' ' + esc(txt) : '');
+    busy(btn);
+  };
+  const idle = (btn) => { if (btn && btn.dataset.h != null) { btn.innerHTML = btn.dataset.h; delete btn.dataset.h; btn.disabled = false; } };
+  new MutationObserver((ms) => ms.forEach((m) => { const b = m.target; if (b.dataset && b.dataset.h != null && !b.disabled) idle(b); }))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['disabled'], subtree: true });
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
@@ -201,7 +214,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.11';
+  const APP_VERSION = '0.12';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -410,7 +423,7 @@
     const f = $('#quickForm', body);
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const btn = $('button[type=submit]', f); btn.disabled = true;
+      const btn = $('button[type=submit]', f); busy(btn);
       try {
         const row0 = { title: f.elements.title.value.trim(), price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null };
         if (!navigator.onLine) { await queueIdea(f.elements.list.value === '__inbox' ? 'inbox' : f.elements.list.value, row0, file); URL.revokeObjectURL(url); closeModal(); return; }
@@ -436,9 +449,10 @@
     const input = form.elements.t, title = input.value.trim();
     if (!title) return;
     input.disabled = true;
+    const sbtn = $('button[type=submit]', form); busy(sbtn);
     try {
-      if (!navigator.onLine) { await queueIdea(form.dataset.target, { title }); input.value = ''; input.disabled = false; return; }
-      if (!(await confirmDup(title, null))) { input.disabled = false; return; }
+      if (!navigator.onLine) { await queueIdea(form.dataset.target, { title }); input.value = ''; input.disabled = false; idle(sbtn); return; }
+      if (!(await confirmDup(title, null))) { input.disabled = false; idle(sbtn); return; }
       let listId = form.dataset.target;
       if (listId === 'inbox') {
         const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id));
@@ -450,10 +464,10 @@
       const h = sizeHint(title);
       const row = await q(sb.from('items').insert({ list_id: listId, title, ...(h ? { note: 'Taille : ' + h } : {}) }).select().single());
       if (cur && cur.list && cur.list.id === listId) { cur.items.unshift(row); paintList(); setTimeout(() => { const i = $('.qa input'); if (i) i.focus(); }, 30); }
-      else { input.value = ''; input.disabled = false; refresh(); }
+      else { input.value = ''; input.disabled = false; idle(sbtn); refresh(); }
     } catch (err) {
       if (isNet(err)) { await queueIdea(form.dataset.target, { title }).catch(fail); input.value = ''; } else fail(err);
-      input.disabled = false;
+      input.disabled = false; idle(sbtn);
     }
   }
 
@@ -542,7 +556,7 @@
     $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('budget', '#/budget', ICONS.wallet, 'Budget') + t('profile', '#/profile', ICONS.user, 'Profil');
     return v;
   }
-  const loading = '<p class="empty">Chargement…</p>';
+  const loading = `<div class="empty loadwrap">${SPIN_BIG}</div>`;
   const errBox = '<p class="empty">Oups, impossible de charger. Réessaie dans un instant.</p>';
 
   /* ------------------------------------------------------------ temps réel */
@@ -586,7 +600,7 @@
         e.preventDefault();
         const f = e.target, msg = (t, ok) => { const m = $('#authMsg'); m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); };
         const email = f.elements.email.value.trim(), password = f.elements.password.value;
-        const btn = $('button[type=submit]', f); btn.disabled = true; msg('');
+        const btn = $('button[type=submit]', f); busy(btn); msg('');
         try {
           if (mode === 'signup') {
             const { data, error } = await sb.auth.signUp({ email, password, options: { data: { first_name: f.elements.first_name.value.trim() } } });
@@ -619,7 +633,7 @@
       </form></div></div>`;
     $('#setupForm').onsubmit = async (e) => {
       e.preventDefault();
-      const f = e.target, btn = $('button', f); btn.disabled = true;
+      const f = e.target, btn = $('button', f); busy(btn);
       try {
         profile = await q(sb.from('profiles').insert({ id: me.id, first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null }).select().single());
         route();
@@ -1023,7 +1037,7 @@
     const doMeta = async () => {
       const u = normUrl(f.elements.url.value);
       if (!u || u === last) return;
-      last = u; ms.textContent = 'Recherche de l’image, du nom et du prix…';
+      last = u; ms.innerHTML = SPIN + ' Recherche de l’image, du nom et du prix…';
       try {
         const m = await fetchMeta(u);
         if (!f.elements.title.value.trim() && m.title) f.elements.title.value = m.title.slice(0, 160);
@@ -1041,7 +1055,7 @@
     $('#noImage', body).onclick = () => { st.image = ''; st.file = null; f.elements.image.value = ''; drawPv(''); };
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const btn = $('button[type=submit]', f); btn.disabled = true;
+      const btn = $('button[type=submit]', f); busy(btn);
       try {
         let image = safeUrl(st.image) || null;
         if (st.file) image = await uploadPhoto(st.file);
@@ -1110,7 +1124,7 @@
       if (vis === 'group' && !gids.length) return toast('Coche au moins un groupe.');
       const fu = f.elements.for_user.value, fname = f.elements.for_name.value.trim();
       if (fu === '__name' && !fname) return toast('Écris son prénom.');
-      const btn = $('button[type=submit]', f); btn.disabled = true;
+      const btn = $('button[type=submit]', f); busy(btn);
       try {
         const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gids[0] || null, for_user_id: fu && fu !== '__name' ? fu : null, for_name: fu === '__name' ? fname : null, pinned: f.elements.pinned.checked };
         let id = list?.id;
@@ -1759,7 +1773,7 @@
       file.onchange = () => { st.file = file.files[0] || null; if (st.file) toast('Photo prête : enregistre pour valider'); };
       f.onsubmit = async (e) => {
         e.preventDefault();
-        const btn = $('button[type=submit]', f); btn.disabled = true;
+        const btn = $('button[type=submit]', f); busy(btn);
         try {
           const val = (n) => f.elements[n].value.trim() || null;
           let avatar = profile.avatar_url || null;
@@ -1813,9 +1827,10 @@
     'lot-start': () => { ui.lot = { listId: cur.list.id, ids: new Set(), budget: lotBudget0() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
     'lot-stop': () => { ui.lot = null; paintList(); },
     'lot-toggle': (el) => { const L = ui.lot; if (!L) return; L.ids.has(el.dataset.id) ? L.ids.delete(el.dataset.id) : L.ids.add(el.dataset.id); lotSync(); },
-    'lot-go': async () => {
+    'lot-go': async (el) => {
       const L = ui.lot;
       if (!L || !L.ids.size) return;
+      busy(el);
       const ids = [...L.ids];
       try {
         await q(sb.from('reservations').insert(ids.map((id) => ({ item_id: id, user_id: me.id }))));
@@ -1848,7 +1863,7 @@
       setTimeout(() => f.elements.title.focus(), 150);
       f.onsubmit = async (e) => {
         e.preventDefault();
-        const btn = $('button[type=submit]', f); btn.disabled = true;
+        const btn = $('button[type=submit]', f); busy(btn);
         const row = { title: f.elements.title.value.trim(), note: f.elements.note.value.trim() || null };
         try {
           if (!navigator.onLine) { await queueIdea(listId, row); closeModal(); return; }
@@ -2035,6 +2050,7 @@
     },
     'reserve-go': async (el) => {
       closeModal();
+      if (el && el.tagName === 'BUTTON' && el.isConnected) busy(el);
       try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast('C’est réservé pour toi 🎁'); }
       catch (e) { fail(e); }
       refresh();
@@ -2044,7 +2060,7 @@
       const body = openModal('Nouveau groupe', `<form id="grpForm"><label>Nom du groupe<input name="name" required maxlength="60" placeholder="Famille de maman, Amis, Belle-famille…"></label><button class="btn primary block" type="submit">Créer</button></form>`);
       $('#grpForm', body).onsubmit = async (e) => {
         e.preventDefault();
-        const btn = $('button', e.target); btn.disabled = true;
+        const btn = $('button', e.target); busy(btn);
         try {
           const g = await q(sb.from('groups').insert({ name: e.target.elements.name.value.trim(), owner_id: me.id }).select('id').single());
           closeModal(); location.hash = '#/group/' + g.id;
@@ -2056,7 +2072,7 @@
       const inp = $('input', body); setTimeout(() => { inp.focus(); inp.select(); }, 150);
       $('#renForm', body).onsubmit = async (e) => {
         e.preventDefault();
-        const btn = $('button', e.target); btn.disabled = true;
+        const btn = $('button', e.target); busy(btn);
         try {
           const name = e.target.elements.name.value.trim();
           await q(sb.from('groups').update({ name }).eq('id', cur.group.id));

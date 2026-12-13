@@ -7,6 +7,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.12 — 2026-12-13 — Roue de chargement
+### Nouveautés
+- Le logo pivote sur lui-même pendant les chargements : ouverture de l'appli, listes, ajout d'un cadeau, lecture d'un lien, réservation
+- Le bouton d'envoi affiche le logo qui tourne et se grise pendant l'action
+
 ## 0.11 — 2026-12-09 — Lots de cadeaux
 ### Nouveautés
 - Sur la liste d'un proche, « Composer un lot » permet de cocher plusieurs cadeaux pour un montant
