@@ -287,6 +287,9 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 
 /* ---- proches ---- */
 .people { display: grid; gap: 12px; }
+.bdays { display: grid; gap: 14px; }
+.bigs { display: grid; }
+.bigs:empty { display: none; }
 .person { background: var(--surface); border-left: 6px solid var(--blue); padding: 12px 14px; display: grid; gap: 10px; }
 .person.go { cursor: pointer; }
 .person.go:active { background: var(--soft); }
@@ -691,3 +694,46 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .medpop span { display: grid; gap: 2px; font-size: .92rem; }
 .medpop b { color: #ffcf4a; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .medpop img { animation: none; } }
+
+/* ---- ordinateur : menu à gauche, grille plus large (le téléphone ne change pas) ---- */
+@media (min-width: 1000px) {
+  body { padding-bottom: 0; padding-left: 230px; }
+  .tabs {
+    top: 0; right: auto; width: 230px; bottom: 0; flex-direction: column; justify-content: flex-start; gap: 6px;
+    padding: 84px 14px 14px; border-top: 0; border-right: 2px solid var(--ink);
+  }
+  .tabs::before {
+    content: "Gratitude"; position: absolute; top: 24px; left: 24px; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; color: var(--ink);
+  }
+  .tabs a {
+    flex: none; max-width: none; display: flex; justify-content: flex-start; align-items: center; gap: 14px;
+    padding: 13px 16px; font-size: 1rem;
+  }
+  .tabs a:hover { background: var(--soft); }
+  .tabs a.on { background: var(--soft); }
+  .tabs a.on::before { top: 0; bottom: 0; left: 0; right: auto; width: 5px; height: auto; }
+  .tabs a span { font-size: 1rem; }
+  .top, main { max-width: 1180px; }
+  .top { padding-left: 28px; padding-right: 28px; }
+  main { padding-left: 28px; padding-right: 28px; }
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tile.t-l { grid-column: span 2; }
+  .items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bdays { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bigs { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; }
+  .bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .people { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .fab { right: 28px; bottom: 28px; }
+  #season-decor { display: none; }
+  #banner { left: 230px; }
+  .medpop { left: calc(50% + 115px); bottom: 28px; }
+  .lotbar { left: 230px; bottom: 0; }
+  #view:has(.lotbar) { padding-bottom: 110px; }
+  .toast { bottom: 28px; left: calc(50% + 115px); }
+}
+@media (min-width: 1500px) {
+  .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .items { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .people { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .top, main { max-width: 1400px; }
+}
