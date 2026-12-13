@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.27 — 2026-12-13 — Médailles en tiroir
+### Nouveautés
+- Sur le profil, seule la dernière médaille obtenue s'affiche en grand
+- Toutes les médailles sont rangées dans un tiroir fermé
+
 ## 0.26 — 2026-12-13 — Carrés mieux rangés
 ### Correctifs
 - Les grands carrés passent en premier, les petits se rangent à côté, il reste moins de vide

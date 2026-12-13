@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.26';
+  const APP_VERSION = '0.27';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1885,10 +1885,10 @@
       <div class="medhero">${last
         ? `<button type="button" class="medfeat" data-act="medal" data-id="${last.id}">${medImg(last, 170)}</button><p class="medcap"><b>Obtenue le ${medDate(have[last.id])}</b><span>${esc(last.n)}</span></p>`
         : '<p class="medcap"><b>Ta première médaille t’attend</b><span>Ajoute un cadeau ou réserve-en un.</span></p>'}</div>
-      ${MEDAL_GROUPS.map(([g, label]) => {
+      ${homeDrawer('meds', 'Toutes mes médailles', got.length + '/' + MEDALS.length, MEDAL_GROUPS.map(([g, label]) => {
         const ms = MEDALS.filter((m) => m.g === g);
         return `<details class="drawer meds" open><summary><span>${label}</span><em>${ms.filter((m) => have[m.id]).length}/${ms.length}</em></summary><div class="dbody"><div class="medgrid">${ms.map((m) => `<button type="button" class="med ${have[m.id] ? 'on' : ''}" data-act="medal" data-id="${m.id}">${medImg(m)}<b>${esc(m.n)}</b><small>${esc(m.lab)}</small></button>`).join('')}</div></div></details>`;
-      }).join('')}`;
+      }).join(''))}`;
   }
   function medalModal(id) {
     const m = MEDALS.find((x) => x.id === id);
@@ -1960,6 +1960,7 @@
         </form></div></details>
         ${medalsHtml()}
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>`;
+      v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
       $('#profDrawer').addEventListener('toggle', (e) => { if (e.target === e.currentTarget) ui.profOpen = e.target.open; });
       const f = $('#profForm'), file = $('#avIn');
       let cut = sz.cut === 'h' ? 'h' : 'f', last = { rows: {}, info: [], tips: [], advice: null };
