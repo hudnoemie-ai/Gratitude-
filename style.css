@@ -802,3 +802,21 @@ a.sbtn { text-align: center; text-decoration: none; }
 a.sbtn.ghost { margin-top: 0; }
 
 .sbig.mini { background: transparent; color: var(--ink); border: 3px solid var(--ink); padding: 18px 22px; font-size: 1.35rem; }
+
+/* listes secrètes */
+.band.secret { text-decoration: none; color: var(--ink); justify-content: space-between; padding: 12px; gap: 8px; }
+.band.secret .sl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.band.secret .sl svg { width: 18px; height: 18px; flex: none; }
+.secretgate { text-align: center; }
+.lockbig svg { width: 44px; height: 44px; }
+.codein { text-align: center; font-size: 1.6rem; letter-spacing: .5em; width: 100%; }
+.lockline { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.lockline svg { width: 18px; height: 18px; }
+.secitem { display: flex; align-items: center; gap: 10px; }
+.secitem.done strong { text-decoration: line-through; opacity: .6; }
+.secitem .chk { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: none; flex: none; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+.band.secret strong { max-width: none; }
+.secitem .grow { flex: 1; min-width: 0; }
+.secitem small { display: block; }

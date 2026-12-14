@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.30';
+  const APP_VERSION = '0.31';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -798,17 +798,86 @@
     }).join('')}</div>`;
   }
 
+  /* ------------------------------------------------------------ listes secrètes (code à 6 chiffres vérifié côté serveur) */
+  const secretCodes = {}; // codes gardés en mémoire seulement, effacés à la fermeture de l'appli
+  const secretSaved = () => { try { return JSON.parse(localStorage.getItem('secretSaved') || '[]'); } catch { return []; } };
+  const secretRemember = (id, title) => { try { const l = secretSaved().filter((s) => s.id !== id); l.push({ id, title }); localStorage.setItem('secretSaved', JSON.stringify(l)); } catch { /* ignoré */ } };
+  const secretForget = (id) => { try { localStorage.setItem('secretSaved', JSON.stringify(secretSaved().filter((s) => s.id !== id))); } catch { /* ignoré */ } };
+  const secretErr = (r) => r.error === 'locked' ? `Trop d’essais. Réessaie dans ${r.minutes} min.` : r.error === 'bad' ? `Code incorrect (${r.left} essai${r.left > 1 ? 's' : ''} restant${r.left > 1 ? 's' : ''}).` : r.error === 'none' ? 'Liste introuvable.' : r.error === 'format' ? 'Le code doit faire 6 chiffres.' : r.error === 'title' ? 'Donne un nom à la liste.' : 'Action impossible.';
+  const secretRpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data || {}; };
+  const secretCard = (s, mine) => `<a class="band secret" href="#/secret/${s.id}"><span class="sl">${ICONS.lock}<strong>${esc(s.title)}</strong></span><small>${mine ? 'Créée par toi' : 'Partagée'}</small></a>`;
+  async function secretDrawerHtml() {
+    const mine = await secretRpc('secret_mine', {}).then((r) => (Array.isArray(r) ? r : [])).catch(() => []);
+    const ids = new Set(mine.map((m) => m.id));
+    const other = secretSaved().filter((s) => !ids.has(s.id));
+    return homeDrawer('secret', 'Listes secrètes', mine.length + other.length, `<div class="bands">${mine.map((s) => secretCard(s, true)).join('')}${other.map((s) => secretCard(s, false)).join('')}<button class="band new" data-act="secret-new">${ICONS.plus}<span>Nouvelle liste secrète</span></button></div><p class="hint">Chaque liste est fermée par un code à 6 chiffres. Même les autres membres de l’appli ne peuvent pas la lire sans lui.</p>`);
+  }
+  async function viewSecret(id, quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Liste secrète', back: '#/', tab: 'home' });
+    const code = secretCodes[id];
+    if (!code) {
+      v.innerHTML = `<form class="card secretgate" id="sgForm"><div class="lockbig">${ICONS.lock}</div><h2>Liste secrète</h2><p>Entre le code à 6 chiffres pour l’ouvrir.</p>
+        <input name="code" class="codein" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="••••••" required>
+        <p class="spinner" id="sgErr"></p><button class="btn primary block" type="submit">Ouvrir</button></form>`;
+      const f = $('#sgForm', v);
+      setTimeout(() => f.elements.code.focus(), 150);
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $('button[type=submit]', f); busy(btn);
+        try {
+          const r = await secretRpc('secret_open', { p_id: id, p_code: f.elements.code.value.trim() });
+          if (!r.ok) { $('#sgErr', f).textContent = secretErr(r); f.elements.code.value = ''; idle(btn); return; }
+          secretCodes[id] = f.elements.code.value.trim();
+          secretRemember(id, r.title);
+          route();
+        } catch (er) { fail(er); idle(btn); }
+      };
+      return;
+    }
+    if (!quiet) v.innerHTML = loading;
+    try {
+      const r = await secretRpc('secret_open', { p_id: id, p_code: code });
+      if (gen !== renderGen) return;
+      if (!r.ok) { delete secretCodes[id]; if (r.error === 'none') { secretForget(id); } toast(secretErr(r)); return route(); }
+      const owner = !!r.owner;
+      const url = location.origin + location.pathname + '#/secret/' + id;
+      const items = r.items || [];
+      $('.top h1').textContent = r.title;
+      v.innerHTML = `<div class="card"><p class="lockline">${ICONS.lock} <span>Liste protégée · ${items.filter((i) => !i.done).length} idée${items.filter((i) => !i.done).length > 1 ? 's' : ''}</span></p>
+        <form id="sgAdd" class="row"><input name="title" maxlength="160" placeholder="Ajouter une idée…" autocomplete="off" required><button class="btn primary" type="submit">${ICONS.plus}</button></form></div>
+        <div class="items">${items.map((i) => `<div class="card secitem ${i.done ? 'done' : ''}"><button class="chk" data-act="secret-done" data-id="${i.id}" data-done="${i.done ? 0 : 1}" aria-label="Fait">${i.done ? '✓' : ''}</button><div class="grow"><strong>${esc(i.title)}</strong>${i.note ? `<small>${esc(i.note)}</small>` : ''}${i.price != null ? `<small>${esc(String(i.price))} €</small>` : ''}${i.url && safeUrl(i.url) ? `<small><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">Voir le lien</a></small>` : ''}</div><button class="icon-btn" data-act="secret-del" data-id="${i.id}" aria-label="Supprimer">✕</button></div>`).join('') || '<p class="empty">Rien pour l’instant. Ajoute ta première idée ci-dessus.</p>'}</div>
+        <div class="card"><button class="btn block" data-act="secret-share" data-url="${esc(url)}">Partager (lien + code)</button>
+        ${owner ? `<button class="btn block" data-act="secret-code">Changer le code</button><button class="btn block danger" data-act="secret-delete">Supprimer la liste</button>` : `<button class="btn block" data-act="secret-leave">Retirer de mon écran</button>`}
+        <button class="btn block" data-act="secret-lock">Verrouiller maintenant</button></div>`;
+      cur = { secret: id };
+      $('#sgAdd', v).onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target, t = f.elements.title.value.trim(); if (!t) return;
+        const rr = await secretRpc('secret_add', { p_id: id, p_code: code, p_title: t, p_note: null, p_url: null, p_price: null });
+        if (!rr.ok) { toast(secretErr(rr)); return; }
+        route();
+      };
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+  const secretAsk = (title, label, cb) => {
+    const body = openModal(title, `<form id="sqForm"><label>${label}<input name="code" class="codein" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label><p class="spinner" id="sqErr"></p><button class="btn primary block" type="submit">Valider</button></form>`);
+    const f = $('#sqForm', body); setTimeout(() => f.elements.code.focus(), 150);
+    f.onsubmit = async (e) => { e.preventDefault(); const btn = $('button[type=submit]', f); busy(btn); try { const m = await cb(f.elements.code.value.trim()); if (m) { $('#sqErr', f).textContent = m; idle(btn); } } catch (er) { fail(er); idle(btn); } };
+  };
+
   async function viewHome(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [mine, others, people, evs, pend] = await Promise.all([
+      const [mine, others, people, evs, pend, secretHtml] = await Promise.all([
         q(sb.from('lists').select(`*, items(count), subj:for_user_id(first_name), ${LG}`).eq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
         q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => []),
-        pendingPots()
+        pendingPots(),
+        secretDrawerHtml().catch(() => '')
       ]);
       if (gen !== renderGen) return;
       const seen = new Set();
@@ -831,6 +900,7 @@
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
+        ${secretHtml}
         ${homeDrawer('others', 'Chez mes proches', new Set(others.map((l) => l.for_user_id || l.owner_id)).size, others.length ? peopleHtml(others, pend.byList) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>')}`;
       v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
@@ -2141,6 +2211,42 @@
       };
     },
     'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
+    'secret-new': () => {
+      const body = openModal('Nouvelle liste secrète', `<form id="snForm"><label>Nom de la liste<input name="title" maxlength="80" required placeholder="Ex : surprise anniversaire"></label>
+        <label>Code à 6 chiffres<input name="code" class="codein" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+        <p class="hint">Note-le bien : si tu l’oublies, on ne peut pas le retrouver (tu pourras seulement supprimer la liste).</p><p class="spinner" id="snErr"></p><button class="btn primary block" type="submit">Créer</button></form>`);
+      const f = $('#snForm', body);
+      f.onsubmit = async (e) => {
+        e.preventDefault(); const btn = $('button[type=submit]', f); busy(btn);
+        try {
+          const code = f.elements.code.value.trim();
+          const r = await secretRpc('secret_create', { p_title: f.elements.title.value, p_code: code });
+          if (!r.ok) { $('#snErr', f).textContent = secretErr(r); idle(btn); return; }
+          secretCodes[r.id] = code; closeModal(); location.hash = '#/secret/' + r.id;
+        } catch (er) { fail(er); idle(btn); }
+      };
+    },
+    'secret-done': async (el) => { const id = cur.secret; const r = await secretRpc('secret_set_done', { p_id: id, p_code: secretCodes[id], p_item: el.dataset.id, p_done: el.dataset.done === '1' }); if (!r.ok) toast(secretErr(r)); route(); },
+    'secret-del': async (el) => { if (!confirm('Supprimer cette idée ?')) return; const id = cur.secret; const r = await secretRpc('secret_del_item', { p_id: id, p_code: secretCodes[id], p_item: el.dataset.id }); if (!r.ok) toast(secretErr(r)); route(); },
+    'secret-lock': () => { delete secretCodes[cur.secret]; route(); },
+    'secret-leave': () => { secretForget(cur.secret); delete secretCodes[cur.secret]; location.hash = '#/'; },
+    'secret-share': async (el) => {
+      const text = 'Liste secrète sur Gratitude : ' + el.dataset.url + '\nLe code te sera donné à part.';
+      try { if (navigator.share) { await navigator.share({ title: 'Liste secrète', text, url: el.dataset.url }); return; } } catch (_) { return; }
+      try { await navigator.clipboard.writeText(el.dataset.url); toast('Lien copié. Donne le code à part.'); } catch (_) { prompt('Copie le lien :', el.dataset.url); }
+    },
+    'secret-code': () => {
+      const id = cur.secret;
+      secretAsk('Changer le code', 'Nouveau code à 6 chiffres', async (n) => {
+        const r = await secretRpc('secret_change_code', { p_id: id, p_code: secretCodes[id], p_new: n });
+        if (!r.ok) return secretErr(r);
+        secretCodes[id] = n; closeModal(); toast('Code changé. Préviens les personnes avec qui tu l’as partagé.');
+      });
+    },
+    'secret-delete': async () => {
+      if (!confirm('Supprimer cette liste secrète et tout son contenu ?')) return;
+      const id = cur.secret; await secretRpc('secret_delete', { p_id: id }); secretForget(id); delete secretCodes[id]; location.hash = '#/';
+    },
     'new-list': () => openListForm(null),
     'edit-list': () => openListForm(cur.list),
     'del-list': async () => {
@@ -2628,6 +2734,7 @@
     const vv = $('#view');
     if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
     if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }, { table: 'pots' }, { table: 'contributions' }, { table: 'pot_declines' }, { table: 'pot_partants' }, { table: 'notifications' }] : [])]);
+    if (a === 'secret' && b) return run((qu) => viewSecret(b, qu));
     if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
     if (a === 'groups') return run((qu) => viewGroups(qu), [{ table: 'group_members' }]);
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);

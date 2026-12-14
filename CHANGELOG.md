@@ -8,6 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.31 — 2026-12-14 — Listes secrètes
+### Nouveautés
+- Nouveau tiroir « Listes secrètes » sur l’accueil, fermées par un code à 6 chiffres.
+- Le code est vérifié par le serveur : sans lui, personne ne peut lire la liste, pas même les autres membres de l’appli.
+- Après 5 codes faux, la liste se bloque 15 minutes.
+- Partage par lien, le code se donne à part. Toute personne qui a les deux peut ajouter et cocher des idées.
+- La personne qui a créé la liste peut changer le code ou la supprimer.
+
 ## 0.30 — 2026-12-13 — Carrés plus raisonnables sur ordinateur
 ### Correctifs
 - Sur grand écran, les carrés des listes épinglées gardent une taille fixe au lieu de grossir avec la fenêtre
