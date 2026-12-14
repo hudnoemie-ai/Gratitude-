@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.34 — 2026-12-14 — Audit et réparation du mode hors ligne
+### Correctifs
+- Le fichier du mode hors ligne (service worker) avait été vidé par erreur en 0.32 : il est restauré.
+- Accès inutiles retirés côté base de données pour les visiteurs non connectés.
+
 ## 0.33 — 2026-12-14 — Filtre « Réservés »
 ### Nouveautés
 - Dans la liste de quelqu’un d’autre, une pastille « Réservés » (entre « Tous » et « Priorités ») n’affiche que les cadeaux déjà pris ou en cagnotte.
