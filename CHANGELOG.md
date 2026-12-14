@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.35 — 2026-12-14 — Écran du téléphone
+### Correctifs
+- La page ne peut plus glisser sur le côté ni déborder de l’écran du téléphone.
+
 ## 0.34 — 2026-12-14 — Audit et réparation du mode hors ligne
 ### Correctifs
 - Le fichier du mode hors ligne (service worker) avait été vidé par erreur en 0.32 : il est restauré.
