@@ -157,7 +157,7 @@
   };
   const DEMO_STEPS = [
     { intro: true, t: 'Visite guidée', p: 'On va faire un tour sur une <b>fausse appli</b> (rien n’est enregistré). Appuie sur les éléments qui brillent : je t’explique à quoi ils servent.' },
-    { s: () => DEMO_SCREENS.home(), k: 'new', t: 'Crée une liste', p: 'Une liste, c’est un endroit où ranger des idées de cadeaux : tes envies, ou des idées pour quelqu’un. Appuie sur <b>Nouvelle liste</b>.' },
+    { s: () => DEMO_SCREENS.home(), k: 'new', t: 'Crée une liste', p: 'Une liste, c’est un endroit où ranger des idées de cadeaux : tes envies, ou des idées pour quelqu’un. Appuie sur <b>Nouvelle liste</b>. Tu peux choisir une <b>liste secrète</b> : fermée par un code à 6 chiffres, pour tes envies à toi.' },
     { s: () => DEMO_SCREENS.form(), id: 'form', k: 'for', t: 'Pour qui ?', p: '<b>Pour moi</b> : tes souhaits, tes proches réservent sans que tu voies qui. <b>Pour quelqu’un</b> : tes idées pour une autre personne, qu’elle ne verra jamais. <b>Pour un proche sans compte</b> (Papa…) : tu écris son prénom, tu peux « prendre » ses cadeaux et ils comptent dans ton budget. Appuie ici pour continuer.' },
     { s: () => DEMO_SCREENS.form(), k: 'vis', t: 'Qui peut la voir ?', p: 'Tu coches les <b>groupes</b> (Famille, Amis…) qui verront cette liste. Tu peux en cocher plusieurs. Rien de coché = liste privée. Appuie ici.' },
     { s: () => DEMO_SCREENS.form(), k: 'save', t: 'Enregistre', p: 'Et voilà, la liste existe. Appuie sur <b>Enregistrer</b>.' },
@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.31';
+  const APP_VERSION = '0.32';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -376,6 +376,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-14', big: false, date: '14 décembre 2026', title: 'Listes secrètes', items: [
+      { t: 'Des envies fermées par un code', p: 'Quand tu crées une liste avec le +, tu peux choisir « liste secrète ». Elle est fermée par un code à 6 chiffres, que personne ne peut contourner. Tu la retrouves dans le tiroir « Listes secrètes » de l’accueil. Si tu oublies le code, on ne peut pas le retrouver.', step: 'form' }
+    ] },
     { id: '2026-12-13d', big: false, date: '13 décembre 2026', title: '14 nouvelles médailles', items: [
       { t: '31 médailles au total', p: 'Nouvelles médailles : 300 et 1 000 cadeaux, favoris, listes créées, 100 cadeaux réservés, 500 € réservés, cagnotte lancée, groupe créé ou de 8 personnes, messages, événement, historique, photo de profil, notifications. Elles se débloquent toutes seules si tu les as déjà méritées.', step: 'medailles' }
     ] },

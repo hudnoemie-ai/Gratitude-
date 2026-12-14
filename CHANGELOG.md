@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.32 — 2026-12-14 — Tutoriel et nouveautés des listes secrètes
+### Nouveautés
+- Les listes secrètes sont expliquées dans la visite guidée et dans « Nouveautés ».
+
 ## 0.31 — 2026-12-14 — Listes secrètes
 ### Nouveautés
 - Nouveau tiroir « Listes secrètes » sur l’accueil, fermées par un code à 6 chiffres.
