@@ -823,3 +823,18 @@ a.sbtn.ghost { margin-top: 0; }
 .secitem small { display: block; }
 .kinds .btn { text-align: left; margin-bottom: 8px; }
 .kinds small { display: block; font-weight: 400; margin-top: 2px; }
+
+/* anti-débordement : les mots très longs passent à la ligne, aucune grille ne s'élargit */
+main, #modal, .modal, .toast { overflow-wrap: anywhere; }
+.bdays, .person { grid-template-columns: minmax(0, 1fr); }
+.bday .grow, .person .grow, .rrow .grow, .pick-row, .pl, .badge, .fiche-btn { min-width: 0; max-width: 100%; }
+.fiche-btn { white-space: normal; }
+.rgroup { gap: 10px; }
+.rgroup strong { min-width: 0; }
+.band.secret .sl { overflow: hidden; }
+.band.secret .sl strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brow { grid-template-columns: minmax(0, 1fr); }
+.rgroup strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { max-width: 100%; }
+.dbody { grid-template-columns: minmax(0, 1fr); }
+.rgroup span { flex: none; }

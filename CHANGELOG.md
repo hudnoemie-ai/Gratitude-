@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.37 — 2026-12-14 — Fin des débordements
+### Correctifs
+- Les noms très longs (listes, personnes, groupes, événements) passent à la ligne ou sont coupés avec « … » au lieu de déborder de l’écran.
+- Testé sur toutes les pages en 320, 360 et 412 px de large.
+
 ## 0.36 — 2026-12-14 — Largeur de l’accueil
 ### Correctifs
 - Les listes avec plusieurs groupes ne peuvent plus élargir la page au-delà de l’écran du téléphone.
