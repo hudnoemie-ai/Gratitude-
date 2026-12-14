@@ -2247,7 +2247,11 @@
       if (!confirm('Supprimer cette liste secrète et tout son contenu ?')) return;
       const id = cur.secret; await secretRpc('secret_delete', { p_id: id }); secretForget(id); delete secretCodes[id]; location.hash = '#/';
     },
-    'new-list': () => openListForm(null),
+    'new-list': () => {
+      const body = openModal('Nouvelle liste', `<div class="kinds"><button class="btn block" data-kind="n"><strong>Liste normale</strong><small>Visible par ton groupe, avec réservations et cagnottes</small></button>
+        <button class="btn block" data-kind="s">${ICONS.lock} <strong>Liste secrète</strong><small>Fermée par un code à 6 chiffres, pour une surprise</small></button></div>`);
+      body.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { closeModal(); setTimeout(() => (b.dataset.kind === 's' ? acts['secret-new']() : openListForm(null)), 50); }; });
+    },
     'edit-list': () => openListForm(cur.list),
     'del-list': async () => {
       if (!confirm('Supprimer cette liste et tous ses cadeaux ?')) return;

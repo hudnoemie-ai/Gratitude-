@@ -15,6 +15,7 @@
 - Après 5 codes faux, la liste se bloque 15 minutes.
 - Partage par lien, le code se donne à part. Toute personne qui a les deux peut ajouter et cocher des idées.
 - La personne qui a créé la liste peut changer le code ou la supprimer.
+- Quand tu crées une liste avec le +, tu choisis d’abord : liste normale ou liste secrète.
 
 ## 0.30 — 2026-12-13 — Carrés plus raisonnables sur ordinateur
 ### Correctifs
