@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.33 — 2026-12-14 — Filtre « Réservés »
+### Nouveautés
+- Dans la liste de quelqu’un d’autre, une pastille « Réservés » (entre « Tous » et « Priorités ») n’affiche que les cadeaux déjà pris ou en cagnotte.
+
 ## 0.32 — 2026-12-14 — Tutoriel et nouveautés des listes secrètes
 ### Nouveautés
 - Les listes secrètes sont expliquées dans la visite guidée et dans « Nouveautés ».

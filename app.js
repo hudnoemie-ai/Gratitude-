@@ -225,7 +225,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.32';
+  const APP_VERSION = '0.33';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1015,6 +1015,7 @@
   const num = (p) => (p == null ? null : Number(p));
   const BUCKETS = [
     ['all', 'Tous', () => true],
+    ['res', 'Réservés', (i, taken) => taken.has(i.id)],
     ['fav', '♥ Priorités', (i) => i.favorite],
     ['u20', '< 20 €', (i) => num(i.price) != null && num(i.price) < 20],
     ['b20', '20–50 €', (i) => num(i.price) != null && num(i.price) >= 20 && num(i.price) < 50],
@@ -1122,9 +1123,10 @@
     if (selOn) { const have = new Set(items.map((i) => i.id)); ui.sel.ids = new Set([...ui.sel.ids].filter((id) => have.has(id))); }
     if (lotOn) { const free = new Set(items.filter((i) => !resBy.has(i.id) && !(cur.pots || []).some((p) => p.item_id === i.id && p.state === 'open')).map((i) => i.id)); ui.lot.ids = new Set([...ui.lot.ids].filter((id) => free.has(id))); }
     const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
+    const taken = new Set([...resBy.keys(), ...(cur.pots || []).filter((p) => p.state === 'open').map((p) => p.item_id)]);
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = sortItems(items.filter(bucket[2]).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
-    const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter(fn).length }))
+    const shown = sortItems(items.filter((i) => bucket[2](i, taken)).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
+    const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
       .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
     const catCount = new Map();
