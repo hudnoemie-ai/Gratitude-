@@ -810,7 +810,7 @@
     const mine = await secretRpc('secret_mine', {}).then((r) => (Array.isArray(r) ? r : [])).catch(() => []);
     const ids = new Set(mine.map((m) => m.id));
     const other = secretSaved().filter((s) => !ids.has(s.id));
-    return homeDrawer('secret', 'Listes secrètes', mine.length + other.length, `<div class="bands">${mine.map((s) => secretCard(s, true)).join('')}${other.map((s) => secretCard(s, false)).join('')}<button class="band new" data-act="secret-new">${ICONS.plus}<span>Nouvelle liste secrète</span></button></div><p class="hint">Chaque liste est fermée par un code à 6 chiffres. Même les autres membres de l’appli ne peuvent pas la lire sans lui.</p>`);
+    return homeDrawer('secret', 'Listes secrètes', mine.length + other.length, `<div class="bands">${mine.map((s) => secretCard(s, true)).join('')}${other.map((s) => secretCard(s, false)).join('')}<button class="band new" data-act="secret-new">${ICONS.plus}<span>Nouvelle liste secrète</span></button></div><p class="hint">Pour tes envies secrètes : chaque liste est fermée par un code à 6 chiffres. Personne ne peut la lire sans lui.</p>`);
   }
   async function viewSecret(id, quiet) {
     const gen = ++renderGen;
@@ -2212,7 +2212,7 @@
     },
     'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
     'secret-new': () => {
-      const body = openModal('Nouvelle liste secrète', `<form id="snForm"><label>Nom de la liste<input name="title" maxlength="80" required placeholder="Ex : surprise anniversaire"></label>
+      const body = openModal('Nouvelle liste secrète', `<form id="snForm"><label>Nom de la liste<input name="title" maxlength="80" required placeholder="Ex : mes envies secrètes"></label>
         <label>Code à 6 chiffres<input name="code" class="codein" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
         <p class="hint">Note-le bien : si tu l’oublies, on ne peut pas le retrouver (tu pourras seulement supprimer la liste).</p><p class="spinner" id="snErr"></p><button class="btn primary block" type="submit">Créer</button></form>`);
       const f = $('#snForm', body);
@@ -2249,7 +2249,7 @@
     },
     'new-list': () => {
       const body = openModal('Nouvelle liste', `<div class="kinds"><button class="btn block" data-kind="n"><strong>Liste normale</strong><small>Visible par ton groupe, avec réservations et cagnottes</small></button>
-        <button class="btn block" data-kind="s">${ICONS.lock} <strong>Liste secrète</strong><small>Fermée par un code à 6 chiffres, pour une surprise</small></button></div>`);
+        <button class="btn block" data-kind="s">${ICONS.lock} <strong>Liste secrète</strong><small>Fermée par un code à 6 chiffres, pour tes envies secrètes</small></button></div>`);
       body.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { closeModal(); setTimeout(() => (b.dataset.kind === 's' ? acts['secret-new']() : openListForm(null)), 50); }; });
     },
     'edit-list': () => openListForm(cur.list),
