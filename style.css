@@ -51,7 +51,7 @@ small, .muted { color: var(--ink-2); }
 }
 .icon-btn[aria-label="Retour"] { border-color: transparent; margin-left: -8px; }
 .icon-btn:active { background: var(--strong); color: #fff; }
-main { max-width: 760px; margin: 0 auto; padding: 4px 16px 16px; display: grid; gap: 14px; }
+main { max-width: 760px; margin: 0 auto; padding: 4px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center;
   padding-bottom: env(safe-area-inset-bottom);
@@ -427,7 +427,7 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9re
 .pinbtn { background: none; border: 0; color: var(--blue); padding: 8px; display: grid; place-items: center; opacity: .55; }
 .pinbtn svg { width: 20px; height: 20px; }
 .pinbtn.on { position: absolute; top: 8px; right: 8px; z-index: 2; color: #fff; opacity: 1; background: rgba(8, 37, 103, .55); }
-.bands { display: grid; gap: 8px; margin-bottom: 14px; }
+.bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
 .band { display: flex; align-items: center; background: var(--surface); border: 2px solid var(--line); }
 .band a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 12px 6px 12px 12px; color: var(--ink); text-decoration: none; }
 .band strong { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

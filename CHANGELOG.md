@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.36 — 2026-12-14 — Largeur de l’accueil
+### Correctifs
+- Les listes avec plusieurs groupes ne peuvent plus élargir la page au-delà de l’écran du téléphone.
+
 ## 0.35 — 2026-12-14 — Écran du téléphone
 ### Correctifs
 - La page ne peut plus glisser sur le côté ni déborder de l’écran du téléphone.
