@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.38 — 2026-12-15 — Mot de passe
+### Nouveautés
+- Un œil à côté du mot de passe pour l’afficher ou le cacher, à la connexion et à l’inscription.
+- Un lien « Mot de passe oublié ? » : on reçoit un lien par e-mail et on choisit un nouveau mot de passe dans l’appli.
+
 ## 0.37 — 2026-12-14 — Fin des débordements
 ### Correctifs
 - Les noms très longs (listes, personnes, groupes, événements) passent à la ligne ou sont coupés avec « … » au lieu de déborder de l’écran.

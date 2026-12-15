@@ -838,3 +838,10 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .chip { max-width: 100%; }
 .dbody { grid-template-columns: minmax(0, 1fr); }
 .rgroup span { flex: none; }
+
+/* mot de passe : œil pour afficher */
+.pw { position: relative; display: block; }
+.pw input { width: 100%; padding-right: 48px; }
+.pw .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.pw .eye.on { color: var(--blue); }
+.auth-card .msg { background: none; padding: 0; max-width: none; justify-self: stretch; }

@@ -42,6 +42,7 @@
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
+    eye: ic('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z|M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'),
     link: ic('M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71|M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'),
     edit: ic('M12 20h9|M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'),
     trash: ic('M3 6h18|M8 6V4h8v2|M19 6l-1 14H6L5 6|M10 11v6|M14 11v6'),
@@ -225,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.37';
+  const APP_VERSION = '0.38';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -697,12 +698,27 @@
         <form id="authForm">
           ${mode === 'signup' ? '<label>Prénom<input name="first_name" required autocomplete="given-name"></label>' : ''}
           <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
-          <label>Mot de passe<input name="password" type="password" required minlength="6" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
+          <label>Mot de passe<span class="pw"><input name="password" type="password" required minlength="6" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"><button type="button" class="eye" aria-label="Afficher le mot de passe">${ICONS.eye}</button></span></label>
           <button class="btn primary block" type="submit">${mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}</button>
         </form>
+        ${mode === 'login' ? '<button class="link" id="forgot" type="button">Mot de passe oublié ?</button>' : ''}
         <button class="link" id="switchMode">${mode === 'signup' ? 'J’ai déjà un compte' : 'Pas encore de compte ? Créer le mien'}</button>
         <p id="authMsg" class="msg"></p></div></div>`;
       $('#switchMode').onclick = () => { mode = mode === 'login' ? 'signup' : 'login'; draw(); };
+      wireEye(root);
+      if (authNotice) { const m = $('#authMsg'); m.textContent = authNotice; authNotice = ''; }
+      const fg = $('#forgot');
+      if (fg) fg.onclick = async () => {
+        const m = $('#authMsg'), em = $('#authForm').elements.email.value.trim();
+        if (!em) { m.className = 'msg'; m.textContent = 'Tape d’abord ton e-mail dans la case ci-dessus.'; return; }
+        busy(fg);
+        try {
+          const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+          if (error) throw error;
+          m.className = 'msg ok'; m.textContent = 'C’est envoyé. Si un compte existe avec cet e-mail, tu vas recevoir un lien (regarde aussi les spams).';
+        } catch (err) { m.className = 'msg'; m.textContent = frError(err.message); }
+        idle(fg);
+      };
       $('#authForm').onsubmit = async (e) => {
         e.preventDefault();
         const f = e.target, msg = (t, ok) => { const m = $('#authMsg'); m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); };
@@ -727,6 +743,30 @@
     draw();
   }
 
+  let authNotice = '';
+  function wireEye(scope) {
+    scope.querySelectorAll('.pw').forEach((w) => {
+      const inp = w.querySelector('input'), b = w.querySelector('.eye');
+      b.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.classList.toggle('on', show); b.setAttribute('aria-label', show ? 'Cacher le mot de passe' : 'Afficher le mot de passe'); };
+    });
+  }
+  function renderRecovery() {
+    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Nouveau mot de passe</h1>
+      <p class="muted">Choisis un mot de passe d’au moins 6 caractères.</p>
+      <form id="recForm"><label>Nouveau mot de passe<span class="pw"><input name="p1" type="password" required minlength="6" autocomplete="new-password"><button type="button" class="eye" aria-label="Afficher le mot de passe">${ICONS.eye}</button></span></label>
+      <button class="btn primary block" type="submit">Enregistrer</button></form><p id="authMsg" class="msg"></p></div></div>`;
+    wireEye(root);
+    $('#recForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, m = $('#authMsg'), btn = $('button[type=submit]', f); busy(btn);
+      try {
+        const { error } = await sb.auth.updateUser({ password: f.elements.p1.value });
+        if (error) throw error;
+        m.className = 'msg ok'; m.textContent = 'C’est fait ! Ouverture de l’appli…';
+        setTimeout(() => { location.hash = '#/'; location.reload(); }, 900);
+      } catch (err) { m.className = 'msg'; m.textContent = frError(err.message); idle(btn); }
+    };
+  }
   async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); keepBday(); }
   function keepBday() { try { if (profile?.birthday) localStorage.setItem('bday', profile.birthday); else localStorage.removeItem('bday'); applyTheme(); } catch { /* sans effet */ } }
 
@@ -2816,9 +2856,12 @@
     }
     if (!cfg.SUPABASE_URL || /VOTRE/.test(cfg.SUPABASE_URL) || !cfg.SUPABASE_ANON_KEY || /VOTRE/.test(cfg.SUPABASE_ANON_KEY)) return renderSetup();
     if (!window.supabase) { root.innerHTML = '<p class="empty">Impossible de charger Supabase (connexion internet ?).</p>'; return; }
+    const isRecovery = /[#&?]type=recovery/.test(location.hash + location.search);
+    if (/error_code=otp_expired|error_description=.*expired/i.test(location.hash)) { authNotice = 'Ce lien a expiré. Redemande-en un avec « Mot de passe oublié ? ».'; history.replaceState(null, '', location.pathname + '#/'); }
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     try {
       const { data: { session } } = await sb.auth.getSession();
+      if (isRecovery && session) { me = session.user; return renderRecovery(); }
       if (session) {
         me = session.user;
         try { await loadProfile(); localStorage.setItem('meCache', JSON.stringify({ me: { id: me.id, email: me.email }, profile })); }
