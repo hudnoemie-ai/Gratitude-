@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.48 — 2026-12-16 — Installation facile
+### Nouveautés
+- Une fenêtre propose d’installer Gratitude quand on l’utilise dans le navigateur (bouton « Installer » sur Chrome, consignes sur iPhone ou depuis Messenger).
+- L’installation reste disponible dans les Réglages.
+
 ## 0.47 — 2026-12-16 — Le nom de la personne en premier
 ### Correctifs
 - Dans les groupes, chaque liste affiche d'abord le prénom de la personne en gros, puis le titre de la liste et les groupes en dessous.
