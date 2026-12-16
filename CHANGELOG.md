@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.49 — 2026-12-16 — Fenêtre d'installation
+### Correctifs
+- La fenêtre « Installe Gratitude » s’affiche au centre de l’écran, un peu vers le haut, au lieu d’en bas.
+
 ## 0.48 — 2026-12-16 — Installation facile
 ### Nouveautés
 - Une fenêtre propose d’installer Gratitude quand on l’utilise dans le navigateur (bouton « Installer » sur Chrome, consignes sur iPhone ou depuis Messenger).
