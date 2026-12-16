@@ -845,3 +845,19 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .pw .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
 .pw .eye.on { color: var(--blue); }
 .auth-card .msg { background: none; padding: 0; max-width: none; justify-self: stretch; }
+
+/* notification : cadeau mis en avant */
+.item { position: relative; }
+.item.fresh { outline: 3px solid var(--gold, #e6b94a); outline-offset: 2px; animation: freshpulse 1.4s ease-in-out 3; }
+.item.fresh::after { content: 'Nouveau'; position: absolute; top: -10px; left: 12px; background: var(--gold, #e6b94a); color: #3b2a00; font-weight: 800; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; }
+@keyframes freshpulse { 50% { box-shadow: 0 0 0 8px rgba(230, 185, 74, .35); } }
+@media (prefers-reduced-motion: reduce) { .item.fresh { animation: none; } }
+
+/* cœurs de priorité */
+.fav-flag { display: inline-flex; gap: 1px; align-items: center; }
+.fav-flag svg { width: 14px; height: 14px; }
+.fav-flag.p3 { background: var(--primary, #8a1c2b); color: #fff; }
+.hearts svg { width: 16px; height: 16px; vertical-align: -3px; }
+.prio-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.prio-pick small { width: 100%; font-weight: 700; }
+.prio-pick .chip svg { width: 14px; height: 14px; vertical-align: -2px; }

@@ -8,6 +8,18 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.40 — 2026-12-16 — Cœurs de priorité
+### Nouveautés
+- Chaque cadeau peut avoir 1 à 3 cœurs : « J’aime bien », « J’aimerais vraiment » ou « Je ne peux pas vivre sans ».
+- Le choix se fait par un petit menu sur le cadeau, ou dans le formulaire d’ajout et de modification.
+- Les cœurs sont visibles sur les cadeaux, le tri « Priorités d’abord » suit leur nombre, et une pastille « ♥♥♥ Indispensables » apparaît dans les filtres.
+- Les anciennes priorités passent en trois cœurs.
+
+## 0.39 — 2026-12-16 — Les notifications mènent au cadeau
+### Nouveautés
+- Appuyer sur une notification ouvre la liste, descend jusqu’au cadeau concerné et le met en avant avec une étiquette « Nouveau ».
+- Si plusieurs idées ont été ajoutées d’un coup, elles sont toutes mises en avant.
+
 ## 0.38 — 2026-12-15 — Mot de passe
 ### Nouveautés
 - Un œil à côté du mot de passe pour l’afficher ou le cacher, à la connexion et à l’inscription.

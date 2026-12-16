@@ -135,7 +135,7 @@
       </div></main>${DM.tabs('home')}`,
     list: () => `${DM.hdr('Noël 2026', true)}<main>
       <form class="qa" data-demo="quick"><input placeholder="Idée rapide : tape et valide…" disabled><button class="btn" type="button">${ICONS.camera}</button><button class="btn primary" type="button">${ICONS.plus}</button></form>
-      <div class="items">${DM.item('Casque audio', 79, `<span class="btn small primary block">${ICONS.heart} Priorité</span><div class="icons"><span></span><span></span><span class="icon-btn" data-demo="menu">${ICONS.more}</span></div>`)}${DM.item('Plaid gris', 35, `<span class="btn small block">${ICONS.heart} Marquer prioritaire</span><div class="icons"><span></span><span></span><span class="icon-btn">${ICONS.more}</span></div>`)}</div></main>${DM.tabs('home')}`,
+      <div class="items">${DM.item('Casque audio', 79, `<span class="btn small primary block">${ICONS.heart.repeat(3)} Je ne peux pas vivre sans</span><div class="icons"><span></span><span></span><span class="icon-btn" data-demo="menu">${ICONS.more}</span></div>`)}${DM.item('Plaid gris', 35, `<span class="btn small block">${ICONS.heart} Marquer prioritaire</span><div class="icons"><span></span><span></span><span class="icon-btn">${ICONS.more}</span></div>`)}</div></main>${DM.tabs('home')}`,
     groups: () => `${DM.hdr('Groupes', false)}<main>
       <div class="card"><h3>Famille</h3><small>4 membres</small>
         <div class="rrow" style="margin-top:10px"><span class="grow">Code d’invitation</span><b data-demo="code" style="letter-spacing:.15em;padding:4px 10px;background:var(--lavender)">K7M2QX</b></div></div></main>${DM.tabs('groups')}`,
@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.38';
+  const APP_VERSION = '0.40';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -377,6 +377,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16', big: false, date: '16 décembre 2026', title: 'Cœurs de priorité', items: [
+      { t: '1, 2 ou 3 cœurs par cadeau', p: 'Sur ta liste, touche le cœur d’un cadeau : « J’aime bien », « J’aimerais vraiment » ou « Je ne peux pas vivre sans ». Les autres voient tes cœurs. Et quand tu appuies sur une notification, tu arrives directement sur le cadeau concerné.', step: 'form' }
+    ] },
     { id: '2026-12-14', big: false, date: '14 décembre 2026', title: 'Listes secrètes', items: [
       { t: 'Des envies fermées par un code', p: 'Quand tu crées une liste avec le +, tu peux choisir « liste secrète ». Elle est fermée par un code à 6 chiffres, que personne ne peut contourner. Tu la retrouves dans le tiroir « Listes secrètes » de l’accueil. Si tu oublies le code, on ne peut pas le retrouver.', step: 'form' }
     ] },
@@ -627,7 +630,7 @@
   function banner(n, more) {
     let b = $('#banner');
     if (!b) { b = document.createElement('div'); b.id = 'banner'; document.body.appendChild(b); }
-    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id : '#/'}">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE : n.kind === 'msg' ? ICONS.chat : ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
+    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id + (n.item_id ? '/' + n.item_id : '') : '#/'}">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE : n.kind === 'msg' ? ICONS.chat : ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
     b.classList.add('on');
     clearTimeout(b._t);
     const hide = () => b.classList.remove('on');
@@ -1056,13 +1059,17 @@
   const BUCKETS = [
     ['all', 'Tous', () => true],
     ['res', 'Réservés', (i, taken) => taken.has(i.id)],
-    ['fav', '♥ Priorités', (i) => i.favorite],
+    ['fav', '♥ Priorités', (i) => prio(i) > 0],
+    ['top', '♥♥♥ Indispensables', (i) => prio(i) === 3],
     ['u20', '< 20 €', (i) => num(i.price) != null && num(i.price) < 20],
     ['b20', '20–50 €', (i) => num(i.price) != null && num(i.price) >= 20 && num(i.price) < 50],
     ['b50', '50–100 €', (i) => num(i.price) != null && num(i.price) >= 50 && num(i.price) < 100],
     ['o100', '100 € et +', (i) => num(i.price) != null && num(i.price) >= 100],
     ['none', 'Sans prix', (i) => num(i.price) == null]
   ];
+  const prio = (i) => (i.priority != null ? i.priority : i.favorite ? 3 : 0);
+  const PRIO_LABEL = ['', 'J’aime bien', 'J’aimerais vraiment', 'Je ne peux pas vivre sans'];
+  const hearts = (n) => ICONS.heart.repeat(n);
   const SORTS = { fav: 'Priorités d’abord', asc: 'Prix croissant', desc: 'Prix décroissant', new: 'Plus récents' };
 
   function sortItems(arr) {
@@ -1078,13 +1085,13 @@
     if (ui.sort === 'asc') return out.sort((a, b) => price(a, b, 1));
     if (ui.sort === 'desc') return out.sort((a, b) => price(a, b, -1));
     if (ui.sort === 'new') return out.sort(byNew);
-    return out.sort((a, b) => (a.favorite === b.favorite ? byNew(a, b) : a.favorite ? -1 : 1));
+    return out.sort((a, b) => (prio(a) === prio(b) ? byNew(a, b) : prio(b) - prio(a)));
   }
 
   function itemCard(it, r, isOwner, canEdit, lot, sel) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
-    const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${it.favorite ? `<span class="fav-flag" title="Priorité">${ICONS.heart}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
+    const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${prio(it) ? `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
       <div class="body">${(() => { const c = catOf(it); const bits = [it.store, c !== 'autre' ? CAT_LABEL[c] : ''].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
@@ -1095,7 +1102,7 @@
     const menuB = canEdit ? `<button class="icon-btn" data-act="item-menu" data-id="${it.id}" aria-label="Plus d’options">${ICONS.more}</button>` : '';
     let top, icons;
     if (isOwner) {
-      top = `<button class="btn small block ${it.favorite ? 'primary' : ''}" data-act="fav" data-id="${it.id}">${ICONS.heart} ${it.favorite ? 'Priorité' : 'Marquer prioritaire'}</button>`;
+      top = `<button class="btn small block ${prio(it) ? 'primary' : ''}" data-act="prio-menu" data-id="${it.id}">${prio(it) ? hearts(prio(it)) + ' ' + PRIO_LABEL[prio(it)] : ICONS.heart + ' Marquer prioritaire'}</button>`;
       icons = slot('') + slot('') + slot(menuB);
     } else if (!r && potOpen) {
       top = `<button class="btn small primary block" data-act="pot" data-id="${it.id}">Cagnotte en cours</button>`;
@@ -1150,9 +1157,26 @@
       if (gen !== renderGen) return;
       cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit };
       paintList();
+      applyFocus(id);
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
   }
 
+  let focusReq = null;
+  function applyFocus(listId) {
+    const req = focusReq; if (!req || req.list !== listId || !cur) return;
+    focusReq = null;
+    try { history.replaceState(null, '', '#/list/' + listId); } catch { /* sans effet */ }
+    const it = cur.items.find((i) => i.id === req.item); if (!it) return;
+    ui.bucket = 'all'; ui.cat = 'all'; ui.limit = 9999;
+    paintList();
+    const t = new Date(it.created_at).getTime();
+    const ids = cur.items.filter((i) => Math.abs(new Date(i.created_at).getTime() - t) < 10 * 60000).map((i) => i.id);
+    let first = null;
+    ids.forEach((x) => { const el = document.querySelector(`.item[data-id="${x}"]`); if (el) { el.classList.add('fresh'); first = first || el; } });
+    const main = document.querySelector(`.item[data-id="${it.id}"]`) || first;
+    if (main) setTimeout(() => main.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    setTimeout(() => document.querySelectorAll('.item.fresh').forEach((e) => e.classList.remove('fresh')), 6000);
+  }
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit } = cur;
@@ -1272,11 +1296,13 @@
           <label>Magasin<input name="store" value="${esc(item?.store || '')}"></label>
         </div>
         <label>Catégorie<select name="category"><option value="">Automatique</option>${CATS.map(([k, l]) => `<option value="${k}" ${item?.category === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <div class="prio-pick"><small>Priorité</small><input type="hidden" name="priority" value="${item ? prio(item) : 0}">${[0, 1, 2, 3].map((n) => `<button type="button" class="chip ${(item ? prio(item) : 0) === n ? 'on' : ''}" data-pp="${n}">${n ? hearts(n) : 'Aucune'}</button>`).join('')}</div>
         <label>Note (taille, couleur…)<textarea name="note">${esc(item?.note || '')}</textarea></label>
         <p class="spinner" id="sizeState"></p>
         <label>Adresse de l’image<input name="image" type="url" placeholder="Remplie automatiquement" value="${esc(item?.image_url || '')}"></label>
         <button class="btn primary block" type="submit">Enregistrer</button>
       </form>`);
+    body.querySelectorAll('[data-pp]').forEach((b) => { b.onclick = () => { body.querySelector('input[name=priority]').value = b.dataset.pp; body.querySelectorAll('[data-pp]').forEach((x) => x.classList.toggle('on', x === b)); }; });
     const f = $('#itemForm', body), pv = $('#pv', body), ms = $('#metaState', body), file = $('#photoIn', body);
     let autoNote = '';
     const trySize = () => {
@@ -1324,7 +1350,9 @@
         const row = {
           title: f.elements.title.value.trim(), url: normUrl(f.elements.url.value), image_url: image,
           price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null,
-          category: f.elements.category.value || null
+          category: f.elements.category.value || null,
+          priority: Number(f.elements.priority.value) || 0,
+          favorite: (Number(f.elements.priority.value) || 0) > 0
         };
         if (item) await q(sb.from('items').update(row).eq('id', item.id));
         else await q(sb.from('items').insert({ ...row, list_id: listId }));
@@ -1509,7 +1537,7 @@
     const n = cands.length;
     if (!n || !cap) return [];
     const w = cands.map((c) => Math.max(1, Math.round(c.price)));
-    const v = cands.map((c) => c.price * (c.favorite ? 1.6 : 1) - 0.5);
+    const v = cands.map((c) => c.price * (prio(c) ? 1 + prio(c) * 0.2 : 1) - 0.5);
     const dp = Array.from({ length: n + 1 }, () => new Float64Array(cap + 1));
     for (let i = 1; i <= n; i++) for (let c = 0; c <= cap; c++) {
       dp[i][c] = dp[i - 1][c];
@@ -2333,10 +2361,16 @@
       await loadBudget(); bud.res = null; bud.seen = {}; paintBudget();
     },
     cat: (el) => { ui.cat = el.dataset.c; ui.limit = 30; paintList(); },
-    fav: async (el) => {
-      const it = cur.items.find((i) => i.id === el.dataset.id);
-      await q(sb.from('items').update({ favorite: !it.favorite }).eq('id', it.id));
-      it.favorite = !it.favorite; paintList();
+    'prio-menu': (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id); if (!it) return;
+      openModal('À quel point tu le veux ?', `<div class="kinds">${[3, 2, 1].map((n) => `<button class="btn block ${prio(it) === n ? 'primary' : ''}" data-act="prio-set" data-id="${it.id}" data-p="${n}"><span class="hearts">${hearts(n)}</span> <strong>${PRIO_LABEL[n]}</strong></button>`).join('')}${prio(it) ? `<button class="btn block" data-act="prio-set" data-id="${it.id}" data-p="0">Retirer la priorité</button>` : ''}</div>`);
+    },
+    'prio-set': async (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id); if (!it) return;
+      const p = Number(el.dataset.p);
+      closeModal();
+      await q(sb.from('items').update({ priority: p, favorite: p > 0 }).eq('id', it.id));
+      it.priority = p; it.favorite = p > 0; paintList();
     },
     'gh-done': async (el) => {
       const uid = location.hash.split('/')[2];
@@ -2442,7 +2476,7 @@
       let rows = [];
       try { rows = await q(sb.from('notifications').select('*').neq('kind', 'idea').order('created_at', { ascending: false }).limit(40)); } catch (e) { return fail(e); }
       const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `il y a ${Math.max(1, m)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
-      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}" data-act="notif-go" data-id="${n.id}"><span class="grow">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE + ' ' : n.kind === 'msg' ? ICONS.chat + ' ' : ''}${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
+      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}${n.item_id ? '/' + n.item_id : ''}" data-act="notif-go" data-id="${n.id}"><span class="grow">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE + ' ' : n.kind === 'msg' ? ICONS.chat + ' ' : ''}${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
       rows.forEach((n) => bannered.add(n.id));
       if (rows.some((n) => !n.read_at)) { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); refreshNotifs(); }
     },
@@ -2782,6 +2816,7 @@
     window.scrollTo(0, 0);
     const vv = $('#view');
     if (vv && document.body.dataset.slide) { vv.classList.remove('sl', 'sr'); void vv.offsetWidth; vv.classList.add(document.body.dataset.slide === 'l' ? 'sl' : 'sr'); delete document.body.dataset.slide; }
+    if (a === 'list' && b && c3) focusReq = { list: b, item: c3 };
     if (a === 'list' && b) return run((qu) => viewList(b, qu), () => [{ table: 'items', filter: `list_id=eq.${b}` }, { table: 'lists', filter: `id=eq.${b}` }, ...(cur && !cur.isOwner ? [{ table: 'reservations' }, { table: 'pots' }, { table: 'contributions' }, { table: 'pot_declines' }, { table: 'pot_partants' }, { table: 'notifications' }] : [])]);
     if (a === 'secret' && b) return run((qu) => viewSecret(b, qu));
     if (a === 'person' && b) return run((qu) => viewPerson(b, qu));
