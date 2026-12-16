@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.65 — 2026-12-16 — Animation des médailles
+### Nouveautés
+- Quand une médaille est gagnée, sur n'importe quel écran, elle apparaît en grand, tourne sur elle-même et des confettis tombent. Plusieurs médailles gagnées d'un coup s'enchaînent. L'animation est réduite si le téléphone demande moins d'animations.
+
 ## 0.64 — 2026-12-16 — Aperçu des écrans (appli test)
 ### Nouveautés
 - Dans l'appli test uniquement, un bouton « Aperçu » permet de parcourir les écrans d'un nouvel arrivant sans créer de compte, et de repartir de zéro. Il n'existe pas dans l'appli d'origine.

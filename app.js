@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.64';
+  const APP_VERSION = '0.65';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -392,6 +392,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16m', big: false, date: '16 décembre 2026', title: 'Les médailles font la fête', items: [
+      { t: 'Une animation à chaque médaille gagnée', p: 'Sur n’importe quel écran, la médaille s’affiche en grand, tourne sur elle-même et des confettis tombent. Un appui pour continuer, ou pour aller voir toutes tes médailles.' }
+    ] },
     { id: '2026-12-16l', big: false, date: '16 décembre 2026', title: 'Une présentation de l’appli', items: [
       { t: 'Quatre cartes pour comprendre Gratitude', p: 'Les nouveaux arrivants découvrent à quoi sert l’appli avant de créer leur compte. Le lien « Comment ça marche ? » sur l’écran de connexion permet de la revoir.' }
     ] },
@@ -2265,16 +2268,41 @@
     return badgeStats;
   }
   const badgeSoon = () => { clearTimeout(badgeTimer); badgeTimer = setTimeout(() => badgeCheck(), 1500); };
+  // Médaille gagnée : animation plein écran (médaille qui tourne sur elle-même + confettis), sur n'importe quel écran.
   function badgePop(won) {
-    $('.medpop')?.remove();
-    const m = won[won.length - 1];
-    const el = document.createElement('a');
-    el.className = 'medpop'; el.href = '#/profile';
-    el.innerHTML = `${medImg(m, 56)}<span><b>Médaille débloquée !</b>${esc(m.n)}${won.length > 1 ? ` <small>+ ${won.length - 1} autre${won.length > 2 ? 's' : ''}</small>` : ''}</span>`;
+    $('.medwin')?.remove();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const queue = won.slice();
+    const el = document.createElement('div');
+    el.className = 'medwin' + (calm ? ' calm' : '');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Médaille débloquée');
     document.body.appendChild(el);
-    setTimeout(() => el.classList.add('on'), 30);
-    const hide = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); };
-    el.onclick = hide; setTimeout(hide, 6500);
+    const COLORS = ['#8b1d2c', '#e3b84b', '#2f7d4f', '#f3e6cf', '#c0442f', '#1f5f8b'];
+    const confetti = () => {
+      if (calm) return '';
+      let h = '';
+      for (let i = 0; i < 46; i++) {
+        const left = Math.random() * 100, d = (Math.random() * 1.2).toFixed(2), t = (2.6 + Math.random() * 2).toFixed(2), r = Math.round(Math.random() * 360), w = 6 + Math.round(Math.random() * 6);
+        h += `<i style="left:${left.toFixed(1)}%;background:${COLORS[i % COLORS.length]};width:${w}px;height:${Math.round(w * 1.6)}px;animation-delay:${d}s;animation-duration:${t}s;--r:${r}deg"></i>`;
+      }
+      return `<div class="confetti" aria-hidden="true">${h}</div>`;
+    };
+    const next = () => {
+      const m = queue.shift();
+      if (!m) { el.classList.remove('on'); setTimeout(() => el.remove(), 350); return; }
+      el.classList.remove('on'); void el.offsetWidth;
+      el.innerHTML = `${confetti()}<div class="medwin-card"><div class="coin">${medImg(m, 190)}</div>
+        <p class="medwin-t">Médaille débloquée !</p><h2>${esc(m.n)}</h2><p class="medwin-d">${esc(m.d)}</p>
+        <button type="button" class="btn primary block" data-w="ok">${queue.length ? 'Voir la suivante' : 'Super !'}</button>
+        <button type="button" class="link" data-w="see">Voir mes médailles</button></div>`;
+      el.classList.add('on');
+    };
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-w]');
+      if (b && b.dataset.w === 'see') { el.remove(); if (window.GPREVIEW) return; location.hash = '#/profile'; return; }
+      if (b || e.target === el) next();
+    };
+    next();
   }
   function medalsHtml() {
     const have = profile.badges || {}, st = badgeStats || {};
@@ -3227,6 +3255,7 @@
       ['Notifications (Android)', () => showNotif('off')],
       ['Notifications (iPhone)', () => showNotif('ios-install')],
       ['Ta fiche perso', () => showFiche()],
+      ['Médaille gagnée (animation)', () => { closeMenu(); badgePop([MEDALS[0], MEDALS[1]]); }],
       ['Accueil d’un nouvel utilisateur', () => play(() => {
         root.innerHTML = `<header class="top"><span class="logo">${LOGO}</span><h1>Mes listes</h1></header><main>${startCard([], [], 'off')}${ficheCard(null)}<div class="card empty">${ICONS.gift}<p>Aucune liste pour l’instant.</p></div></main>`;
       })]
