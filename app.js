@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.42';
+  const APP_VERSION = '0.43';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1070,6 +1070,7 @@
   ];
   const prio = (i) => (i.priority != null ? i.priority : i.favorite ? 3 : 0);
   const PRIO_LABEL = ['', 'J’aime bien', 'J’aimerais vraiment', 'Je ne peux pas vivre sans'];
+  const PRIO_SHORT = ['', 'J’aime bien', 'Vraiment', 'Indispensable'];
   const hearts = (n) => ICONS.heart.repeat(n);
   const SORTS = { fav: 'Priorités d’abord', asc: 'Prix croissant', desc: 'Prix décroissant', new: 'Plus récents' };
 
@@ -1103,7 +1104,7 @@
     const menuB = canEdit ? `<button class="icon-btn" data-act="item-menu" data-id="${it.id}" aria-label="Plus d’options">${ICONS.more}</button>` : '';
     let top, icons;
     if (isOwner) {
-      top = `<button class="btn small block ${prio(it) ? 'primary' : ''}" data-act="prio-menu" data-id="${it.id}">${prio(it) ? hearts(prio(it)) + ' ' + PRIO_LABEL[prio(it)] : ICONS.heart + ' Marquer prioritaire'}</button>`;
+      top = `<button class="btn small block ${prio(it) ? 'primary' : ''}" data-act="prio-menu" data-id="${it.id}">${prio(it) ? 'Priorité : ' + PRIO_SHORT[prio(it)] : 'Marquer prioritaire'}</button>`;
       icons = slot('') + slot('') + slot(menuB);
     } else if (!r && potOpen) {
       top = `<button class="btn small primary block" data-act="pot" data-id="${it.id}">Cagnotte en cours</button>`;

@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.43 — 2026-12-16 — Bouton de priorité
+### Correctifs
+- Le bouton de priorité en bas des cadeaux de sa propre liste n'affiche plus de cœurs : il tient sur une ligne et ne déforme plus la carte. Les cœurs restent sur la photo.
+
 ## 0.42 — 2026-12-16 — Budget cadeaux : les cœurs d'abord
 ### Nouveautés
 - La sélection du budget prend d'abord les cadeaux à trois cœurs, puis deux, puis un, tant que ça rentre dans le budget de la personne.

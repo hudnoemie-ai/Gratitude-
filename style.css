@@ -874,3 +874,8 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .tx:active { transform: scale(.92); }
 .thearts { position: absolute; left: 4px; top: 4px; display: inline-flex; gap: 1px; background: rgba(255,255,255,.92); color: var(--heart); border-radius: 999px; padding: 2px 5px; }
 .thearts svg { width: 10px; height: 10px; fill: currentColor; }
+
+/* bouton priorité sur la carte : une seule ligne, cœurs petits */
+.item [data-act=prio-menu].btn { white-space: nowrap; display: inline-flex; justify-content: center; align-items: center; gap: 6px; border-radius: 999px; }
+.item [data-act=prio-menu].btn svg { width: 14px; height: 14px; flex: none; }
+.item .hh { display: inline-flex; gap: 2px; }
