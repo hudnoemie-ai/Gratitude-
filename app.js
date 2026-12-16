@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.46';
+  const APP_VERSION = '0.47';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -802,9 +802,14 @@
   const isFor = (l) => !!(l.for_user_id || l.for_name);
   const visBase = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? `${l.grpNames?.length > 1 ? 'Groupes' : 'Groupe'} : ${l.grp?.name || '?'}` : 'Personnes choisies');
   const visLabel = (l) => (l.for_user_id ? `Pour ${l.subj?.first_name || '?'}${l.grp ? ' · ' + l.grp.name : ''}` : l.for_name ? `Pour ${l.for_name} · ${visBase(l)}` : visBase(l));
-  const listCard = (l, own) => `<a class="tile" href="#/list/${l.id}">
+  const listCard = (l, own) => {
+    const owner = l.owner?.first_name || (own ? profile?.first_name : '') || '?';
+    const who = isFor(l) ? forWho(l) || '?' : owner;
+    const parts = [l.title && l.title !== who ? esc(l.title) : '', own ? esc(isFor(l) ? visBase(l) : visLabel(l)) : `${isFor(l) ? 'par ' + esc(owner) : ''}${l.grp ? (isFor(l) ? ' · ' : '') + esc(l.grp.name) : ''}`, l.occasion ? esc(l.occasion) : ''].filter(Boolean);
+    return `<a class="tile" href="#/list/${l.id}">
       <b class="n">${l.items?.[0]?.count ?? 0}</b>
-      <span class="t"><strong>${esc(l.title)}</strong><small>${own ? esc(visLabel(l)) : `${isFor(l) ? 'pour ' + esc(forWho(l) || '?') + ' · par ' : 'de '}${esc(l.owner?.first_name || '?')}${l.grp ? ' · ' + esc(l.grp.name) : ''}`}${l.occasion ? ' · ' + esc(l.occasion) : ''}</small></span></a>`;
+      <span class="t"><strong>${esc(who)}</strong><small>${parts.join(' · ')}</small></span></a>`;
+  };
   const WAVE = '<img class="wave" src="hand.png" alt="" width="20" height="20">';
   const wavePill = (n) => `<span class="wpill">${WAVE}${n > 1 ? n + ' demandes de cagnotte' : '1 demande de cagnotte'}</span>`;
   const grpBadges = (l) => (l.grpNames || []).map((g) => `<i class="gb">${esc(g)}</i>`).join('') || `<i class="gb off">${l.visibility === 'private' ? 'Privée' : 'Choisis'}</i>`;

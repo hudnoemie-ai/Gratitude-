@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.47 — 2026-12-16 — Le nom de la personne en premier
+### Correctifs
+- Dans les groupes, chaque liste affiche d'abord le prénom de la personne en gros, puis le titre de la liste et les groupes en dessous.
+
 ## 0.46 — 2026-12-16 — Inviter dans un groupe depuis l'appli
 ### Nouveautés
 - Dans un groupe, un bouton permet d'inviter quelqu'un qui a déjà l'appli en tapant son prénom.
