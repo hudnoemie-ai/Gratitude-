@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.53 — 2026-12-16 — Connexion avec Google
+### Nouveautés
+- Un bouton « Continuer avec Google » permet de créer son compte ou de se connecter sans mot de passe.
+- Le prénom est repris depuis le compte Google, il reste modifiable.
+
 ## 0.52 — 2026-12-16 — Connexion plus claire
 ### Nouveautés
 - L’écran d’accueil a deux onglets, « Créer un compte » et « Me connecter », à la place du petit lien en bas.

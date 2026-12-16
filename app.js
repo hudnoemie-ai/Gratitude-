@@ -89,6 +89,7 @@
     if (/not confirmed/i.test(m)) return "Ton e-mail n'est pas encore confirmé. Clique sur le lien reçu par mail (regarde aussi les spams).";
     if (/row-level security/i.test(m)) return 'Action non autorisée.';
     if (/Password should/i.test(m)) return 'Mot de passe trop court (6 caractères minimum).';
+    if (/provider is not enabled|Unsupported provider/i.test(m)) return 'La connexion avec Google n’est pas encore activée. Utilise ton e-mail pour le moment.';
     if (/rate limit/i.test(m)) return 'Trop de tentatives, réessaie dans un moment.';
     if (/duplicate key/i.test(m)) return 'Déjà pris (quelqu’un vient peut-être de le réserver).';
     return m;
@@ -226,7 +227,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.52';
+  const APP_VERSION = '0.53';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -379,6 +380,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16e', big: false, date: '16 décembre 2026', title: 'Connexion avec Google', items: [
+      { t: 'Un seul appui pour entrer', p: 'Sur l’écran d’accueil, « Continuer avec Google » crée ton compte ou te connecte sans mot de passe. Ton e-mail et ton mot de passe fonctionnent toujours.' }
+    ] },
     { id: '2026-12-16d', big: false, date: '16 décembre 2026', title: 'Connexion plus claire', items: [
       { t: 'Créer un compte, c’est plus évident', p: 'L’écran d’accueil propose deux onglets, « Créer un compte » et « Me connecter ». Un nouvel appareil ou un lien d’invitation ouvre directement la création de compte. Si le mail de confirmation n’arrive pas, un bouton permet de le renvoyer.' }
     ] },
@@ -716,6 +720,8 @@
           <button type="button" role="tab" data-m="signup" class="${mode === 'signup' ? 'on' : ''}" aria-selected="${mode === 'signup'}">Créer un compte</button>
           <button type="button" role="tab" data-m="login" class="${mode === 'login' ? 'on' : ''}" aria-selected="${mode === 'login'}">Me connecter</button>
         </div>
+        <button type="button" class="btn block gbtn" id="googleBtn"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Continuer avec Google</button>
+        <p class="auth-or"><span>ou avec ton e-mail</span></p>
         <form id="authForm">
           ${mode === 'signup' ? '<label>Prénom<input name="first_name" required autocomplete="given-name"></label>' : ''}
           <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
@@ -726,6 +732,14 @@
         <p id="authMsg" class="msg"></p>
         <button class="link" id="resend" type="button" hidden>Renvoyer le mail de confirmation</button></div></div>`;
       $$('.auth-tabs button').forEach((b) => { b.onclick = () => { if (mode !== b.dataset.m) { mode = b.dataset.m; draw(); } }; });
+      const gb = $('#googleBtn');
+      gb.onclick = async () => {
+        busy(gb);
+        try {
+          const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+          if (error) throw error;
+        } catch (err) { const m = $('#authMsg'); m.className = 'msg'; m.textContent = frError(err.message); idle(gb); }
+      };
       const rs = $('#resend');
       rs.onclick = async () => {
         const em = $('#authForm').elements.email.value.trim();
@@ -807,7 +821,7 @@
     root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${ICONS.user}</div><h1>Bienvenue !</h1>
       <p class="muted">Dis-nous qui tu es. Tu pourras compléter ta fiche (pointure, goûts…) plus tard.</p>
       <form id="setupForm">
-        <label>Prénom<input name="first_name" required value="${esc(me.user_metadata?.first_name || '')}"></label>
+        <label>Prénom<input name="first_name" required value="${esc(me.user_metadata?.first_name || me.user_metadata?.given_name || String(me.user_metadata?.full_name || me.user_metadata?.name || '').split(' ')[0])}"></label>
         <label>Anniversaire<input name="birthday" type="date"></label>
         <button class="btn primary block" type="submit">C’est parti</button>
       </form></div></div>`;
