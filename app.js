@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.63';
+  const APP_VERSION = '0.64';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -752,7 +752,7 @@
   ];
   function renderIntro(done) {
     let i = 0;
-    const finish = () => { try { localStorage.setItem('introVu', '1'); } catch { /* sans effet */ } done(); };
+    const finish = () => { if (!window.GPREVIEW) { try { localStorage.setItem('introVu', '1'); } catch { /* sans effet */ } } done(); };
     const draw = () => {
       const [ic, t, p] = INTRO[i], last = i === INTRO.length - 1;
       root.innerHTML = `<div class="auth"><div class="auth-card intro">
@@ -766,10 +766,10 @@
     };
     draw();
   }
-  function renderAuth() {
-    if (!localStorage.getItem('introVu') && !localStorage.getItem('hadAccount')) return renderIntro(() => renderAuth());
+  function renderAuth(skipIntro, forcedMode) {
+    if (!skipIntro && !localStorage.getItem('introVu') && !localStorage.getItem('hadAccount')) return renderIntro(() => renderAuth());
     const invited = !!localStorage.getItem('pendingJoin');
-    let mode = invited || !localStorage.getItem('hadAccount') ? 'signup' : 'login';
+    let mode = forcedMode || (invited || !localStorage.getItem('hadAccount') ? 'signup' : 'login');
     const draw = () => {
       root.innerHTML = `<div class="auth"><div class="auth-card">
         <div class="logo big">${LOGO}</div>
@@ -885,9 +885,9 @@
     return !!(d.shoe_size || d.tastes || d.hobbies || d.allergies || d.dislikes || d.measurements || has(d.sizes, ['cut', 'show_advice']) || has(d.home) || has(d.extra));
   };
   // Étape d'inscription : propose d'activer les notifications (même mécanisme que dans Réglages).
-  async function renderNotifIntro(next) {
+  async function renderNotifIntro(next, force) {
     let st = 'unsupported';
-    try { st = await pushState(); } catch { /* sans effet */ }
+    try { st = force || await pushState(); } catch { /* sans effet */ }
     if (st === 'on' || st === 'unsupported' || st === 'denied') return next();
     const ios = st === 'ios-install';
     root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Reste au courant</h1>
@@ -927,7 +927,7 @@
     root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Bienvenue !</h1>
       <p class="muted">Dis-nous qui tu es. À l’étape suivante, tu pourras remplir ta fiche (pointure, goûts…).</p>
       <form id="setupForm">
-        <label>Prénom<input name="first_name" required value="${esc(me.user_metadata?.first_name || me.user_metadata?.given_name || String(me.user_metadata?.full_name || me.user_metadata?.name || '').split(' ')[0])}"></label>
+        <label>Prénom<input name="first_name" required value="${esc(me?.user_metadata?.first_name || me?.user_metadata?.given_name || String(me?.user_metadata?.full_name || me?.user_metadata?.name || '').split(' ')[0])}"></label>
         <label>Anniversaire<input name="birthday" type="date"></label>
         <button class="btn primary block" type="submit">C’est parti</button>
       </form></div></div>`;
@@ -3208,5 +3208,68 @@
     else if (me && profile && lastBig() && profile.news_seen !== lastBig().id) setTimeout(() => openNews(false), 900);
     if (me && profile) { pushSync().catch(() => {}); runPendingShare().catch(fail); flushOutbox().catch(() => {}); sb.rpc('pot_reminders').then(refreshNotifs, refreshNotifs); setInterval(refreshNotifs, 20000); sb.channel('notif-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => refreshNotifs()).subscribe(); }
   }
+  /* ------------------------------------------------------------ appli TEST : menu « Aperçu » (jamais dans l'appli d'origine)
+     Montre les écrans d'un nouvel arrivant sans créer de compte : les boutons ne font rien de réel. */
+  function setupPreview() {
+    const btn = document.createElement('button');
+    btn.id = 'pvBtn'; btn.type = 'button'; btn.textContent = 'Aperçu';
+    document.body.append(btn);
+    const closeMenu = () => { const m = document.getElementById('pvMenu'); if (m) m.remove(); };
+    const play = (fn) => { closeMenu(); window.GPREVIEW = true; document.getElementById('accueil')?.remove(); document.body.classList.remove('noscroll'); fn(); };
+    const showFiche = () => play(() => renderFicheIntro());
+    const showNotif = (force) => play(() => renderNotifIntro(showFiche, force));
+    const SCREENS = [
+      ['Installation de l’appli', () => play(() => window.Installe && window.Installe.apercu && window.Installe.apercu())],
+      ['Présentation en 4 cartes', () => play(() => renderIntro(openMenu))],
+      ['Créer un compte', () => play(() => renderAuth(true, 'signup'))],
+      ['Se connecter', () => play(() => renderAuth(true, 'login'))],
+      ['« Bienvenue ! » (prénom)', () => play(() => renderProfileSetup())],
+      ['Notifications (Android)', () => showNotif('off')],
+      ['Notifications (iPhone)', () => showNotif('ios-install')],
+      ['Ta fiche perso', () => showFiche()],
+      ['Accueil d’un nouvel utilisateur', () => play(() => {
+        root.innerHTML = `<header class="top"><span class="logo">${LOGO}</span><h1>Mes listes</h1></header><main>${startCard([], [], 'off')}${ficheCard(null)}<div class="card empty">${ICONS.gift}<p>Aucune liste pour l’instant.</p></div></main>`;
+      })]
+    ];
+    function openMenu() {
+      closeMenu();
+      const m = document.createElement('div');
+      m.id = 'pvMenu';
+      m.innerHTML = `<div class="pvsheet"><h2>Aperçu des écrans</h2><p class="muted">Rien n’est envoyé : aucun compte n’est créé.</p>
+        ${SCREENS.map(([t], i) => `<button type="button" class="btn block" data-pv="${i}">${esc(t)}</button>`).join('')}
+        <button type="button" class="btn block" data-pv="reset" style="margin-top:14px">Repartir de zéro</button>
+        <button type="button" class="btn primary block" data-pv="quit" style="margin-top:8px">Quitter l’aperçu</button>
+        <button type="button" class="link" data-pv="close">Fermer</button></div>`;
+      document.body.append(m);
+      m.onclick = async (e) => {
+        const b = e.target.closest('[data-pv]'); if (!b) { if (e.target === m) closeMenu(); return; }
+        const k = b.dataset.pv;
+        if (k === 'close') closeMenu();
+        else if (k === 'quit') location.reload();
+        else if (k === 'reset') {
+          if (!confirm('Repartir de zéro ? Tu seras déconnectée de l’appli test et tout sera comme à la première visite.')) return;
+          for (const st of [localStorage, sessionStorage]) for (const key of Object.keys(st)) if (key.startsWith('test:')) st.removeItem(key.slice(5));
+          location.href = location.pathname;
+        } else SCREENS[Number(k)][1]();
+      };
+    }
+    btn.onclick = () => (document.getElementById('pvMenu') ? closeMenu() : openMenu());
+    // en aperçu, les boutons qui feraient quelque chose de réel sont neutralisés
+    document.addEventListener('click', (e) => {
+      if (!window.GPREVIEW) return;
+      const t = e.target.closest('#googleBtn, #notifGo, #ficheGo, #ficheLater, #resend, #forgot, .startcard a, .startcard button, .fichecard');
+      if (!t) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (t.id === 'notifGo') showFiche();
+      else if (t.id === 'ficheGo' || t.id === 'ficheLater') openMenu();
+      else toast('Aperçu : rien n’est envoyé');
+    }, true);
+    document.addEventListener('submit', (e) => {
+      if (!window.GPREVIEW) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.target.id === 'setupForm') showNotif('off'); else toast('Aperçu : rien n’est envoyé');
+    }, true);
+  }
+  if (window.GTEST) setupPreview();
   init();
 })();

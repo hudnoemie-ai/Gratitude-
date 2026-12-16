@@ -18,8 +18,8 @@
   /* Écran d'accueil : première visite dans le navigateur, sans compte sur cet appareil */
   const aUnCompte = () => !!localStorage.getItem('meCache') || Object.keys(localStorage).some((k) => (window.GTEST ? /^test:sb-.+-auth-token$/ : /^sb-.+-auth-token$/).test(k));
 
-  function accueil() {
-    if (installee() || aUnCompte() || localStorage.getItem('accueilPasse') || /access_token|type=recovery|error_code/.test(location.hash)) return;
+  function accueil(force) {
+    if (!force && (installee() || aUnCompte() || localStorage.getItem('accueilPasse') || /access_token|type=recovery|error_code/.test(location.hash))) return;
     const el = document.createElement('div');
     el.id = 'accueil';
     el.setAttribute('role', 'dialog');
@@ -35,8 +35,10 @@
     document.body.classList.add('noscroll');
     const oui = el.querySelector('#accueilOui'), aide = el.querySelector('#accueilAide');
     el.querySelector('#accueilNon').onclick = () => {
-      localStorage.setItem('accueilPasse', '1');
-      localStorage.setItem(CLE, String(Date.now())); // pas de petite fenêtre juste après
+      if (!force) {
+        localStorage.setItem('accueilPasse', '1');
+        localStorage.setItem(CLE, String(Date.now())); // pas de petite fenêtre juste après
+      }
       el.remove(); document.body.classList.remove('noscroll');
     };
     oui.onclick = async () => {
@@ -112,5 +114,5 @@
   document.addEventListener('DOMContentLoaded', accueil);
   window.addEventListener('load', () => { if ((ios || integre) && !enPause()) setTimeout(montrer, 1200); });
 
-  window.Installe = { ouvrir: montrer, installee };
+  window.Installe = { ouvrir: montrer, installee, apercu: () => accueil(true) };
 })();

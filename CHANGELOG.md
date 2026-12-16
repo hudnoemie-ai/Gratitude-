@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.64 — 2026-12-16 — Aperçu des écrans (appli test)
+### Nouveautés
+- Dans l'appli test uniquement, un bouton « Aperçu » permet de parcourir les écrans d'un nouvel arrivant sans créer de compte, et de repartir de zéro. Il n'existe pas dans l'appli d'origine.
+
 ## 0.63 — 2026-12-16 — Présentation de l'appli
 ### Nouveautés
 - Avant la création du compte, quatre cartes expliquent à quoi sert Gratitude. Elles ne s'affichent qu'une fois, et le lien « Comment ça marche ? » de l'écran de connexion permet de les revoir.

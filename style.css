@@ -949,3 +949,11 @@ body:has(.modal) #installe, body:has(#demo) #installe { display: none; }
 .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
 .dots i.on { background: var(--strong); width: 22px; border-radius: 6px; }
 .intro .link { display: block; margin: 12px auto 0; }
+
+/* appli test : menu Aperçu */
+#pvBtn { position: fixed; left: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2000; background: #e8590c; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font: 800 12px/1 system-ui; letter-spacing: .06em; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+#pvMenu { position: fixed; inset: 0; z-index: 1900; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+#pvMenu .pvsheet { background: var(--bg, #fff); width: 100%; max-width: 440px; max-height: 85vh; overflow: auto; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 8px; border-radius: 16px 16px 0 0; }
+#pvMenu h2 { margin: 0; }
+#pvMenu .link { justify-self: center; margin-top: 4px; }
+body:has(#pvMenu) #pvBtn { display: none; }
