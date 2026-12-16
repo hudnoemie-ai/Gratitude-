@@ -886,3 +886,8 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .item .fav-flag.empty svg { fill: none; stroke: currentColor; }
 .item .fav-flag.tap.empty { padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.92); }
 .item .fav-flag.empty svg { width: 15px; height: 15px; }
+
+/* invitations de groupe */
+.card.invite { display: grid; gap: 8px; border-color: var(--queen, #8a1c2b); }
+.card.invite small { color: var(--muted, #6b5a52); }
+#invRes .rrow { align-items: center; gap: 10px; margin-top: 8px; }

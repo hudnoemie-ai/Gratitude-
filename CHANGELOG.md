@@ -8,6 +8,17 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.46 — 2026-12-16 — Inviter dans un groupe depuis l'appli
+### Nouveautés
+- Dans un groupe, un bouton permet d'inviter quelqu'un qui a déjà l'appli en tapant son prénom.
+- La personne invitée reçoit une notification et accepte ou refuse depuis l'onglet Groupes. Celui qui invite est prévenu quand elle accepte, pas quand elle refuse.
+- Un raccourci invite d'un coup tous les membres d'un autre de ses groupes, chacun acceptant de son côté.
+- À la création d'un groupe, la fenêtre d'invitation s'ouvre tout de suite, puis celle du partage des listes.
+- Les invitations en attente sont visibles dans la page du groupe.
+
+### Correctifs
+- Le bandeau de notification ouvre bien le cadeau concerné.
+
 ## 0.45 — 2026-12-16 — Priorité sur la photo
 ### Correctifs
 - Le bouton de priorité en bas des cadeaux de sa propre liste disparaît : les cœurs sur la photo suffisent, avec un cœur vide pour en ajouter.

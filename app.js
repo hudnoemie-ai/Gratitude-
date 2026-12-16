@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.45';
+  const APP_VERSION = '0.46';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -377,6 +377,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16b', big: true, date: '16 décembre 2026', title: 'Quoi de neuf ?', items: [
+      { t: 'Inviter dans un groupe, sans code', p: 'Dans un groupe, touche « Inviter quelqu’un de l’appli » : tape un prénom, la personne reçoit une notification et accepte ou refuse. Tu peux aussi inviter d’un coup tous les membres d’un de tes autres groupes. Quand tu acceptes une invitation, tu choisis tout de suite les listes à partager.', step: 'menu' },
+      { t: 'Partager ses listes dès l’arrivée', p: 'En rejoignant ou en créant un groupe, une fenêtre te laisse cocher les listes à partager. Le bouton « Partager mes listes ici » reste dans la page du groupe.', step: 'menu' }
+    ] },
     { id: '2026-12-16', big: false, date: '16 décembre 2026', title: 'Cœurs de priorité', items: [
       { t: '1, 2 ou 3 cœurs par cadeau', p: 'Sur ta liste, touche le cœur d’un cadeau : « J’aime bien », « J’aimerais vraiment » ou « Je ne peux pas vivre sans ». Les autres voient tes cœurs. Et quand tu appuies sur une notification, tu arrives directement sur le cadeau concerné.', step: 'form' },
       { t: 'Budget : les cœurs d’abord', p: 'La sélection du Budget choisit en priorité les cadeaux aux cœurs. Un cadeau ne t’inspire pas ? Touche la croix en haut à droite : il est remplacé et ne sera plus proposé sur cet appareil.', step: 'budget' }
@@ -631,7 +635,7 @@
   function banner(n, more) {
     let b = $('#banner');
     if (!b) { b = document.createElement('div'); b.id = 'banner'; document.body.appendChild(b); }
-    b.innerHTML = `<a href="${n.list_id ? '#/list/' + n.list_id + (n.item_id ? '/' + n.item_id : '') : '#/'}">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE : n.kind === 'msg' ? ICONS.chat : ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
+    b.innerHTML = `<a href="${notifHref(n)}">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE : n.kind === 'msg' ? ICONS.chat : ICONS.bell}<span>${esc(n.title)}${more ? ` <small>+ ${more} autre${more > 1 ? 's' : ''}</small>` : ''}</span></a><button aria-label="Fermer">×</button>`;
     b.classList.add('on');
     clearTimeout(b._t);
     const hide = () => b.classList.remove('on');
@@ -639,10 +643,11 @@
     b.querySelector('button').onclick = hide;
     b.querySelector('a').onclick = hide;
   }
+  const notifHref = (n) => (n.list_id ? '#/list/' + n.list_id + (n.item_id ? '/' + n.item_id : '') : /^invite/.test(n.kind) ? '#/groups' : '#/');
   async function refreshNotifs() {
     if (!me) return;
     try {
-      const r = await sb.from('notifications').select('id, title, list_id, kind', { count: 'exact' }).is('read_at', null).order('created_at', { ascending: false }).limit(30);
+      const r = await sb.from('notifications').select('id, title, list_id, item_id, kind', { count: 'exact' }).is('read_at', null).order('created_at', { ascending: false }).limit(30);
       const rows = r.data || [];
       const fresh = rows.filter((n) => !bannered.has(n.id));
       const ideas = fresh.filter((n) => n.kind === 'idea').map((n) => n.id);
@@ -1440,10 +1445,11 @@
     const v = shell({ title: 'Groupes', tab: 'groups', actions: `<button class="icon-btn" data-act="new-group" aria-label="Créer un groupe">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const rows = await q(sb.from('group_members').select('group:group_id(id,name,owner_id)').eq('user_id', me.id));
+      const [rows, invites] = await Promise.all([q(sb.from('group_members').select('group:group_id(id,name,owner_id)').eq('user_id', me.id)), q(sb.rpc('my_invites')).catch(() => [])]);
       if (gen !== renderGen) return;
       const groups = rows.map((r) => r.group).filter(Boolean);
       v.innerHTML = `
+        ${invites.map((i) => `<div class="card invite"><strong>${esc(i.inviter_name)} t’invite à rejoindre « ${esc(i.group_name)} »</strong><small>Tu verras les listes partagées dans ce groupe, et les membres verront les tiennes si tu les partages.</small><div class="btn-row"><button class="btn primary" data-act="inv-yes" data-id="${i.id}">Accepter</button><button class="btn" data-act="inv-no" data-id="${i.id}">Refuser</button></div></div>`).join('')}
         ${groups.length ? groups.map((g) => `<a class="card list-card" href="#/group/${g.id}"><div class="ic">${ICONS.users}</div><div class="grow"><strong>${esc(g.name)}</strong><small>${g.owner_id === me.id ? 'Tu l’as créé' : 'Membre'}</small></div></a>`).join('')
           : `<div class="card empty">${ICONS.users}<p>Tu n’as pas encore de groupe.<br>Crée « Famille de maman », « Amis »… ou rejoins-en un avec un code.</p></div>`}
         <div class="btn-row"><button class="btn primary" data-act="new-group">${ICONS.plus} Créer un groupe</button><button class="btn" data-act="join-group">Rejoindre avec un code</button></div>`;
@@ -1468,6 +1474,7 @@
       const det = shared.length ? await q(sb.from('profile_details').select('*').in('user_id', shared)) : [];
       if (gen !== renderGen) return;
       const mine = mem.find((m) => m.user_id === me.id);
+      const pendInv = await sb.rpc('group_invites_pending', { p_group: id }).then((r) => r.data || [], () => []);
       const link = `${location.origin}${location.pathname}#/join/${grp.invite_code}`;
       const labels = { measurements: 'Tailles', shoe_size: 'Pointure', tastes: 'Goûts', hobbies: 'Hobbies', allergies: 'Allergies', dislikes: 'À éviter' };
       const memberHtml = (m) => {
@@ -1479,6 +1486,8 @@
       v.innerHTML = `
         <div class="card" style="display:grid;gap:10px">
           <strong>Inviter quelqu’un</strong>
+          <button class="btn primary block" data-act="group-invite" data-gid="${grp.id}">Inviter quelqu’un de l’appli</button>
+          ${pendInv.length ? `<small>Invitation${pendInv.length > 1 ? 's' : ''} en attente : ${pendInv.map((p) => esc(p.first_name)).join(', ')}</small>` : ''}
           <div class="rrow"><span class="grow">Code d’invitation<br><small>À taper dans Groupes → « Rejoindre avec un code »</small></span><b class="codebig">${esc(grp.invite_code)}</b><button class="icon-btn" data-act="copy-link" data-link="${esc(grp.invite_code)}" data-msg="Code copié" aria-label="Copier le code">${ICONS.copy}</button></div>
           <small>Ou envoie ce lien : la personne crée son profil puis rejoint le groupe.</small>
           <div class="invite"><input readonly value="${esc(link)}" onfocus="this.select()"><button class="icon-btn" data-act="copy-link" data-link="${esc(link)}" aria-label="Copier">${ICONS.copy}</button><button class="icon-btn" data-act="share-link" data-link="${esc(link)}" data-name="${esc(grp.name)}" aria-label="Partager">${ICONS.share}</button></div>
@@ -1510,6 +1519,47 @@
       };
       cur = { group: grp };
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = errBox; }
+  }
+
+  /* inviter des gens qui ont déjà l'appli */
+  async function inviteModal(gid, thenShare) {
+    const done = () => { closeModal(); refresh(); if (thenShare) setTimeout(() => shareListsModal(gid), 300); };
+    const body = openModal('Inviter dans le groupe', `<p class="hint">Tape un prénom : la personne reçoit une notification et choisit d’accepter ou de refuser. Quelqu’un n’a pas encore l’appli ? Envoie-lui plutôt le lien ou le code du groupe.</p>
+      <label>Prénom<input id="invQ" autocomplete="off" maxlength="40" placeholder="Owen, Lucie…"></label><div id="invRes"></div>
+      <button class="btn block" type="button" id="invGrp" style="margin-top:10px">Inviter tout un groupe</button>
+      <button class="btn primary block" type="button" id="invDone" style="margin-top:8px">Terminé</button>`);
+    $('#invDone', body).onclick = done;
+    const res = $('#invRes', body); let tm = 0, seq = 0;
+    const sendInv = async (uid) => { const r = await q(sb.rpc('group_invite', { p_group: gid, p_user: uid })); return r; };
+    const rowHtml = (u) => `<div class="rrow">${avatarHtml({ first_name: u.first_name, avatar_url: u.avatar_url })}<span class="grow"><strong>${esc(u.first_name)}</strong></span>${u.state === 'member' ? '<small>Déjà dans le groupe</small>' : u.state === 'pending' ? '<small>Invitation envoyée</small>' : `<button class="btn small primary" type="button" data-u="${u.id}">Inviter</button>`}</div>`;
+    $('#invQ', body).oninput = (e) => {
+      clearTimeout(tm); const t = e.target.value.trim();
+      if (t.length < 2) { res.innerHTML = ''; return; }
+      tm = setTimeout(async () => {
+        const my = ++seq;
+        try { const list = await q(sb.rpc('search_users', { p_q: t, p_group: gid })); if (my !== seq) return; res.innerHTML = list.length ? list.map(rowHtml).join('') : '<p class="hint">Personne avec ce prénom dans l’appli.</p>'; } catch (err) { fail(err); }
+      }, 300);
+    };
+    res.onclick = async (e) => {
+      const b = e.target.closest('[data-u]'); if (!b) return; busy(b);
+      try { await sendInv(b.dataset.u); b.replaceWith(Object.assign(document.createElement('small'), { textContent: 'Invitation envoyée' })); toast('Invitation envoyée'); } catch (err) { fail(err); idle(b); }
+    };
+    $('#invGrp', body).onclick = async () => {
+      try {
+        const rows = await q(sb.from('group_members').select('group:group_id(id,name)').eq('user_id', me.id));
+        const gs = rows.map((r) => r.group).filter((g) => g && g.id !== gid);
+        if (!gs.length) return toast('Tu n’as pas d’autre groupe.');
+        res.innerHTML = `<p class="hint">Inviter tous les membres de :</p>${gs.map((g) => `<button class="btn block" type="button" data-src="${g.id}" style="margin-top:6px">${esc(g.name)}</button>`).join('')}`;
+        res.onclick = async (e) => {
+          const b = e.target.closest('[data-src]'); if (!b) return; busy(b);
+          try {
+            const ms = await q(sb.from('group_members').select('user_id').eq('group_id', b.dataset.src).neq('user_id', me.id));
+            let n = 0; for (const m of ms) { if ((await sendInv(m.user_id)) === 'ok') n++; }
+            toast(n ? n + ' invitation' + (n > 1 ? 's' : '') + ' envoyée' + (n > 1 ? 's' : '') : 'Tout le monde est déjà dans le groupe ou invité.'); done();
+          } catch (err) { fail(err); idle(b); }
+        };
+      } catch (err) { fail(err); }
+    };
   }
 
   /* choisir tout de suite quelles listes partager avec un groupe */
@@ -2524,7 +2574,7 @@
       let rows = [];
       try { rows = await q(sb.from('notifications').select('*').neq('kind', 'idea').order('created_at', { ascending: false }).limit(40)); } catch (e) { return fail(e); }
       const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `il y a ${Math.max(1, m)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
-      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="#/list/${n.list_id}${n.item_id ? '/' + n.item_id : ''}" data-act="notif-go" data-id="${n.id}"><span class="grow">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE + ' ' : n.kind === 'msg' ? ICONS.chat + ' ' : ''}${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
+      openModal('Notifications', rows.length ? rows.map((n) => `<a class="rrow notif ${n.read_at ? '' : 'new'}" href="${notifHref(n)}" data-act="notif-go" data-id="${n.id}"><span class="grow">${n.kind === 'pot' || n.kind === 'pot_reminder' ? WAVE + ' ' : n.kind === 'msg' ? ICONS.chat + ' ' : ''}${esc(n.title)}<br><small>${ago(n.created_at)}</small></span></a>`).join('') + '<button class="btn block" data-act="notif-clear" style="margin-top:10px">Tout effacer</button>' : '<p class="empty">Rien pour l’instant.</p>');
       rows.forEach((n) => bannered.add(n.id));
       if (rows.some((n) => !n.read_at)) { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); refreshNotifs(); }
     },
@@ -2596,6 +2646,15 @@
     },
     unreserve: async (el) => { await q(sb.from('reservations').delete().eq('item_id', el.dataset.id)); toast('Réservation annulée'); refresh(); },
     'group-share': (el) => shareListsModal(el.dataset.gid),
+    'group-invite': (el) => inviteModal(el.dataset.gid, false),
+    'inv-yes': async (el) => {
+      busy(el);
+      try { const gid = await q(sb.rpc('group_invite_respond', { p_invite: el.dataset.id, p_accept: true })); toast('Groupe rejoint 🎉'); location.hash = '#/group/' + gid; setTimeout(() => shareListsModal(gid), 700); } catch (e) { fail(e); idle(el); }
+    },
+    'inv-no': async (el) => {
+      busy(el);
+      try { await q(sb.rpc('group_invite_respond', { p_invite: el.dataset.id, p_accept: false })); toast('Invitation refusée'); refresh(); } catch (e) { fail(e); idle(el); }
+    },
     'new-group': () => {
       const body = openModal('Nouveau groupe', `<form id="grpForm"><label>Nom du groupe<input name="name" required maxlength="60" placeholder="Famille de maman, Amis, Belle-famille…"></label><button class="btn primary block" type="submit">Créer</button></form>`);
       $('#grpForm', body).onsubmit = async (e) => {
@@ -2604,7 +2663,7 @@
         try {
           const g = await q(sb.from('groups').insert({ name: e.target.elements.name.value.trim(), owner_id: me.id }).select('id').single());
           closeModal(); location.hash = '#/group/' + g.id;
-          setTimeout(() => shareListsModal(g.id), 700);
+          setTimeout(() => inviteModal(g.id, true), 700);
         } catch (err) { fail(err); btn.disabled = false; }
       };
     },
