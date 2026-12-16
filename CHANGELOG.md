@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.45 — 2026-12-16 — Priorité sur la photo
+### Correctifs
+- Le bouton de priorité en bas des cadeaux de sa propre liste disparaît : les cœurs sur la photo suffisent, avec un cœur vide pour en ajouter.
+
 ## 0.44 — 2026-12-16 — Partager ses listes en rejoignant un groupe
 ### Nouveautés
 - Quand tu rejoins ou crées un groupe, une fenêtre te laisse cocher tout de suite les listes à partager avec lui.

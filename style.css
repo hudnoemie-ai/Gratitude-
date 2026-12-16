@@ -881,3 +881,8 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .item .hh { display: inline-flex; gap: 2px; }
 
 .pgroups { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.item .fav-flag.empty { opacity: .85; }
+.item .fav-flag.empty svg { fill: none; stroke: currentColor; }
+.item .fav-flag.tap.empty { padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.92); }
+.item .fav-flag.empty svg { width: 15px; height: 15px; }
