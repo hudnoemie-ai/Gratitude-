@@ -1091,7 +1091,7 @@
   function itemCard(it, r, isOwner, canEdit, lot, sel) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
-    const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${prio(it) ? `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>` : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
+    const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
       <div class="body">${(() => { const c = catOf(it); const bits = [it.store, c !== 'autre' ? CAT_LABEL[c] : ''].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);

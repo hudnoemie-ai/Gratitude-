@@ -8,7 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
-## 0.41 — 2026-12-16 — Cœurs plus discrets
+## 0.41 — 2026-12-16 — Cœurs plus discrets et cliquables
+### Nouveautés
+- Sur ta propre liste, touche les cœurs d’un cadeau pour changer sa priorité directement.
+- Les anciennes priorités passent à un cœur.
+
 ### Correctifs
 - Les cœurs de priorité sont plus petits sur les cadeaux et ne cachent plus la photo.
 

@@ -865,3 +865,5 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .item .fav-flag { display: inline-flex; gap: 2px; align-items: center; padding: 4px 7px; border-radius: 999px; background: var(--surface); color: var(--heart); }
 .item .fav-flag svg { width: 13px; height: 13px; flex: none; fill: currentColor; }
 .item .fav-flag.p3 { background: var(--surface); color: var(--heart); }
+.item .fav-flag.tap { cursor: pointer; padding: 7px 10px; }
+.item .fav-flag.tap:active { transform: scale(.94); }
