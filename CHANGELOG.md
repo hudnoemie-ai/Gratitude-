@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.55 — 2026-12-16 — Recherche dans les listes
+### Nouveautés
+- Une barre « Chercher un cadeau » en haut de chaque liste filtre les cadeaux en direct par nom, magasin ou note.
+- Les catégories disparaissent : plus de filtre par catégorie, plus d'étiquette sur les cartes, plus de choix dans le formulaire.
+
 ## 0.54 — 2026-12-16 — Page de confidentialité
 ### Nouveautés
 - Une page publique de confidentialité explique quelles données sont gardées, y compris pour la connexion avec Google. Elle est accessible depuis Réglages, À propos.

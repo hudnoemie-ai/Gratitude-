@@ -6,7 +6,7 @@
   const root = document.getElementById('app');
   let sb = null, me = null, profile = null, channel = null;
   let renderGen = 0, routeId = 0, rerender = null, cur = null;
-  const ui = { bucket: 'all', sort: 'fav', cat: 'all', limit: 30, limitFor: null, lot: null, sel: null };
+  const ui = { bucket: 'all', sort: 'fav', q: '', limit: 30, limitFor: null, lot: null, sel: null };
   let mySizesCache = null;
 
   /* ------------------------------------------------------------ utilitaires */
@@ -42,6 +42,7 @@
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
+    search: ic('M21 21l-4.3-4.3|M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z'),
     eye: ic('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z|M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'),
     link: ic('M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71|M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'),
     edit: ic('M12 20h9|M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'),
@@ -227,7 +228,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.54';
+  const APP_VERSION = '0.55';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -380,6 +381,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16f', big: false, date: '16 décembre 2026', title: 'Chercher un cadeau', items: [
+      { t: 'Une barre de recherche dans chaque liste', p: 'Tape quelques lettres du nom, du magasin ou de la note : la liste se filtre en direct. Les catégories disparaissent des filtres et du formulaire, les pastilles de prix et de statut restent.' }
+    ] },
     { id: '2026-12-16e', big: false, date: '16 décembre 2026', title: 'Connexion avec Google', items: [
       { t: 'Un seul appui pour entrer', p: 'Sur l’écran d’accueil, « Continuer avec Google » crée ton compte ou te connecte sans mot de passe. Ton e-mail et ton mot de passe fonctionnent toujours.' }
     ] },
@@ -1140,7 +1144,7 @@
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
     const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
-      <div class="body">${(() => { const c = catOf(it); const bits = [it.store, c !== 'autre' ? CAT_LABEL[c] : ''].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
+      <div class="body">${(() => { const bits = [it.store].filter(Boolean); return bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : ''; })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
     const potOpen = potRow?.state === 'open';
@@ -1210,12 +1214,17 @@
   }
 
   let focusReq = null;
+  function matchQ(i, q) {
+    const w = norm(q).split(/\s+/).filter(Boolean); if (!w.length) return true;
+    const hay = norm([i.title, i.store, i.note].join(' '));
+    return w.every((x) => hay.includes(x));
+  }
   function applyFocus(listId) {
     const req = focusReq; if (!req || req.list !== listId || !cur) return;
     focusReq = null;
     try { history.replaceState(null, '', '#/list/' + listId); } catch { /* sans effet */ }
     const it = cur.items.find((i) => i.id === req.item); if (!it) return;
-    ui.bucket = 'all'; ui.cat = 'all'; ui.limit = 9999;
+    ui.bucket = 'all'; ui.q = ''; ui.limit = 9999;
     paintList();
     const t = new Date(it.created_at).getTime();
     const ids = cur.items.filter((i) => Math.abs(new Date(i.created_at).getTime() - t) < 10 * 60000).map((i) => i.id);
@@ -1237,13 +1246,11 @@
     const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const taken = new Set([...resBy.keys(), ...(cur.pots || []).filter((p) => p.state === 'open').map((p) => p.item_id)]);
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = sortItems(items.filter((i) => bucket[2](i, taken)).filter((i) => ui.cat === 'all' || catOf(i) === ui.cat));
+    const shown = sortItems(items.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q)));
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
       .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
-    const catCount = new Map();
-    items.forEach((i) => catCount.set(catOf(i), (catCount.get(catOf(i)) || 0) + 1));
-    const catChips = catCount.size > 1 ? `<div class="filters cats"><button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-act="cat" data-c="all">Toutes catégories</button>${CATS.filter(([k]) => catCount.has(k)).map(([k, l]) => `<button class="chip ${ui.cat === k ? 'on' : ''}" data-act="cat" data-c="${k}">${l} · ${catCount.get(k)}</button>`).join('')}</div>` : '';
+    const searchBar = items.length > 4 ? `<div class="searchbar">${ICONS.search || ''}<input id="itemSearch" type="search" placeholder="Chercher un cadeau…" value="${esc(ui.q)}" autocomplete="off" enterkeyhint="search"></div>` : '';
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
       : `<div class="row"><span class="badge">${ICONS.user}${isFor(list) ? `Pour ${esc(forWho(list) || '?')}${canEdit ? '' : ' · par ' + esc(list.owner?.first_name || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}${isFor(list) ? '' : `<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button>`}</div>${isFor(list) ? `<p class="hint">${list.for_user_id ? `${esc(list.subj?.first_name || 'La personne')} ne voit pas cette liste. Les réservations sont visibles par tous les invités.` : `Liste pour ${esc(list.for_name)}, qui n’a pas de compte. ${list.visibility === 'private' ? 'Toi seul(e) la vois et tes réservations comptent dans ton budget.' : 'Les réservations sont visibles par tous ceux qui voient la liste : ne la partage pas avec ' + esc(list.for_name) + '.'}`}</p>` : ''}${(() => {
@@ -1255,10 +1262,10 @@
       })()}`;
     v.innerHTML = `${sub}
       ${canEdit ? quickBar(list.id, true) : ''}
-      ${items.length ? `<div class="filters">${chips}</div>${catChips}
+      ${items.length ? `<div class="filters">${chips}</div>${searchBar}
       <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}${canEdit && !selOn && items.length > 1 ? '<button class="btn small" data-act="sel-start" style="margin-right:auto">Sélectionner</button>' : ''}<small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
-        : `<div class="card empty">${ICONS.gift}<p>${items.length ? 'Aucun cadeau dans cette catégorie.' : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
+        : `<div class="card empty">${ICONS.gift}<p>${items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
       ${canEdit && !lotOn && !selOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
       ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button><button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
@@ -1343,7 +1350,6 @@
           <label>Prix (€)<input name="price" inputmode="decimal" placeholder="25" value="${item?.price ?? ''}"></label>
           <label>Magasin<input name="store" value="${esc(item?.store || '')}"></label>
         </div>
-        <label>Catégorie<select name="category"><option value="">Automatique</option>${CATS.map(([k, l]) => `<option value="${k}" ${item?.category === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <div class="prio-pick"><small>Priorité</small><input type="hidden" name="priority" value="${item ? prio(item) : 0}">${[0, 1, 2, 3].map((n) => `<button type="button" class="chip ${(item ? prio(item) : 0) === n ? 'on' : ''}" data-pp="${n}">${n ? hearts(n) : 'Aucune'}</button>`).join('')}</div>
         <label>Note (taille, couleur…)<textarea name="note">${esc(item?.note || '')}</textarea></label>
         <p class="spinner" id="sizeState"></p>
@@ -1398,7 +1404,7 @@
         const row = {
           title: f.elements.title.value.trim(), url: normUrl(f.elements.url.value), image_url: image,
           price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null,
-          category: f.elements.category.value || null,
+          category: item?.category ?? null,
           priority: Number(f.elements.priority.value) || 0,
           favorite: (Number(f.elements.priority.value) || 0) > 0
         };
@@ -2502,7 +2508,6 @@
       toast('Réservé 🎁');
       await loadBudget(); bud.res = null; bud.seen = {}; paintBudget();
     },
-    cat: (el) => { ui.cat = el.dataset.c; ui.limit = 30; paintList(); },
     'prio-menu': (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id); if (!it) return;
       openModal('À quel point tu le veux ?', `<div class="kinds">${[3, 2, 1].map((n) => `<button class="btn block ${prio(it) === n ? 'primary' : ''}" data-act="prio-set" data-id="${it.id}" data-p="${n}"><span class="hearts">${hearts(n)}</span> <strong>${PRIO_LABEL[n]}</strong></button>`).join('')}${prio(it) ? `<button class="btn block" data-act="prio-set" data-id="${it.id}" data-p="0">Retirer la priorité</button>` : ''}</div>`);
@@ -2789,6 +2794,12 @@
     if (!w) return;
     const [mn, mx, c] = syncRange(w);
     c.max = mx; saveBud(); bud.res = null;
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'itemSearch') return;
+    ui.q = e.target.value; ui.limit = 30;
+    const pos = e.target.selectionStart; paintList();
+    const n = document.getElementById('itemSearch'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) { /* sans effet */ } }
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'sortSel') { ui.sort = e.target.value; ui.limit = 30; paintList(); }
