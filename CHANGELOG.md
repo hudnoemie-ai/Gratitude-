@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.50 — 2026-12-16 — Réglages en onglets, listes secrètes dans le profil
+### Nouveautés
+- Les Réglages sont rangés dans des onglets fermés : Apparence, Bilan et aide, Notifications, Mode simple, Compte, À propos. Chacun s'ouvre au toucher et reste ouvert ou fermé comme tu l'as laissé.
+- Le tiroir « Listes secrètes » quitte l'accueil et passe dans l'onglet Profil.
+
 ## 0.49 — 2026-12-16 — Fenêtre d'installation
 ### Correctifs
 - La fenêtre « Installe Gratitude » s’affiche au centre de l’écran, un peu vers le haut, au lieu d’en bas.

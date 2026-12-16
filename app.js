@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.49';
+  const APP_VERSION = '0.50';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -337,8 +337,8 @@
     const v = shell({ title: 'Réglages', back: '#/profile', tab: 'profile' });
     if (gen !== renderGen) return;
     const th = getTheme(), nb = localStorage.getItem('noBanner') === '1';
-    v.innerHTML = `
-      <h2 class="section-title">Apparence</h2>
+    const tab = (k, title, inner) => `<details class="drawer hd" data-hd="set-${k}" ${homeDrawerState()['set-' + k] ? 'open' : ''}><summary><span>${title}</span></summary><div class="dbody">${inner}</div></details>`;
+    v.innerHTML = tab('look', 'Apparence', `
       <div class="card"><p class="muted" style="margin-bottom:8px">Thème de l’appli</p>
         <div class="seg">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button type="button" class="chip ${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
         <p class="hint" style="margin-top:10px">« Automatique » suit le réglage de ton téléphone.</p></div>
@@ -348,29 +348,30 @@
       <div class="card"><p class="muted" style="margin-bottom:8px">Thème de fête</p>
         <div class="seg seasons">${[['auto', 'Automatique'], ['off', 'Désactivé'], ...Object.entries(FETES)].map(([k, n]) => `<button type="button" class="chip ${getFetePref() === k ? 'on' : ''}" data-act="fete" data-v="${k}">${n}</button>`).join('')}</div>
         <p class="hint" style="margin-top:10px">« Automatique » habille l’appli autour des fêtes : Noël (10–26 déc.), Saint-Valentin (9–14 fév.), fête des mères et fête des pères (la semaine avant), et ton anniversaire (7 jours avant et après, il passe devant les autres). Choisis une fête pour la voir tout de suite. « Bleu de base » coupe aussi les fêtes automatiques.</p></div>
-      <h2 class="section-title">Bilan</h2>
+      `) + tab('help', 'Bilan et aide', `
       <button class="card bilan-link" data-act="bilan-open" data-from="settings" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
-      <h2 class="section-title">Aide</h2>
       <button class="card bilan-link" data-act="tour" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite guidée</strong><small>Une fausse appli pour apprendre où appuyer</small></button>
       ${STANDALONE() ? '' : '<button class="card bilan-link" data-act="installe" style="width:100%;text-align:left;font:inherit"><strong>Installer l’appli</strong><small>Gratitude sur l’écran d’accueil de cet appareil</small></button>'}
       <button class="card bilan-link" data-act="news" style="width:100%;text-align:left;font:inherit"><strong>Nouveautés</strong><small>Tout ce qui a changé dans Gratitude</small></button>
-      <h2 class="section-title">Notifications</h2>
+      `) + tab('notif', 'Notifications', `
       <div class="card"><label class="check"><input type="checkbox" id="bannerOn" ${nb ? '' : 'checked'}> Afficher le bandeau en haut de l’appli</label>
         <p class="hint" style="margin-top:10px">Le bandeau saumon prévient quand l’appli est ouverte. Si tu le coupes, tout reste dans la cloche (cagnottes et messages).</p></div>
       <div class="card" id="pushCard"><p class="hint">Chargement…</p></div>
-      <div class="card"><h2 class="section-title" style="margin-top:0">Mode simple</h2><p class="hint">Pour quelqu’un qui n’est pas à l’aise avec le téléphone : gros boutons, trois choix seulement. Il ne concerne que cet appareil.</p><button class="btn block" data-act="s-on">Activer le mode simple ici</button></div>
-      <h2 class="section-title">Compte</h2>
+      `) + tab('simple', 'Mode simple', `
+      <div class="card"><h2 class="section-title" style="margin-top:0;display:none">Mode simple</h2><p class="hint">Pour quelqu’un qui n’est pas à l’aise avec le téléphone : gros boutons, trois choix seulement. Il ne concerne que cet appareil.</p><button class="btn block" data-act="s-on">Activer le mode simple ici</button></div>
+      `) + tab('account', 'Compte', `
       <div class="card"><p class="muted" style="margin-bottom:10px">${esc(me.email || '')}</p><button class="btn block" data-act="logout">Me déconnecter</button></div>
       <details class="card danger-zone"><summary>Supprimer mon compte</summary>
         <p class="hint" style="margin:10px 0">Supprime définitivement ton profil, tes listes, tes réservations et les groupes que tu as créés. Impossible à annuler.</p>
         <button class="btn danger block" data-act="del-account">Supprimer mon compte…</button></details>
-      <h2 class="section-title">À propos</h2>
+      `) + tab('about', 'À propos', `
       <div class="card about">
         <img src="isara-icone.png" alt="Isara" width="64" height="64">
         <div><strong>Gratitude</strong><small>Une application <b>Isara</b></small>
         <small>Fondateurs : Samuel Strentz et Noémie Hudry</small></div></div>
       <button class="card bilan-link" data-act="legal" style="width:100%;text-align:left;font:inherit"><strong>Mentions légales et confidentialité</strong><small>Qui édite l’appli, quelles données, tes droits</small></button>
-      <p class="muted" style="text-align:center;font-size:.8rem">© 2026 Isara · Gratitude · version ${APP_VERSION}</p>`;
+      <p class="muted" style="text-align:center;font-size:.8rem">© 2026 Isara · Gratitude · version ${APP_VERSION}</p>`);
+    v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
     $('#bannerOn', v).onchange = (e) => localStorage.setItem('noBanner', e.target.checked ? '0' : '1');
     drawPush();
   }
@@ -390,7 +391,7 @@
       { t: 'Budget : les cœurs d’abord', p: 'La sélection du Budget choisit en priorité les cadeaux aux cœurs. Un cadeau ne t’inspire pas ? Touche la croix en haut à droite : il est remplacé et ne sera plus proposé sur cet appareil.', step: 'budget' }
     ] },
     { id: '2026-12-14', big: false, date: '14 décembre 2026', title: 'Listes secrètes', items: [
-      { t: 'Des envies fermées par un code', p: 'Quand tu crées une liste avec le +, tu peux choisir « liste secrète ». Elle est fermée par un code à 6 chiffres, que personne ne peut contourner. Tu la retrouves dans le tiroir « Listes secrètes » de l’accueil. Si tu oublies le code, on ne peut pas le retrouver.', step: 'form' }
+      { t: 'Des envies fermées par un code', p: 'Quand tu crées une liste avec le +, tu peux choisir « liste secrète ». Elle est fermée par un code à 6 chiffres, que personne ne peut contourner. Tu la retrouves dans le tiroir « Listes secrètes » de ton profil. Si tu oublies le code, on ne peut pas le retrouver.', step: 'form' }
     ] },
     { id: '2026-12-13d', big: false, date: '13 décembre 2026', title: '14 nouvelles médailles', items: [
       { t: '31 médailles au total', p: 'Nouvelles médailles : 300 et 1 000 cadeaux, favoris, listes créées, 100 cadeaux réservés, 500 € réservés, cagnotte lancée, groupe créé ou de 8 personnes, messages, événement, historique, photo de profil, notifications. Elles se débloquent toutes seules si tu les as déjà méritées.', step: 'medailles' }
@@ -875,7 +876,7 @@
   }
   async function viewSecret(id, quiet) {
     const gen = ++renderGen;
-    const v = shell({ title: 'Liste secrète', back: '#/', tab: 'home' });
+    const v = shell({ title: 'Liste secrète', back: '#/profile', tab: 'profile' });
     const code = secretCodes[id];
     if (!code) {
       v.innerHTML = `<form class="card secretgate" id="sgForm"><div class="lockbig">${ICONS.lock}</div><h2>Liste secrète</h2><p>Entre le code à 6 chiffres pour l’ouvrir.</p>
@@ -932,13 +933,12 @@
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [mine, others, people, evs, pend, secretHtml] = await Promise.all([
+      const [mine, others, people, evs, pend] = await Promise.all([
         q(sb.from('lists').select(`*, items(count), subj:for_user_id(first_name), ${LG}`).eq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
         q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => []),
-        pendingPots(),
-        secretDrawerHtml().catch(() => '')
+        pendingPots()
       ]);
       if (gen !== renderGen) return;
       const seen = new Set();
@@ -961,7 +961,6 @@
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
-        ${secretHtml}
         ${homeDrawer('others', 'Chez mes proches', new Set(others.map((l) => l.for_user_id || l.owner_id)).size, others.length ? peopleHtml(others, pend.byList) : '<div class="card empty"><p>Les listes partagées avec toi apparaîtront ici.<br>Rejoins un groupe dans l’onglet Groupes.</p></div>')}`;
       v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
@@ -2141,9 +2140,10 @@
     const v = shell({ title: 'Mon profil', tab: 'profile', actions: `<a class="icon-btn" href="#/settings" aria-label="Réglages">${ICONS.gear}</a>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [d0, resv] = await Promise.all([
+      const [d0, resv, secretHtml] = await Promise.all([
         q(sb.from('profile_details').select('*').eq('user_id', me.id).maybeSingle()).finally(() => badgeCheck(true)),
-        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, store, list:list_id(id, title, for_name, owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => [])
+        q(sb.from('reservations').select('item_id, it:item_id(id, title, price, store, list:list_id(id, title, for_name, owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => []),
+        secretDrawerHtml().catch(() => '')
       ]);
       const d = d0 || {};
       mySizesCache = d.sizes ? { ...d.sizes, shoe_size: d.shoe_size } : (d.shoe_size ? { shoe_size: d.shoe_size } : {});
@@ -2153,7 +2153,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = reservationsHtml(resv) + `<details class="drawer prof" id="profDrawer" ${ui.profOpen ? 'open' : ''}><summary><span>Mon profil</span><em>${esc(profile.first_name)}</em></summary><div class="dbody"><form id="profForm">
+      v.innerHTML = reservationsHtml(resv) + secretHtml + `<details class="drawer prof" id="profDrawer" ${ui.profOpen ? 'open' : ''}><summary><span>Mon profil</span><em>${esc(profile.first_name)}</em></summary><div class="dbody"><form id="profForm">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle est montrée (tailles, maison, goûts…) seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -2397,7 +2397,7 @@
     'secret-done': async (el) => { const id = cur.secret; const r = await secretRpc('secret_set_done', { p_id: id, p_code: secretCodes[id], p_item: el.dataset.id, p_done: el.dataset.done === '1' }); if (!r.ok) toast(secretErr(r)); route(); },
     'secret-del': async (el) => { if (!confirm('Supprimer cette idée ?')) return; const id = cur.secret; const r = await secretRpc('secret_del_item', { p_id: id, p_code: secretCodes[id], p_item: el.dataset.id }); if (!r.ok) toast(secretErr(r)); route(); },
     'secret-lock': () => { delete secretCodes[cur.secret]; route(); },
-    'secret-leave': () => { secretForget(cur.secret); delete secretCodes[cur.secret]; location.hash = '#/'; },
+    'secret-leave': () => { secretForget(cur.secret); delete secretCodes[cur.secret]; location.hash = '#/profile'; },
     'secret-share': async (el) => {
       const text = 'Liste secrète sur Gratitude : ' + el.dataset.url + '\nLe code te sera donné à part.';
       try { if (navigator.share) { await navigator.share({ title: 'Liste secrète', text, url: el.dataset.url }); return; } } catch (_) { return; }
@@ -2413,7 +2413,7 @@
     },
     'secret-delete': async () => {
       if (!confirm('Supprimer cette liste secrète et tout son contenu ?')) return;
-      const id = cur.secret; await secretRpc('secret_delete', { p_id: id }); secretForget(id); delete secretCodes[id]; location.hash = '#/';
+      const id = cur.secret; await secretRpc('secret_delete', { p_id: id }); secretForget(id); delete secretCodes[id]; location.hash = '#/profile';
     },
     'new-list': () => {
       const body = openModal('Nouvelle liste', `<div class="kinds"><button class="btn block" data-kind="n"><strong>Liste normale</strong><small>Visible par ton groupe, avec réservations et cagnottes</small></button>
