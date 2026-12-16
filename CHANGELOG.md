@@ -8,6 +8,12 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.52 — 2026-12-16 — Connexion plus claire
+### Nouveautés
+- L’écran d’accueil a deux onglets, « Créer un compte » et « Me connecter », à la place du petit lien en bas.
+- Un lien d’invitation ou un appareil neuf ouvre directement la création de compte.
+- Après l’inscription, le message demande de regarder dans les spams et un bouton permet de renvoyer le mail de confirmation.
+
 ## 0.51 — 2026-12-16 — Écran de bienvenue
 ### Nouveautés
 - À la première visite dans le navigateur, un écran propose d’installer l’appli avant de créer son compte. On peut aussi continuer sans installer.

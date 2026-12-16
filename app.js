@@ -86,7 +86,7 @@
     if (/Invalid login/i.test(m)) return 'E-mail ou mot de passe incorrect.';
     if (/already registered/i.test(m)) return 'Un compte existe déjà avec cet e-mail.';
     if (/Code invalide/i.test(m)) return "Ce code d'invitation n'existe pas.";
-    if (/not confirmed/i.test(m)) return "Confirme d'abord ton e-mail (lien reçu par mail).";
+    if (/not confirmed/i.test(m)) return "Ton e-mail n'est pas encore confirmé. Clique sur le lien reçu par mail (regarde aussi les spams).";
     if (/row-level security/i.test(m)) return 'Action non autorisée.';
     if (/Password should/i.test(m)) return 'Mot de passe trop court (6 caractères minimum).';
     if (/rate limit/i.test(m)) return 'Trop de tentatives, réessaie dans un moment.';
@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.51';
+  const APP_VERSION = '0.52';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -379,6 +379,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16d', big: false, date: '16 décembre 2026', title: 'Connexion plus claire', items: [
+      { t: 'Créer un compte, c’est plus évident', p: 'L’écran d’accueil propose deux onglets, « Créer un compte » et « Me connecter ». Un nouvel appareil ou un lien d’invitation ouvre directement la création de compte. Si le mail de confirmation n’arrive pas, un bouton permet de le renvoyer.' }
+    ] },
     { id: '2026-12-16c', big: false, date: '16 décembre 2026', title: 'Installation facile', items: [
       { t: 'Gratitude en un bouton', p: 'Si tu utilises Gratitude dans le navigateur, une fenêtre te propose de l’installer. Tu peux aussi le faire depuis Réglages → Installer l’appli.', step: 'reglages' }
     ] },
@@ -702,13 +705,17 @@
 
   /* ------------------------------------------------------------ connexion */
   function renderAuth() {
-    let mode = 'login';
     const invited = !!localStorage.getItem('pendingJoin');
+    let mode = invited || !localStorage.getItem('hadAccount') ? 'signup' : 'login';
     const draw = () => {
       root.innerHTML = `<div class="auth"><div class="auth-card">
         <div class="logo big">${LOGO}</div>
         <h1>Gratitude</h1>
         <p class="muted">${invited ? 'Tu es invité(e) à rejoindre un groupe. Crée ton compte ou connecte-toi.' : 'Pour tes envies et celles de tes proches.'}</p>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" role="tab" data-m="signup" class="${mode === 'signup' ? 'on' : ''}" aria-selected="${mode === 'signup'}">Créer un compte</button>
+          <button type="button" role="tab" data-m="login" class="${mode === 'login' ? 'on' : ''}" aria-selected="${mode === 'login'}">Me connecter</button>
+        </div>
         <form id="authForm">
           ${mode === 'signup' ? '<label>Prénom<input name="first_name" required autocomplete="given-name"></label>' : ''}
           <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
@@ -716,9 +723,21 @@
           <button class="btn primary block" type="submit">${mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}</button>
         </form>
         ${mode === 'login' ? '<button class="link" id="forgot" type="button">Mot de passe oublié ?</button>' : ''}
-        <button class="link" id="switchMode">${mode === 'signup' ? 'J’ai déjà un compte' : 'Pas encore de compte ? Créer le mien'}</button>
-        <p id="authMsg" class="msg"></p></div></div>`;
-      $('#switchMode').onclick = () => { mode = mode === 'login' ? 'signup' : 'login'; draw(); };
+        <p id="authMsg" class="msg"></p>
+        <button class="link" id="resend" type="button" hidden>Renvoyer le mail de confirmation</button></div></div>`;
+      $$('.auth-tabs button').forEach((b) => { b.onclick = () => { if (mode !== b.dataset.m) { mode = b.dataset.m; draw(); } }; });
+      const rs = $('#resend');
+      rs.onclick = async () => {
+        const em = $('#authForm').elements.email.value.trim();
+        if (!em) { const m = $('#authMsg'); m.className = 'msg'; m.textContent = 'Tape d’abord ton e-mail dans la case ci-dessus.'; return; }
+        busy(rs);
+        try {
+          const { error } = await sb.auth.resend({ type: 'signup', email: em });
+          if (error) throw error;
+          const m = $('#authMsg'); m.className = 'msg ok'; m.textContent = 'Mail renvoyé. Regarde aussi dans les spams.';
+        } catch (err) { const m = $('#authMsg'); m.className = 'msg'; m.textContent = frError(err.message); }
+        idle(rs);
+      };
       wireEye(root);
       if (authNotice) { const m = $('#authMsg'); m.textContent = authNotice; authNotice = ''; }
       const fg = $('#forgot');
@@ -742,7 +761,7 @@
           if (mode === 'signup') {
             const { data, error } = await sb.auth.signUp({ email, password, options: { data: { first_name: f.elements.first_name.value.trim() } } });
             if (error) throw error;
-            if (!data.session) { msg('Compte créé ! Confirme ton e-mail (lien reçu par mail), puis connecte-toi.', true); btn.disabled = false; return; }
+            if (!data.session) { msg('Compte créé ! On t’a envoyé un mail pour confirmer ton adresse (regarde aussi dans les spams). Clique sur le lien, puis reviens te connecter.', true); $('#resend').hidden = false; btn.disabled = false; return; }
             me = data.session.user;
           } else {
             const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -751,7 +770,7 @@
           }
           await loadProfile();
           route();
-        } catch (err) { msg(frError(err.message)); btn.disabled = false; }
+        } catch (err) { msg(frError(err.message)); if (/not confirmed/i.test(err.message)) $('#resend').hidden = false; btn.disabled = false; }
       };
     };
     draw();
@@ -2914,6 +2933,7 @@
     const [, a, b, c3] = hash.split('/');
     document.body.classList.toggle('simple', a === 's');
     if (!me) { viewCache = {}; if (a === 'join' && b) localStorage.setItem('pendingJoin', b); return renderAuth(); }
+    try { localStorage.setItem('hadAccount', '1'); } catch { /* sans effet */ }
     if (!profile) return renderProfileSetup();
     if (!navigator.onLine) return renderOffline();
     if (a === 'join' && b) return doJoin(b);
