@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.41 — 2026-12-16 — Cœurs plus discrets
+### Correctifs
+- Les cœurs de priorité sont plus petits sur les cadeaux et ne cachent plus la photo.
+
 ## 0.40 — 2026-12-16 — Cœurs de priorité
 ### Nouveautés
 - Chaque cadeau peut avoir 1 à 3 cœurs : « J’aime bien », « J’aimerais vraiment » ou « Je ne peux pas vivre sans ».
