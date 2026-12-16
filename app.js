@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.58';
+  const APP_VERSION = '0.59';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -401,8 +401,8 @@
     { id: '2026-12-16g', big: false, date: '16 décembre 2026', title: 'Notifications plus précises', items: [
       { t: 'Une notification t’emmène au bon endroit', p: 'Toucher une notification du téléphone ouvre directement le cadeau concerné, la liste, ou l’écran Groupes pour une invitation, au lieu de l’accueil.' }
     ] },
-    { id: '2026-12-16f', big: false, date: '16 décembre 2026', title: 'Chercher un cadeau', items: [
-      { t: 'Une barre de recherche dans chaque liste', p: 'Tape quelques lettres du nom, du magasin ou de la note : la liste se filtre en direct. Les catégories disparaissent des filtres et du formulaire, les pastilles de prix et de statut restent.' }
+    { id: '2026-12-16f', big: false, date: '16 décembre 2026', title: 'Listes plus simples', items: [
+      { t: 'Fin des catégories', p: 'Les catégories disparaissent des filtres et du formulaire. Les pastilles de prix et de statut restent pour trier ta liste.' }
     ] },
     { id: '2026-12-16e', big: false, date: '16 décembre 2026', title: 'Connexion avec Google', items: [
       { t: 'Un seul appui pour entrer', p: 'Sur l’écran d’accueil, « Continuer avec Google » crée ton compte ou te connecte sans mot de passe. Ton e-mail et ton mot de passe fonctionnent toujours.' }
@@ -1287,7 +1287,7 @@
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
       .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
-    const searchBar = items.length > 4 ? `<div class="searchbar">${ICONS.search || ''}<input id="itemSearch" type="search" placeholder="Chercher un cadeau…" value="${esc(ui.q)}" autocomplete="off" enterkeyhint="search"></div>` : '';
+    const searchBar = '';
     const sub = isOwner
       ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div><p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>`
       : `<div class="row"><span class="badge">${ICONS.user}${isFor(list) ? `Pour ${esc(forWho(list) || '?')}${canEdit ? '' : ' · par ' + esc(list.owner?.first_name || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}${isFor(list) ? '' : `<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button>`}</div>${isFor(list) ? `<p class="hint">${list.for_user_id ? `${esc(list.subj?.first_name || 'La personne')} ne voit pas cette liste. Les réservations sont visibles par tous les invités.` : `Liste pour ${esc(list.for_name)}, qui n’a pas de compte. ${list.visibility === 'private' ? 'Toi seul(e) la vois et tes réservations comptent dans ton budget.' : 'Les réservations sont visibles par tous ceux qui voient la liste : ne la partage pas avec ' + esc(list.for_name) + '.'}`}</p>` : ''}${(() => {

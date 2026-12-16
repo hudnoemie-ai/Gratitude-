@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.59 — 2026-12-16 — Retrait de la recherche
+### Correctifs
+- La barre de recherche dans les listes est retirée : elle n'était pas assez claire à l'usage.
+
 ## 0.58 — 2026-12-16 — Supprimer avec « Annuler »
 ### Nouveautés
 - Supprimer un cadeau, une liste ou un groupe est immédiat et affiche un bouton « Annuler » pendant quelques secondes, à la place de la fenêtre de confirmation. Les actions qui engagent d’autres personnes gardent leur confirmation.
