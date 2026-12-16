@@ -629,7 +629,7 @@
 
 
   /* ------------------------------------------------------------ hors ligne : les idées attendent le retour du réseau */
-  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('gratitude', 1); r.onupgradeneeded = () => r.result.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open(window.GTEST ? 'gratitude-test' : 'gratitude', 1); r.onupgradeneeded = () => r.result.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const obx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('outbox', mode); const r = fn(t.objectStore('outbox')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
   const outboxAll = () => obx('readonly', (st) => st.getAll()).then((a) => (a || []).filter((r) => r.user === me?.id));
   const outboxDel = (id) => obx('readwrite', (st) => st.delete(id));

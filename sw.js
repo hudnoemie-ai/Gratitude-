@@ -1,7 +1,9 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v97';
-const SHELL = ['./', 'index.html', 'style.css', 'theme-core.js', 'app.js', 'installe.js', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png', 'decor/noel.png', 'decor/valentin.png', 'decor/meres.png', 'decor/peres.png', 'decor/anniv.png'];
+// L'appli d'essai (adresse en « -test/ ») a ses propres caches : chacune ne supprime que les siens.
+const PREFIXE = /-test\//i.test(self.location.pathname) ? 'gratitude-test-v' : 'gratitude-v';
+const CACHE = PREFIXE + '98';
+const SHELL = ['./', 'index.html', 'style.css', 'theme-core.js', 'app.js', 'env.js', 'installe.js', 'manifest-test.webmanifest', 'icon-test-192.png', 'icon-test-512.png', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png', 'decor/noel.png', 'decor/valentin.png', 'decor/meres.png', 'decor/peres.png', 'decor/anniv.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -10,7 +12,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIXE) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -41,7 +43,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const wins = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((w) => w.url.startsWith(self.registration.scope));
     const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
     // appli déjà ouverte : le bandeau suffit (sur iPhone, une notification doit toujours s'afficher)
     if (!d.force && !ios && wins.some((w) => w.visibilityState === 'visible')) return;
@@ -55,7 +57,7 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const u = new URL((e.notification.data && e.notification.data.url) || '#/', self.registration.scope);
   e.waitUntil((async () => {
-    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const wins = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((w) => w.url.startsWith(self.registration.scope));
     if (wins.length) {
       const w = wins[0];
       try { await w.focus(); } catch { /* ignoré */ }

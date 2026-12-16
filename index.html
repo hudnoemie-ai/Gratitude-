@@ -6,6 +6,7 @@
 <title>Gratitude</title>
 <meta name="description" content="Gratitude : les listes de cadeaux de la famille, sans spoiler.">
 <meta name="theme-color" content="#082567">
+<script src="env.js"></script>
 <script src="theme-core.js"></script>
 <script src="installe.js"></script>
 <script>try{var t=localStorage.getItem("theme")||"auto";document.documentElement.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";var s=GTheme.active(localStorage.getItem("season"),localStorage.getItem("fete"),localStorage.getItem("bday"));if(s)document.documentElement.dataset.season=s}catch(e){}</script>
@@ -17,6 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<script>if(window.GTEST){document.querySelector("link[rel=manifest]").href="manifest-test.webmanifest";document.querySelector("link[rel=apple-touch-icon]").href="icon-test-192.png";document.querySelector("meta[name=apple-mobile-web-app-title]").content="Gratitude TEST"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
