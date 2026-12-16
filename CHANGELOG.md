@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.54 — 2026-12-16 — Page de confidentialité
+### Nouveautés
+- Une page publique de confidentialité explique quelles données sont gardées, y compris pour la connexion avec Google. Elle est accessible depuis Réglages, À propos.
+
 ## 0.53 — 2026-12-16 — Connexion avec Google
 ### Nouveautés
 - Un bouton « Continuer avec Google » permet de créer son compte ou de se connecter sans mot de passe.

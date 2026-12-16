@@ -227,7 +227,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.53';
+  const APP_VERSION = '0.54';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2331,6 +2331,7 @@
       <h3 class="news-date">Données personnelles</h3>
       <p>On enregistre ce que tu saisis : ton adresse e-mail, ton nom, tes listes, tes cadeaux, tes réservations, tes messages et tes cagnottes. Elles servent uniquement à faire fonctionner l’appli, ne sont ni vendues ni utilisées pour de la publicité.</p>
       <p>Les autres membres de tes groupes voient ce que tu partages avec eux, jamais plus. Tu peux tout supprimer à tout moment : Réglages → Supprimer mon compte. Pour toute question sur tes données : le contact ci-dessus.</p>
+      <p>Avec « Continuer avec Google », l’appli reçoit seulement ton e-mail, ton nom et ta photo de profil. <a href="confidentialite.html" target="_blank" rel="noopener">Version complète en ligne</a></p>
       <h3 class="news-date">Propriété</h3>
       <p>Le nom, le logo et l’application Gratitude appartiennent à Isara. © 2026 Isara, tous droits réservés.</p>`),
     'news-tour': (el) => { closeModal(); openTour(el.dataset.step); },
