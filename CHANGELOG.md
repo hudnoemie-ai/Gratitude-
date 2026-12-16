@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.61 — 2026-12-16 — Notifications dès l'inscription
+### Nouveautés
+- À la création du compte, une étape propose d'activer les notifications ; sur iPhone elle explique d'abord comment ajouter l'appli à l'écran d'accueil.
+- Le guide « Pour bien démarrer » gagne une ligne « Active les notifications », cochée automatiquement une fois activées.
+
 ## 0.60 — 2026-12-16 — Fiche perso mise en avant
 ### Nouveautés
 - Après la création du compte, une dernière étape explique à quoi sert la fiche perso et propose de la remplir tout de suite ou plus tard.

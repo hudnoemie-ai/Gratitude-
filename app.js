@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.60';
+  const APP_VERSION = '0.61';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -392,6 +392,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16k', big: false, date: '16 décembre 2026', title: 'Notifications dès l’inscription', items: [
+      { t: 'Une étape pour les activer', p: 'À la création du compte, l’appli propose d’activer les notifications tout de suite. Sur iPhone, elle explique d’abord comment ajouter Gratitude à l’écran d’accueil.' },
+      { t: 'Un rappel dans « Pour bien démarrer »', p: 'Si tu as dit « Plus tard », une ligne « Active les notifications » reste dans le guide de l’accueil jusqu’à ce que ce soit fait.' }
+    ] },
     { id: '2026-12-16j', big: false, date: '16 décembre 2026', title: 'Ta fiche perso mise en avant', items: [
       { t: 'Une dernière étape à l’inscription', p: 'Les nouveaux arrivants découvrent à quoi sert la fiche perso (tailles, goûts, allergies) et peuvent la remplir tout de suite.' },
       { t: 'Un rappel sur l’accueil', p: 'Tant que ta fiche est vide, une carte te propose de la remplir. Un seul champ suffit pour qu’elle disparaisse.' }
@@ -851,6 +855,31 @@
     const has = (o, skip = []) => !!o && Object.entries(o).some(([k, v]) => !skip.includes(k) && v != null && v !== '' && !(Array.isArray(v) && !v.length));
     return !!(d.shoe_size || d.tastes || d.hobbies || d.allergies || d.dislikes || d.measurements || has(d.sizes, ['cut', 'show_advice']) || has(d.home) || has(d.extra));
   };
+  // Étape d'inscription : propose d'activer les notifications (même mécanisme que dans Réglages).
+  async function renderNotifIntro(next) {
+    let st = 'unsupported';
+    try { st = await pushState(); } catch { /* sans effet */ }
+    if (st === 'on' || st === 'unsupported' || st === 'denied') return next();
+    const ios = st === 'ios-install';
+    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Reste au courant</h1>
+      <p class="muted">Active les notifications pour être prévenu même quand l’appli est fermée.</p>
+      <ul class="fi-list">
+        <li><b>Une idée ajoutée</b> à une liste partagée avec toi.</li>
+        <li><b>Une cagnotte proposée</b> ou un message sur un cadeau.</li>
+        <li><b>Une invitation</b> à rejoindre un groupe.</li>
+      </ul>
+      ${ios ? '<p class="hint">Sur iPhone, ajoute d’abord Gratitude à l’écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite l’appli depuis son icône et active les notifications dans Réglages.</p>'
+        : '<p class="hint">Tu pourras les couper ou les régler à tout moment dans Réglages.</p>'}
+      ${ios ? '' : '<button class="btn primary block" id="notifGo" type="button">Activer les notifications</button>'}
+      <button class="btn ${ios ? 'primary ' : ''}block" id="notifLater" type="button" style="margin-top:8px">${ios ? 'Continuer' : 'Plus tard'}</button></div></div>`;
+    $('#notifLater').onclick = () => next();
+    const go = $('#notifGo');
+    if (go) go.onclick = async () => {
+      busy(go);
+      try { await pushEnable(); toast('Notifications activées'); } catch (e) { if (e.message !== 'denied') fail(e); }
+      next();
+    };
+  }
   function renderFicheIntro() {
     root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Dernière étape : ta fiche perso</h1>
       <p class="muted">Deux minutes pour que tes proches t’offrent enfin le bon cadeau.</p>
@@ -878,7 +907,7 @@
       const f = e.target, btn = $('button', f); busy(btn);
       try {
         profile = await q(sb.from('profiles').insert({ id: me.id, first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null }).select().single());
-        renderFicheIntro();
+        renderNotifIntro(renderFicheIntro);
       } catch (err) { fail(err); btn.disabled = false; }
     };
   }
@@ -1010,7 +1039,7 @@
   };
 
   // Carte « Pour bien démarrer » : trois étapes qui se cochent toutes seules, puis la carte disparaît.
-  function startCard(mine, people) {
+  function startCard(mine, people, pushSt) {
     try { if (localStorage.getItem('startHide') === '1') return ''; } catch { /* sans effet */ }
     const first = mine[0];
     const steps = [
@@ -1018,6 +1047,7 @@
       { done: people.some((r) => r.user_id === me.id), t: 'Rejoins ou crée un groupe', sub: 'Famille, amis : c’est là que vos listes se retrouvent.', href: '#/groups' },
       { done: mine.some((l) => (l.grpNames || []).length || l.group_id), t: 'Partage une liste avec ton groupe', sub: 'Pour que tes proches voient tes envies.', href: first ? '#/list/' + first.id : '', act: first ? '' : 'new-list' }
     ];
+    if (pushSt && pushSt !== 'unsupported') steps.push({ done: pushSt === 'on', t: 'Active les notifications', sub: 'Pour être prévenu même quand l’appli est fermée.', href: '#/settings', act: pushSt === 'off' ? 'push-start' : '' });
     const n = steps.filter((x) => x.done).length;
     if (n === steps.length) return '';
     const row = (x) => {
@@ -1032,13 +1062,14 @@
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [mine, others, people, evs, pend, myFiche] = await Promise.all([
+      const [mine, others, people, evs, pend, myFiche, pushSt] = await Promise.all([
         q(sb.from('lists').select(`*, items(count), subj:for_user_id(first_name), ${LG}`).eq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
         q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => []),
         pendingPots(),
-        q(sb.from('profile_details').select('shoe_size, tastes, hobbies, allergies, dislikes, measurements, sizes, home, extra').eq('user_id', me.id).maybeSingle()).catch(() => 'err')
+        q(sb.from('profile_details').select('shoe_size, tastes, hobbies, allergies, dislikes, measurements, sizes, home, extra').eq('user_id', me.id).maybeSingle()).catch(() => 'err'),
+        pushState().catch(() => 'unsupported')
       ]);
       if (gen !== renderGen) return;
       const seen = new Set();
@@ -1057,7 +1088,7 @@
         ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
       const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
-      v.innerHTML = quickBar('inbox') + startCard(mine, people) + ficheCard(myFiche) + bdayHtml + `
+      v.innerHTML = quickBar('inbox') + startCard(mine, people, pushSt) + ficheCard(myFiche) + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
@@ -2814,6 +2845,11 @@
       softDelete(`Groupe « ${G.name} » supprimé`, G.id, () => q(sb.from('groups').delete().eq('id', G.id)), () => refresh());
     },
     medal: (el) => medalModal(el.dataset.id),
+    'push-start': async (el) => {
+      busy(el);
+      try { await pushEnable(); toast('Notifications activées'); } catch (e) { if (e.message !== 'denied') fail(e); }
+      refresh();
+    },
     'push-on': async (el) => {
       busy(el);
       try { await pushEnable(); toast('Notifications activées'); } catch (e) { if (e.message !== 'denied') fail(e); }
