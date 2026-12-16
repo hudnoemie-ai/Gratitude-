@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.62';
+  const APP_VERSION = '0.63';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -392,6 +392,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16l', big: false, date: '16 décembre 2026', title: 'Une présentation de l’appli', items: [
+      { t: 'Quatre cartes pour comprendre Gratitude', p: 'Les nouveaux arrivants découvrent à quoi sert l’appli avant de créer leur compte. Le lien « Comment ça marche ? » sur l’écran de connexion permet de la revoir.' }
+    ] },
     { id: '2026-12-16k', big: false, date: '16 décembre 2026', title: 'Notifications dès l’inscription', items: [
       { t: 'Une étape pour les activer', p: 'À la création du compte, l’appli propose d’activer les notifications tout de suite. Sur iPhone, elle explique d’abord comment ajouter Gratitude à l’écran d’accueil.' },
       { t: 'Un rappel dans « Pour bien démarrer »', p: 'Si tu as dit « Plus tard », une ligne « Active les notifications » reste dans le guide de l’accueil jusqu’à ce que ce soit fait.' }
@@ -740,7 +743,31 @@
   }
 
   /* ------------------------------------------------------------ connexion */
+  // Présentation de l'appli : 4 cartes, vue une seule fois avant l'inscription (et à la demande).
+  const INTRO = [
+    ['gift', 'Fini le « tu veux quoi pour Noël ? »', 'Cette appli est faite pour les familles et les amis qui en ont marre de se demander : « Tu veux quoi pour Noël ? Pour ton anniversaire ? »'],
+    ['heart', 'Notez ce qui vous plaît', 'Dans cette appli, vous êtes invités tout au long de l’année à ajouter les objets, vêtements, livres… qui vous plaisent et que vous ne voulez pas oublier. C’est pour vous, mais aussi pour vos proches.'],
+    ['users', 'Pensez aussi à vos proches', 'Si quelque chose vous interpelle et que vous vous dites « ce serait parfait pour ma belle-mère ou pour mon père », vous pouvez lui créer une liste pour ne pas oublier le moment venu et lui faire un joli cadeau.'],
+    ['lock', 'Des idées, sans obligation', 'Bien sûr, les listes que vous partagez et celles qui sont partagées avec vous ne sont que des idées : ce que vous aimez, ou ce dont vous avez besoin.']
+  ];
+  function renderIntro(done) {
+    let i = 0;
+    const finish = () => { try { localStorage.setItem('introVu', '1'); } catch { /* sans effet */ } done(); };
+    const draw = () => {
+      const [ic, t, p] = INTRO[i], last = i === INTRO.length - 1;
+      root.innerHTML = `<div class="auth"><div class="auth-card intro">
+        <div class="intro-ic">${ICONS[ic] || ICONS.gift}</div>
+        <h1>${esc(t)}</h1><p class="intro-p">${esc(p)}</p>
+        <div class="dots" aria-hidden="true">${INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+        <button class="btn primary block" id="introNext" type="button">${last ? 'C’est parti' : 'Suivant'}</button>
+        ${last ? '' : '<button class="link" id="introSkip" type="button">Passer</button>'}</div></div>`;
+      $('#introNext').onclick = () => { if (last) finish(); else { i += 1; draw(); } };
+      const sk = $('#introSkip'); if (sk) sk.onclick = finish;
+    };
+    draw();
+  }
   function renderAuth() {
+    if (!localStorage.getItem('introVu') && !localStorage.getItem('hadAccount')) return renderIntro(() => renderAuth());
     const invited = !!localStorage.getItem('pendingJoin');
     let mode = invited || !localStorage.getItem('hadAccount') ? 'signup' : 'login';
     const draw = () => {
@@ -762,7 +789,9 @@
         </form>
         ${mode === 'login' ? '<button class="link" id="forgot" type="button">Mot de passe oublié ?</button>' : ''}
         <p id="authMsg" class="msg"></p>
-        <button class="link" id="resend" type="button" hidden>Renvoyer le mail de confirmation</button></div></div>`;
+        <button class="link" id="resend" type="button" hidden>Renvoyer le mail de confirmation</button>
+        <button class="link" id="howto" type="button">Comment ça marche ?</button></div></div>`;
+      $('#howto').onclick = () => renderIntro(() => renderAuth());
       $$('.auth-tabs button').forEach((b) => { b.onclick = () => { if (mode !== b.dataset.m) { mode = b.dataset.m; draw(); } }; });
       const gb = $('#googleBtn');
       gb.onclick = async () => {

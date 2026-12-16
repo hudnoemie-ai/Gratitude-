@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.63 — 2026-12-16 — Présentation de l'appli
+### Nouveautés
+- Avant la création du compte, quatre cartes expliquent à quoi sert Gratitude. Elles ne s'affichent qu'une fois, et le lien « Comment ça marche ? » de l'écran de connexion permet de les revoir.
+
 ## 0.62 — 2026-12-16 — Logo de l'écran de bienvenue
 ### Correctifs
 - Le logo s'affiche à nouveau sur l'écran « Bienvenue ! » de création du profil (il apparaissait comme un carré vide).
