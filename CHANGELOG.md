@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.56 — 2026-12-16 — Notifications vers le bon écran
+### Nouveautés
+- Toucher une notification du téléphone ouvre le cadeau concerné, la liste, ou l’écran Groupes pour une invitation.
+
+### Correctifs
+- Le service worker retrouve sa liste de fichiers à garder en cache, qui avait disparu depuis la 0.50 : l’installation hors ligne et les notifications fonctionnent à nouveau sur les nouveaux appareils.
+
 ## 0.55 — 2026-12-16 — Recherche dans les listes
 ### Nouveautés
 - Une barre « Chercher un cadeau » en haut de chaque liste filtre les cadeaux en direct par nom, magasin ou note.

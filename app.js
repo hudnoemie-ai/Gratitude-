@@ -228,7 +228,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.55';
+  const APP_VERSION = '0.56';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -381,6 +381,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16g', big: false, date: '16 décembre 2026', title: 'Notifications plus précises', items: [
+      { t: 'Une notification t’emmène au bon endroit', p: 'Toucher une notification du téléphone ouvre directement le cadeau concerné, la liste, ou l’écran Groupes pour une invitation, au lieu de l’accueil.' }
+    ] },
     { id: '2026-12-16f', big: false, date: '16 décembre 2026', title: 'Chercher un cadeau', items: [
       { t: 'Une barre de recherche dans chaque liste', p: 'Tape quelques lettres du nom, du magasin ou de la note : la liste se filtre en direct. Les catégories disparaissent des filtres et du formulaire, les pastilles de prix et de statut restent.' }
     ] },

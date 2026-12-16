@@ -56,13 +56,15 @@ Deno.serve(async (req) => {
   const secret = req.headers.get("x-push-secret");
   if (secret) {
     if (!cfg.secret || secret !== cfg.secret) return json({ error: "forbidden" }, 403);
-    const { user_id, kind, title, list_id } = body;
+    const { user_id, kind, title, list_id, item_id } = body;
     if (!user_id || !title) return json({ error: "bad request" }, 400);
     const { data: p } = await sb.from("profiles").select("notif_prefs").eq("id", user_id).maybeSingle();
     const prefs = (p?.notif_prefs || {}) as Record<string, boolean>;
     if (prefs[PREF[kind] || kind] === false) return json({ sent: 0, skipped: "pref" });
+    // l'écran à ouvrir : le cadeau, la liste, les groupes (invitations) ou l'accueil
+    const url = list_id ? `#/list/${list_id}${item_id ? "/" + item_id : ""}` : /^invite/.test(kind || "") ? "#/groups" : "#/";
     const r = await sendTo(user_id, {
-      title: "Gratitude", body: title, url: list_id ? `#/list/${list_id}` : "#/", tag: `${kind}:${list_id || ""}`,
+      title: "Gratitude", body: title, url, tag: `${kind}:${item_id || list_id || ""}`,
     });
     return json(r);
   }
