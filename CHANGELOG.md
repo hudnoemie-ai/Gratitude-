@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.58 — 2026-12-16 — Supprimer avec « Annuler »
+### Nouveautés
+- Supprimer un cadeau, une liste ou un groupe est immédiat et affiche un bouton « Annuler » pendant quelques secondes, à la place de la fenêtre de confirmation. Les actions qui engagent d’autres personnes gardent leur confirmation.
+
 ## 0.57 — 2026-12-16 — Guide pour bien démarrer
 ### Nouveautés
 - Une carte « Pour bien démarrer » en haut de l’accueil propose trois étapes : ajouter un cadeau, rejoindre ou créer un groupe, partager une liste. Elles se cochent toutes seules, la carte disparaît quand tout est fait et peut se fermer avec la croix.

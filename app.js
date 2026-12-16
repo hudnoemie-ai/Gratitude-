@@ -75,6 +75,17 @@
     $('button', t).onclick = async () => { done(); try { await undo(); } catch (e) { fail(e); } };
     setTimeout(done, 6500);
   }
+  // Suppression « annulable » : on masque tout de suite, on supprime pour de bon après quelques secondes.
+  const goneIds = new Set(); const pendingDel = new Set();
+  function softDelete(msg, id, commit, restore) {
+    goneIds.add(id);
+    let over = false;
+    const run = async () => { if (over) return; over = true; pendingDel.delete(run); try { await commit(); } catch (e) { goneIds.delete(id); fail(e); restore && restore(); } };
+    pendingDel.add(run);
+    toastUndo(msg, async () => { if (over) return; over = true; pendingDel.delete(run); goneIds.delete(id); restore && await restore(); });
+    setTimeout(run, 6600);
+  }
+  window.addEventListener('pagehide', () => { [...pendingDel].forEach((f) => f()); });
   function toast(msg) {
     badgeSoon();
     const t = document.createElement('div');
@@ -228,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.57';
+  const APP_VERSION = '0.58';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -381,6 +392,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16i', big: false, date: '16 décembre 2026', title: 'Supprimer sans stress', items: [
+      { t: 'Un bouton « Annuler » au lieu de la fenêtre de confirmation', p: 'Quand tu supprimes un cadeau, une liste ou un groupe, c’est immédiat et tu as quelques secondes pour annuler. Les choix qui engagent d’autres personnes (réservation, clôture d’une cagnotte, tirage au sort, quitter un groupe) gardent leur confirmation.' }
+    ] },
     { id: '2026-12-16h', big: false, date: '16 décembre 2026', title: 'Un guide pour bien démarrer', items: [
       { t: 'Trois étapes sur l’accueil', p: 'Quand tu débutes, une carte te propose d’ajouter un cadeau, de rejoindre un groupe et de partager une liste. Les étapes se cochent toutes seules et la carte disparaît quand tout est fait. Tu peux aussi la fermer avec la croix.' }
     ] },
@@ -525,7 +539,7 @@
     return confirm(`Cette idée existe déjà :\n${where}\n\nL’ajouter quand même ?`);
   }
   const LG = 'lg:list_groups(grp:group_id(name))';
-  const withGroups = (rows) => (Array.isArray(rows) ? rows : [rows]).map((l) => { if (!l) return l; l.grpNames = (l.lg || []).map((x) => x.grp?.name).filter(Boolean); l.grp = l.grpNames.length ? { name: l.grpNames.join(' · ') } : null; return l; });
+  const withGroups = (rows) => (Array.isArray(rows) ? rows : [rows]).filter((l) => !l || !goneIds.has(l.id)).map((l) => { if (!l) return l; l.grpNames = (l.lg || []).map((x) => x.grp?.name).filter(Boolean); l.grp = l.grpNames.length ? { name: l.grpNames.join(' · ') } : null; return l; });
   const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
 
   const daysToBirthday = (s) => {
@@ -1517,7 +1531,7 @@
     try {
       const [rows, invites] = await Promise.all([q(sb.from('group_members').select('group:group_id(id,name,owner_id)').eq('user_id', me.id)), q(sb.rpc('my_invites')).catch(() => [])]);
       if (gen !== renderGen) return;
-      const groups = rows.map((r) => r.group).filter(Boolean);
+      const groups = rows.map((r) => r.group).filter((g) => g && !goneIds.has(g.id));
       v.innerHTML = `
         ${invites.map((i) => `<div class="card invite"><strong>${esc(i.inviter_name)} t’invite à rejoindre « ${esc(i.group_name)} »</strong><small>Tu verras les listes partagées dans ce groupe, et les membres verront les tiennes si tu les partages.</small><div class="btn-row"><button class="btn primary" data-act="inv-yes" data-id="${i.id}">Accepter</button><button class="btn" data-act="inv-no" data-id="${i.id}">Refuser</button></div></div>`).join('')}
         ${groups.length ? groups.map((g) => `<a class="card list-card" href="#/group/${g.id}"><div class="ic">${ICONS.users}</div><div class="grow"><strong>${esc(g.name)}</strong><small>${g.owner_id === me.id ? 'Tu l’as créé' : 'Membre'}</small></div></a>`).join('')
@@ -2486,16 +2500,16 @@
     },
     'edit-list': () => openListForm(cur.list),
     'del-list': async () => {
-      if (!confirm('Supprimer cette liste et tous ses cadeaux ?')) return;
-      await q(sb.from('lists').delete().eq('id', cur.list.id));
-      closeModal(); location.hash = '#/';
+      const L = cur.list; closeModal(); location.hash = '#/';
+      softDelete(`Liste « ${L.title} » supprimée`, L.id, () => q(sb.from('lists').delete().eq('id', L.id)), () => refresh());
     },
     'new-item': () => openItemForm(null),
     'edit-item': (el) => openItemForm(cur.items.find((i) => i.id === el.dataset.id)),
     'del-item': async (el) => {
-      if (!confirm('Supprimer ce cadeau ?')) return;
-      await q(sb.from('items').delete().eq('id', el.dataset.id));
-      cur.items = cur.items.filter((i) => i.id !== el.dataset.id); paintList();
+      const id = el.dataset.id; const it = cur.items.find((i) => i.id === id); if (!it) return;
+      closeModal();
+      cur.items = cur.items.filter((i) => i.id !== id); paintList();
+      softDelete('Cadeau supprimé', id, () => q(sb.from('items').delete().eq('id', id)), () => { cur.items.push(it); cur.items.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))); paintList(); });
     },
     'item-menu': (el) => {
       const id = el.dataset.id;
@@ -2769,9 +2783,8 @@
       location.hash = '#/groups';
     },
     'del-group': async () => {
-      if (!confirm('Supprimer ce groupe pour tout le monde ? Les listes redeviennent invisibles pour les autres.')) return;
-      await q(sb.from('groups').delete().eq('id', cur.group.id));
-      location.hash = '#/groups';
+      const G = cur.group; location.hash = '#/groups';
+      softDelete(`Groupe « ${G.name} » supprimé`, G.id, () => q(sb.from('groups').delete().eq('id', G.id)), () => refresh());
     },
     medal: (el) => medalModal(el.dataset.id),
     'push-on': async (el) => {
