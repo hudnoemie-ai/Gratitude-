@@ -8,6 +8,12 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.42 — 2026-12-16 — Budget cadeaux : les cœurs d'abord
+### Nouveautés
+- La sélection du budget prend d'abord les cadeaux à trois cœurs, puis deux, puis un, tant que ça rentre dans le budget de la personne.
+- Une croix en haut à droite de chaque cadeau proposé permet de l'écarter : il est remplacé par le meilleur suivant dans le budget restant.
+- Un cadeau écarté n'est plus proposé sur cet appareil, avec un bouton pour tout remettre.
+
 ## 0.41 — 2026-12-16 — Cœurs plus discrets et cliquables
 ### Nouveautés
 - Sur ta propre liste, touche les cœurs d’un cadeau pour changer sa priorité directement.
