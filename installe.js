@@ -15,8 +15,57 @@
     if (memoriser) localStorage.setItem(CLE, String(Date.now()));
   };
 
+  /* Écran d'accueil : première visite dans le navigateur, sans compte sur cet appareil */
+  const aUnCompte = () => !!localStorage.getItem('meCache') || Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+
+  function accueil() {
+    if (installee() || aUnCompte() || localStorage.getItem('accueilPasse') || /access_token|type=recovery|error_code/.test(location.hash)) return;
+    const el = document.createElement('div');
+    el.id = 'accueil';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Bienvenue sur Gratitude');
+    el.innerHTML = `<div>
+      <img src="icon-512.png" alt="" width="112" height="112">
+      <h1>Gratitude</h1>
+      <p>Pour tes envies et celles de tes proches.</p>
+      <button type="button" class="btn primary block" id="accueilOui">Installer l’appli</button>
+      <p id="accueilAide" role="status"></p>
+      <button type="button" id="accueilNon">Continuer sans installer</button></div>`;
+    document.body.append(el);
+    document.body.classList.add('noscroll');
+    const oui = el.querySelector('#accueilOui'), aide = el.querySelector('#accueilAide');
+    el.querySelector('#accueilNon').onclick = () => {
+      localStorage.setItem('accueilPasse', '1');
+      localStorage.setItem(CLE, String(Date.now())); // pas de petite fenêtre juste après
+      el.remove(); document.body.classList.remove('noscroll');
+    };
+    oui.onclick = async () => {
+      if (integre) {
+        aide.innerHTML = `Ouvre ce lien dans ${ios ? 'Safari' : 'Chrome'} pour installer l’appli.`;
+        try { await navigator.clipboard.writeText(location.href); aide.innerHTML += ' Le lien est copié.'; } catch { aide.innerHTML += '<br>' + location.origin + location.pathname; }
+      } else if (invite) {
+        const p = invite; invite = null;
+        p.prompt();
+        if ((await p.userChoice).outcome === 'accepted') installeeOk();
+      } else if (ios) {
+        aide.innerHTML = 'Dans Safari : touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>. ';
+        const code = localStorage.getItem('pendingJoin');
+        if (code) aide.append(` Note ton code de groupe : ${code} (Groupes → Rejoindre avec un code).`);
+      } else {
+        aide.innerHTML = 'Ouvre le menu <b>⋮</b> du navigateur, puis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>. Déjà installée ? Ouvre-la depuis son icône.';
+      }
+    };
+  }
+  function installeeOk() {
+    const aide = document.getElementById('accueilAide');
+    if (!aide) return;
+    document.getElementById('accueilOui').hidden = true;
+    aide.innerHTML = '<b>C’est installé 🎉</b><br>Ouvre Gratitude depuis ton écran d’accueil.';
+    document.getElementById('accueilNon').textContent = 'Continuer ici';
+  }
+
   function montrer() {
-    if (installee()) return;
+    if (installee() || document.getElementById('accueil')) return;
     fermer();
     let texte, bouton = '';
     if (integre) {
@@ -58,8 +107,9 @@
     invite = e;
     if (!enPause()) setTimeout(montrer, 1200);
   });
-  window.addEventListener('appinstalled', () => { invite = null; fermer(); });
+  window.addEventListener('appinstalled', () => { invite = null; fermer(); installeeOk(); });
   // iPhone et navigateurs intégrés n'émettent pas l'événement : on affiche nous-mêmes
+  document.addEventListener('DOMContentLoaded', accueil);
   window.addEventListener('load', () => { if ((ios || integre) && !enPause()) setTimeout(montrer, 1200); });
 
   window.Installe = { ouvrir: montrer, installee };

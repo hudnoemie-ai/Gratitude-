@@ -1,6 +1,6 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (toujours la dernière version), cache en secours.
-const CACHE = 'gratitude-v87';
+const CACHE = 'gratitude-v88';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

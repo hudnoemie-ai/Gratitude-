@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.50';
+  const APP_VERSION = '0.51';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -708,7 +708,7 @@
       root.innerHTML = `<div class="auth"><div class="auth-card">
         <div class="logo big">${LOGO}</div>
         <h1>Gratitude</h1>
-        <p class="muted">${invited ? 'Tu es invité(e) à rejoindre un groupe. Crée ton compte ou connecte-toi.' : 'Les listes de la famille, sans spoiler.'}</p>
+        <p class="muted">${invited ? 'Tu es invité(e) à rejoindre un groupe. Crée ton compte ou connecte-toi.' : 'Pour tes envies et celles de tes proches.'}</p>
         <form id="authForm">
           ${mode === 'signup' ? '<label>Prénom<input name="first_name" required autocomplete="given-name"></label>' : ''}
           <label>E-mail<input name="email" type="email" required autocomplete="email"></label>

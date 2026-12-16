@@ -897,3 +897,13 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 #installe img { flex: none; }
 #installe p { margin: 2px 0 10px; font-size: .9rem; color: var(--ink-2); }
 body:has(.modal) #installe, body:has(#demo) #installe { display: none; }
+
+/* ---- écran d'accueil avant le compte (fond neutre, quel que soit le thème) ---- */
+#accueil { position: fixed; inset: 0; z-index: 45; overflow: auto; display: flex; padding: 24px; background: #edf1f6; color: #082567; text-align: center; }
+#accueil > div { margin: auto; width: 100%; max-width: 340px; display: grid; justify-items: center; gap: 14px; }
+#accueil h1 { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+#accueil p { color: #33487a; }
+#accueil p:empty { display: none; }
+#accueil .btn.primary { background: #005a92; border-color: #005a92; color: #fff; margin-top: 18px; padding-top: 14px; padding-bottom: 14px; }
+#accueil .btn[hidden] { display: none; }
+#accueilNon { background: none; border: 0; padding: 10px; font: inherit; font-size: .9rem; color: #33487a; text-decoration: underline; cursor: pointer; }

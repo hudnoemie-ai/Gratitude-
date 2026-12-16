@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.51 — 2026-12-16 — Écran de bienvenue
+### Nouveautés
+- À la première visite dans le navigateur, un écran propose d’installer l’appli avant de créer son compte. On peut aussi continuer sans installer.
+- Nouvelle phrase d’accueil : « Pour tes envies et celles de tes proches. »
+
 ## 0.50 — 2026-12-16 — Réglages en onglets, listes secrètes dans le profil
 ### Nouveautés
 - Les Réglages sont rangés dans des onglets fermés : Apparence, Bilan et aide, Notifications, Mode simple, Compte, À propos. Chacun s'ouvre au toucher et reste ouvert ou fermé comme tu l'as laissé.
