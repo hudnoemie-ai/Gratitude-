@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.59';
+  const APP_VERSION = '0.60';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -392,6 +392,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16j', big: false, date: '16 décembre 2026', title: 'Ta fiche perso mise en avant', items: [
+      { t: 'Une dernière étape à l’inscription', p: 'Les nouveaux arrivants découvrent à quoi sert la fiche perso (tailles, goûts, allergies) et peuvent la remplir tout de suite.' },
+      { t: 'Un rappel sur l’accueil', p: 'Tant que ta fiche est vide, une carte te propose de la remplir. Un seul champ suffit pour qu’elle disparaisse.' }
+    ] },
     { id: '2026-12-16i', big: false, date: '16 décembre 2026', title: 'Supprimer sans stress', items: [
       { t: 'Un bouton « Annuler » au lieu de la fenêtre de confirmation', p: 'Quand tu supprimes un cadeau, une liste ou un groupe, c’est immédiat et tu as quelques secondes pour annuler. Les choix qui engagent d’autres personnes (réservation, clôture d’une cagnotte, tirage au sort, quitter un groupe) gardent leur confirmation.' }
     ] },
@@ -841,9 +845,29 @@
   async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); keepBday(); }
   function keepBday() { try { if (profile?.birthday) localStorage.setItem('bday', profile.birthday); else localStorage.removeItem('bday'); applyTheme(); } catch { /* sans effet */ } }
 
+  // La fiche perso compte comme « remplie » dès qu'un champ l'est.
+  const ficheFilled = (d) => {
+    if (!d) return false;
+    const has = (o, skip = []) => !!o && Object.entries(o).some(([k, v]) => !skip.includes(k) && v != null && v !== '' && !(Array.isArray(v) && !v.length));
+    return !!(d.shoe_size || d.tastes || d.hobbies || d.allergies || d.dislikes || d.measurements || has(d.sizes, ['cut', 'show_advice']) || has(d.home) || has(d.extra));
+  };
+  function renderFicheIntro() {
+    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Dernière étape : ta fiche perso</h1>
+      <p class="muted">Deux minutes pour que tes proches t’offrent enfin le bon cadeau.</p>
+      <ul class="fi-list">
+        <li><b>Ils savent quoi choisir.</b> Taille, pointure, goûts, couleurs, allergies : tout est au même endroit.</li>
+        <li><b>Fini les « tu fais quelle taille ? »</b> Ta famille consulte ta fiche avant d’acheter.</li>
+        <li><b>Tu gardes la main.</b> Elle n’est visible que des groupes où tu l’autorises, et tes mesures en cm restent privées.</li>
+      </ul>
+      <p class="hint">Pas besoin de tout remplir : un seul champ suffit pour commencer.</p>
+      <button class="btn primary block" id="ficheGo" type="button">Remplir ma fiche</button>
+      <button class="btn block" id="ficheLater" type="button" style="margin-top:8px">Plus tard</button></div></div>`;
+    $('#ficheGo').onclick = () => { ui.profOpen = true; location.hash = '#/profile'; route(); };
+    $('#ficheLater').onclick = () => { location.hash = '#/'; route(); };
+  }
   function renderProfileSetup() {
     root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${ICONS.user}</div><h1>Bienvenue !</h1>
-      <p class="muted">Dis-nous qui tu es. Tu pourras compléter ta fiche (pointure, goûts…) plus tard.</p>
+      <p class="muted">Dis-nous qui tu es. À l’étape suivante, tu pourras remplir ta fiche (pointure, goûts…).</p>
       <form id="setupForm">
         <label>Prénom<input name="first_name" required value="${esc(me.user_metadata?.first_name || me.user_metadata?.given_name || String(me.user_metadata?.full_name || me.user_metadata?.name || '').split(' ')[0])}"></label>
         <label>Anniversaire<input name="birthday" type="date"></label>
@@ -854,7 +878,7 @@
       const f = e.target, btn = $('button', f); busy(btn);
       try {
         profile = await q(sb.from('profiles').insert({ id: me.id, first_name: f.elements.first_name.value.trim(), birthday: f.elements.birthday.value || null }).select().single());
-        route();
+        renderFicheIntro();
       } catch (err) { fail(err); btn.disabled = false; }
     };
   }
@@ -1002,17 +1026,19 @@
     };
     return `<section class="card startcard"><div class="sthead"><strong>Pour bien démarrer</strong><span class="stn">${n}/${steps.length}</span><button class="stx-close" data-act="start-hide" aria-label="Masquer ce guide">×</button></div>${steps.map(row).join('')}</section>`;
   }
+  const ficheCard = (d) => (d === 'err' || ficheFilled(d) ? '' : `<a class="card fichecard" href="#/profile" data-act="fiche-go"><div class="grow"><strong>Ta fiche perso est vide</strong><small>Tes proches ne savent pas quelle taille, quels goûts, quelles allergies : un seul champ suffit pour commencer.</small></div><span class="btn small primary">Remplir</span></a>`);
   async function viewHome(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [mine, others, people, evs, pend] = await Promise.all([
+      const [mine, others, people, evs, pend, myFiche] = await Promise.all([
         q(sb.from('lists').select(`*, items(count), subj:for_user_id(first_name), ${LG}`).eq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
         q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => []),
-        pendingPots()
+        pendingPots(),
+        q(sb.from('profile_details').select('shoe_size, tastes, hobbies, allergies, dislikes, measurements, sizes, home, extra').eq('user_id', me.id).maybeSingle()).catch(() => 'err')
       ]);
       if (gen !== renderGen) return;
       const seen = new Set();
@@ -1031,7 +1057,7 @@
         ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
       const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
-      v.innerHTML = quickBar('inbox') + startCard(mine, people) + bdayHtml + `
+      v.innerHTML = quickBar('inbox') + startCard(mine, people) + ficheCard(myFiche) + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
@@ -2492,6 +2518,7 @@
       if (!confirm('Supprimer cette liste secrète et tout son contenu ?')) return;
       const id = cur.secret; await secretRpc('secret_delete', { p_id: id }); secretForget(id); delete secretCodes[id]; location.hash = '#/profile';
     },
+    'fiche-go': () => { ui.profOpen = true; location.hash = '#/profile'; },
     'start-hide': () => { try { localStorage.setItem('startHide', '1'); } catch { /* sans effet */ } refresh(); },
     'new-list': () => {
       const body = openModal('Nouvelle liste', `<div class="kinds"><button class="btn block" data-kind="n"><strong>Liste normale</strong><small>Visible par ton groupe, avec réservations et cagnottes</small></button>

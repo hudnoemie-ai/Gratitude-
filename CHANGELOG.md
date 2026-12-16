@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.60 — 2026-12-16 — Fiche perso mise en avant
+### Nouveautés
+- Après la création du compte, une dernière étape explique à quoi sert la fiche perso et propose de la remplir tout de suite ou plus tard.
+- Tant que la fiche est vide, une carte sur l'accueil invite à la remplir ; un seul champ rempli suffit pour qu'elle disparaisse.
+
 ## 0.59 — 2026-12-16 — Retrait de la recherche
 ### Correctifs
 - La barre de recherche dans les listes est retirée : elle n'était pas assez claire à l'usage.
