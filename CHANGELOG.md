@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.62 — 2026-12-16 — Logo de l'écran de bienvenue
+### Correctifs
+- Le logo s'affiche à nouveau sur l'écran « Bienvenue ! » de création du profil (il apparaissait comme un carré vide).
+
 ## 0.61 — 2026-12-16 — Notifications dès l'inscription
 ### Nouveautés
 - À la création du compte, une étape propose d'activer les notifications ; sur iPhone elle explique d'abord comment ajouter l'appli à l'écran d'accueil.

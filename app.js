@@ -239,7 +239,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.61';
+  const APP_VERSION = '0.62';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -895,7 +895,7 @@
     $('#ficheLater').onclick = () => { location.hash = '#/'; route(); };
   }
   function renderProfileSetup() {
-    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${ICONS.user}</div><h1>Bienvenue !</h1>
+    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="logo big">${LOGO}</div><h1>Bienvenue !</h1>
       <p class="muted">Dis-nous qui tu es. À l’étape suivante, tu pourras remplir ta fiche (pointure, goûts…).</p>
       <form id="setupForm">
         <label>Prénom<input name="first_name" required value="${esc(me.user_metadata?.first_name || me.user_metadata?.given_name || String(me.user_metadata?.full_name || me.user_metadata?.name || '').split(' ')[0])}"></label>
