@@ -228,7 +228,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.56';
+  const APP_VERSION = '0.57';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -381,6 +381,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde) + l'étape correspondante de la visite guidée.
   const NEWS = [
+    { id: '2026-12-16h', big: false, date: '16 décembre 2026', title: 'Un guide pour bien démarrer', items: [
+      { t: 'Trois étapes sur l’accueil', p: 'Quand tu débutes, une carte te propose d’ajouter un cadeau, de rejoindre un groupe et de partager une liste. Les étapes se cochent toutes seules et la carte disparaît quand tout est fait. Tu peux aussi la fermer avec la croix.' }
+    ] },
     { id: '2026-12-16g', big: false, date: '16 décembre 2026', title: 'Notifications plus précises', items: [
       { t: 'Une notification t’emmène au bon endroit', p: 'Toucher une notification du téléphone ouvre directement le cadeau concerné, la liste, ou l’écran Groupes pour une invitation, au lieu de l’accueil.' }
     ] },
@@ -968,6 +971,23 @@
     f.onsubmit = async (e) => { e.preventDefault(); const btn = $('button[type=submit]', f); busy(btn); try { const m = await cb(f.elements.code.value.trim()); if (m) { $('#sqErr', f).textContent = m; idle(btn); } } catch (er) { fail(er); idle(btn); } };
   };
 
+  // Carte « Pour bien démarrer » : trois étapes qui se cochent toutes seules, puis la carte disparaît.
+  function startCard(mine, people) {
+    try { if (localStorage.getItem('startHide') === '1') return ''; } catch { /* sans effet */ }
+    const first = mine[0];
+    const steps = [
+      { done: mine.some((l) => (l.items?.[0]?.count ?? 0) > 0), t: 'Ajoute ton premier cadeau', sub: 'Colle un lien, prends une photo ou écris une idée.', href: first ? '#/list/' + first.id : '', act: first ? '' : 'new-list' },
+      { done: people.some((r) => r.user_id === me.id), t: 'Rejoins ou crée un groupe', sub: 'Famille, amis : c’est là que vos listes se retrouvent.', href: '#/groups' },
+      { done: mine.some((l) => (l.grpNames || []).length || l.group_id), t: 'Partage une liste avec ton groupe', sub: 'Pour que tes proches voient tes envies.', href: first ? '#/list/' + first.id : '', act: first ? '' : 'new-list' }
+    ];
+    const n = steps.filter((x) => x.done).length;
+    if (n === steps.length) return '';
+    const row = (x) => {
+      const inner = `<span class="schk">${x.done ? '✓' : ''}</span><span class="stx"><strong>${esc(x.t)}</strong><small>${esc(x.sub)}</small></span>`;
+      return x.act && !x.done ? `<button class="srow" data-act="${x.act}">${inner}</button>` : `<a class="srow ${x.done ? 'done' : ''}" href="${x.done ? '#/' : x.href}">${inner}</a>`;
+    };
+    return `<section class="card startcard"><div class="sthead"><strong>Pour bien démarrer</strong><span class="stn">${n}/${steps.length}</span><button class="stx-close" data-act="start-hide" aria-label="Masquer ce guide">×</button></div>${steps.map(row).join('')}</section>`;
+  }
   async function viewHome(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Mes listes', tab: 'home', actions: `<button class="icon-btn" data-act="new-list" aria-label="Nouvelle liste">${ICONS.plus}</button>` });
@@ -997,7 +1017,7 @@
         ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
       const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
-      v.innerHTML = quickBar('inbox') + bdayHtml + `
+      v.innerHTML = quickBar('inbox') + startCard(mine, people) + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
@@ -2458,6 +2478,7 @@
       if (!confirm('Supprimer cette liste secrète et tout son contenu ?')) return;
       const id = cur.secret; await secretRpc('secret_delete', { p_id: id }); secretForget(id); delete secretCodes[id]; location.hash = '#/profile';
     },
+    'start-hide': () => { try { localStorage.setItem('startHide', '1'); } catch { /* sans effet */ } refresh(); },
     'new-list': () => {
       const body = openModal('Nouvelle liste', `<div class="kinds"><button class="btn block" data-kind="n"><strong>Liste normale</strong><small>Visible par ton groupe, avec réservations et cagnottes</small></button>
         <button class="btn block" data-kind="s">${ICONS.lock} <strong>Liste secrète</strong><small>Fermée par un code à 6 chiffres, pour tes envies secrètes</small></button></div>`);

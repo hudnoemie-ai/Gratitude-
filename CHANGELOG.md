@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.57 — 2026-12-16 — Guide pour bien démarrer
+### Nouveautés
+- Une carte « Pour bien démarrer » en haut de l’accueil propose trois étapes : ajouter un cadeau, rejoindre ou créer un groupe, partager une liste. Elles se cochent toutes seules, la carte disparaît quand tout est fait et peut se fermer avec la croix.
+
 ## 0.56 — 2026-12-16 — Notifications vers le bon écran
 ### Nouveautés
 - Toucher une notification du téléphone ouvre le cadeau concerné, la liste, ou l’écran Groupes pour une invitation.
