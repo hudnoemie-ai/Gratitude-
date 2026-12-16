@@ -8,6 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.44 — 2026-12-16 — Partager ses listes en rejoignant un groupe
+### Nouveautés
+- Quand tu rejoins ou crées un groupe, une fenêtre te laisse cocher tout de suite les listes à partager avec lui.
+- Un bouton « Partager mes listes ici » est aussi dans la page du groupe, pour le faire plus tard.
+
+### Correctifs
+- Sur l'accueil, la ligne des groupes d'une personne est limitée à deux noms suivis de « +N », au lieu de prendre beaucoup de place.
+
 ## 0.43 — 2026-12-16 — Bouton de priorité
 ### Correctifs
 - Le bouton de priorité en bas des cadeaux de sa propre liste n'affiche plus de cœurs : il tient sur une ligne et ne déforme plus la carte. Les cœurs restent sur la photo.

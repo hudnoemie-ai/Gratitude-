@@ -879,3 +879,5 @@ main, #modal, .modal, .toast { overflow-wrap: anywhere; }
 .item [data-act=prio-menu].btn { white-space: nowrap; display: inline-flex; justify-content: center; align-items: center; gap: 6px; border-radius: 999px; }
 .item [data-act=prio-menu].btn svg { width: 14px; height: 14px; flex: none; }
 .item .hh { display: inline-flex; gap: 2px; }
+
+.pgroups { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -226,7 +226,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.43';
+  const APP_VERSION = '0.44';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -840,7 +840,7 @@
     const cnt = (p) => p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
     return `<div class="people">${[...by.values()].sort((a, b) => cnt(b) - cnt(a) || a.name.localeCompare(b.name, 'fr')).map((p) => {
       const n = p.lists.reduce((s, l) => s + (l.items?.[0]?.count ?? 0), 0);
-      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].map(esc).join(' · ') : 'Liste partagée'}</small></div><a class="icon-btn pfiche" href="#/person/${p.id}" aria-label="Fiche de ${esc(p.name)}">${ICONS.card}</a><span class="count">${n}</span></div>
+      return `<div class="person go" data-go="#/list/${p.lists[0].id}" role="link" tabindex="0"><div class="row">${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${p.groups.size ? [...p.groups].slice(0, 2).map(esc).join(' · ') + (p.groups.size > 2 ? ' · +' + (p.groups.size - 2) : '') : 'Liste partagée'}</small></div><a class="icon-btn pfiche" href="#/person/${p.id}" aria-label="Fiche de ${esc(p.name)}">${ICONS.card}</a><span class="count">${n}</span></div>
         <div class="plists">${p.lists.map((l) => `<a class="pl" href="#/list/${l.id}">${pend.get(l.id) ? WAVE : ''}${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div>${p.lists.some((l) => pend.get(l.id)) ? wavePill(p.lists.reduce((t, l) => t + (pend.get(l.id) || 0), 0)) : ''}</div>`;
     }).join('')}</div>`;
   }
@@ -1495,6 +1495,7 @@
           ${grp.owner_id === me.id ? `<button class="btn ${santa ? '' : 'primary'} block" data-act="ss-draw" ${santa ? 'data-again="1"' : ''} style="margin-top:8px">${santa ? 'Refaire le tirage' : 'Proposer un Secret Santa'}</button>` : ''}
         </details>` : ''}
         <h2 class="section-title">Listes du groupe</h2>
+        <button class="btn block" data-act="group-share" data-gid="${grp.id}" style="margin-bottom:10px">Partager mes listes ici</button>
         ${lists.length ? lists.map((l) => listCard(l, l.owner_id === me.id)).join('') : '<div class="card empty"><p>Aucune liste partagée ici pour l’instant.<br>Crée une liste puis choisis ce groupe.</p></div>'}
         <h2 class="section-title">Membres (${mem.length})</h2>
         ${mem.map(memberHtml).join('')}
@@ -1511,11 +1512,36 @@
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = errBox; }
   }
 
+  /* choisir tout de suite quelles listes partager avec un groupe */
+  async function shareListsModal(gid) {
+    try {
+      const [mine, have] = await Promise.all([
+        q(sb.from('lists').select('id,title,occasion,visibility,group_id,for_name').eq('owner_id', me.id).in('visibility', ['private', 'group']).order('created_at')),
+        q(sb.from('list_groups').select('list_id').eq('group_id', gid))]);
+      const done = new Set(have.map((r) => r.list_id));
+      const todo = mine.filter((l) => !done.has(l.id) && l.title !== INBOX);
+      if (!todo.length) { toast('Toutes tes listes sont déjà partagées avec ce groupe.'); return; }
+      const body = openModal('Quelles listes partager avec ce groupe ?', `<form id="shForm"><p class="hint">Coche celles que les membres pourront voir. Tu pourras toujours changer ça dans les paramètres d’une liste.</p>${todo.map((l) => `<label class="check"><input type="checkbox" name="l" value="${l.id}"> ${esc(l.title)}${l.occasion ? ' · ' + esc(l.occasion) : ''}${l.visibility === 'group' ? ' <small>(déjà partagée avec un autre groupe)</small>' : ''}</label>`).join('')}<button class="btn primary block" type="submit" style="margin-top:12px">Partager</button><button class="btn block" type="button" data-act="close-modal" style="margin-top:8px">Plus tard</button></form>`);
+      $('#shForm', body).onsubmit = async (e) => {
+        e.preventDefault();
+        const ids = $$('input[name=l]:checked', body).map((i) => i.value);
+        if (!ids.length) return toast('Coche au moins une liste, ou touche « Plus tard ».');
+        const btn = $('button[type=submit]', e.target); busy(btn);
+        try {
+          await q(sb.from('list_groups').insert(ids.map((id) => ({ list_id: id, group_id: gid }))));
+          for (const id of ids) { const l = todo.find((x) => x.id === id); await q(sb.from('lists').update({ visibility: 'group', group_id: l.group_id || gid }).eq('id', id)); }
+          closeModal(); toast(ids.length + ' liste' + (ids.length > 1 ? 's' : '') + ' partagée' + (ids.length > 1 ? 's' : '')); refresh();
+        } catch (err) { fail(err); btn.disabled = false; }
+      };
+    } catch (e) { fail(e); }
+  }
+
   async function doJoin(code) {
     try {
       const gid = await q(sb.rpc('join_group', { p_code: code }));
       toast('Groupe rejoint 🎉');
       location.replace('#/group/' + gid);
+      setTimeout(() => shareListsModal(gid), 700);
     } catch (e) { fail(e); location.replace('#/groups'); }
   }
 
@@ -2569,6 +2595,7 @@
       refresh();
     },
     unreserve: async (el) => { await q(sb.from('reservations').delete().eq('item_id', el.dataset.id)); toast('Réservation annulée'); refresh(); },
+    'group-share': (el) => shareListsModal(el.dataset.gid),
     'new-group': () => {
       const body = openModal('Nouveau groupe', `<form id="grpForm"><label>Nom du groupe<input name="name" required maxlength="60" placeholder="Famille de maman, Amis, Belle-famille…"></label><button class="btn primary block" type="submit">Créer</button></form>`);
       $('#grpForm', body).onsubmit = async (e) => {
@@ -2577,6 +2604,7 @@
         try {
           const g = await q(sb.from('groups').insert({ name: e.target.elements.name.value.trim(), owner_id: me.id }).select('id').single());
           closeModal(); location.hash = '#/group/' + g.id;
+          setTimeout(() => shareListsModal(g.id), 700);
         } catch (err) { fail(err); btn.disabled = false; }
       };
     },
