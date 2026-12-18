@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.75 — 2026-12-18 — L'historique des cadeaux plus facile à trouver
+### Correctifs
+- L'historique des cadeaux n'était accessible que depuis Réglages, onglet Bilan et aide. Il a maintenant aussi son bouton dans l'onglet Profil et dans la page Budget, à côté du Bilan de l'année.
+
 ## 0.74 — 2026-12-18 — Cadeaux offerts : l'historique
 ### Nouveautés
 - Sur un cadeau réservé, un bouton « Offert » le range dans l'historique : il quitte la liste pour tout le monde. On choisit l'événement, la date du cadeau et le prix.
