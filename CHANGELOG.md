@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.74 — 2026-12-18 — Cadeaux offerts : l'historique
+### Nouveautés
+- Sur un cadeau réservé, un bouton « Offert » le range dans l'historique : il quitte la liste pour tout le monde. On choisit l'événement, la date du cadeau et le prix.
+- La personne qui reçoit ne voit le cadeau dans son historique qu'à la date choisie par le donneur, et ne voit jamais qu'il avait été réservé. Un conseil invite à mettre une date un peu plus loin par sécurité.
+- Nouvelle page Historique des cadeaux (Réglages) : cadeaux offerts et reçus. Un cadeau rangé par erreur se remet dans la liste.
+- Les cadeaux rangés comptent dans le Bilan de l'année.
+
 ## 0.73 — 2026-12-18 — Concerts et événements
 ### Nouveautés
 - Nouveau type de liste « Concerts & événements », pour soi ou en liste secrète pour quelqu'un.

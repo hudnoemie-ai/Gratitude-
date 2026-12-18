@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.73';
+  const APP_VERSION = '0.74';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -290,6 +290,7 @@
         <p class="hint" style="margin-top:10px">« Automatique » habille l’appli autour des fêtes : Noël (10–26 déc.), Saint-Valentin (9–14 fév.), fête des mères et fête des pères (la semaine avant), et ton anniversaire (7 jours avant et après, il passe devant les autres). Choisis une fête pour la voir tout de suite. « Bleu de base » coupe aussi les fêtes automatiques.</p></div>
       `) + tab('help', 'Bilan et aide', `
       <button class="card bilan-link" data-act="bilan-open" data-from="settings" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
+      <button class="card bilan-link" data-act="hist-open" style="width:100%;text-align:left;font:inherit"><strong>Historique des cadeaux</strong><small>Ceux que tu as offerts et ceux que tu as reçus</small></button>
       ${STANDALONE() ? '' : '<button class="card bilan-link" data-act="installe" style="width:100%;text-align:left;font:inherit"><strong>Installer l’appli</strong><small>Gratitude sur l’écran d’accueil de cet appareil</small></button>'}
       <button class="card bilan-link" data-act="visite" style="width:100%;text-align:left;font:inherit"><strong>Revoir la visite</strong><small>Les écrans clés en images, à faire glisser</small></button>
       <button class="card bilan-link" data-act="news" style="width:100%;text-align:left;font:inherit"><strong>Nouveautés</strong><small>Tout ce qui a changé dans Gratitude</small></button>
@@ -319,6 +320,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-18d', big: false, date: '18 décembre 2026', title: 'Cadeaux offerts : l’historique', items: [
+      { t: 'Offert, et rangé', p: 'Sur un cadeau que tu as réservé, appuie sur « Offert » : il quitte la liste et rejoint ton historique. Choisis l’événement, la date et le prix. La personne ne le voit dans son historique qu’à la date que tu fixes : mets-la un peu plus loin par sécurité.' },
+      { t: 'Retrouver l’historique', p: 'Réglages → Historique des cadeaux : ce que tu as offert, et ce qu’on t’a offert. Un cadeau rangé par erreur se remet dans la liste d’un appui sur la croix.' }
+    ] },
     { id: '2026-12-18c', big: true, date: '18 décembre 2026', title: 'Concerts et événements', items: [
       { t: 'Un nouveau type de liste', p: 'En créant une liste, choisis « Concerts & événements » : note les groupes, festivals ou spectacles qui te font envie, pour toi ou en liste secrète pour quelqu’un.' },
       { t: 'Le lien, la ville et fosse ou gradin', p: 'Pour chaque concert, colle le lien de la billetterie, indique la ville et si tu préfères la fosse ou les gradins. Comme pour un cadeau, tes proches peuvent « le prendre », et la surprise est gardée.' }
@@ -1307,7 +1312,7 @@
       top = `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends</button>`;
       icons = slot(coinB) + slot(chatB) + slot(menuB);
     } else if (r.user_id === me.id) {
-      top = `<div class="rline"><span class="who">Réservé par toi</span><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button></div>`;
+      top = `<div class="rline"><span class="who">Réservé par toi</span><span class="rbtns"><button class="btn small primary" data-act="gave" data-id="${it.id}">Offert</button><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button></span></div>`;
       icons = slot('') + slot(chatB) + slot(menuB);
     } else {
       top = `<div class="rline"><span class="who">${r.who?.first_name ? 'Réservé par ' + esc(r.who.first_name) : 'Réservé'}</span></div>`;
@@ -2256,6 +2261,29 @@
     </div></details>`;
   }
 
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoDay(new Date(y, m - 1, d + n)); };
+  const fmtDayY = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  /* ---- historique : cadeaux offerts / reçus (les reçus n’apparaissent qu’à la date choisie par le donneur) ---- */
+  async function viewHistorique(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Historique des cadeaux', back: '#/settings', tab: 'profile' });
+    if (!quiet) v.innerHTML = loading;
+    try {
+      const rows = await q(sb.from('gifts').select('id, title, price, occasion, given_on, visible_on, giver_id, giver_name, recipient_id, recipient_name, confirmed, image_url, recip:recipient_id(first_name), giv:giver_id(first_name)').order('given_on', { ascending: false }));
+      if (gen !== renderGen) return;
+      const today = isoDay(new Date());
+      const given = rows.filter((g) => g.giver_id === me.id), got = rows.filter((g) => g.recipient_id === me.id && g.giver_id !== me.id);
+      const row = (g, mine) => {
+        const other = mine ? (g.recip?.first_name || g.recipient_name || '?') : (g.giv?.first_name || g.giver_name || '?');
+        const wait = mine && g.visible_on > today ? `<small class="gwait">${esc(other)} le verra le ${fmtDayY(g.visible_on)}</small>` : '';
+        return `<div class="card grow2"><div class="grow"><strong>${esc(g.title)}</strong><small>${mine ? 'Pour ' : 'De la part de '}${esc(other)}${g.occasion ? ' · ' + esc(g.occasion) : ''} · ${fmtDayY(g.given_on)}${g.price != null ? ' · ' + eur(g.price) : ''}</small>${wait}</div>${mine ? `<button class="icon-btn" data-act="gift-del" data-id="${g.id}" aria-label="Remettre dans la liste" title="Remettre dans la liste">×</button>` : ''}</div>`;
+      };
+      const sec = (t, arr, mine, empty) => `<h2 class="section-title">${t}</h2>${arr.length ? arr.map((g) => row(g, mine)).join('') : `<div class="card empty"><p>${empty}</p></div>`}`;
+      v.innerHTML = sec('Offerts par toi', given, true, 'Sur un cadeau que tu as réservé, appuie sur « Offert » une fois le cadeau donné : il vient ici.') + sec('Reçus', got, false, 'Les cadeaux qu’on t’a offerts apparaîtront ici.');
+    } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
   async function viewBilan(quiet) {
     const gen = ++renderGen;
     const fromSet = ui.bilanFrom === 'settings';
@@ -2265,6 +2293,9 @@
       const year = ui.bilanYear || new Date().getFullYear();
       const rows = await q(sb.from('gift_history').select('id, title, price, occasion, recipient_id, who:recipient_id(first_name)').eq('giver_id', me.id).eq('year', year));
       const yrs = await q(sb.from('gift_history').select('year').eq('giver_id', me.id));
+      const gAll = await q(sb.from('gifts').select('title, price, occasion, given_on, recipient_name, recip:recipient_id(first_name)').eq('giver_id', me.id)).catch(() => []);
+      gAll.filter((g) => Number(g.given_on.slice(0, 4)) === year).forEach((g) => rows.push({ title: g.title, price: g.price, occasion: g.occasion, who: { first_name: g.recip?.first_name || g.recipient_name } }));
+      gAll.forEach((g) => yrs.push({ year: Number(g.given_on.slice(0, 4)) }));
       if (gen !== renderGen) return;
       const years = [...new Set([new Date().getFullYear(), ...yrs.map((r) => r.year)])].sort((a, b) => b - a);
       const total = rows.reduce((t, r) => t + Number(r.price || 0), 0);
@@ -2934,6 +2965,42 @@
       catch (e) { fail(e); }
       refresh();
     },
+    gave: (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id), l = cur.list;
+      if (!it || !l) return;
+      const who = l.for_name || l.subj?.first_name || l.owner?.first_name || 'cette personne';
+      const occs = [...new Set([l.occasion, 'Noël', 'Anniversaire'].filter(Boolean))];
+      const t0 = isoDay(new Date());
+      openModal('Je l’ai offert', `<p class="fiche-item"><b>${esc(it.title)}</b><br><small>Il quitte la liste et rejoint ton historique.</small></p>
+        <label>Pour quel événement ?<input name="occ" maxlength="80" value="${esc(occs[0] || '')}" placeholder="Noël, anniversaire…"></label>
+        <div class="seg gchips">${occs.map((o) => `<button type="button" class="chip" data-act="g-occ" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+        <div class="two"><label>Date du cadeau<input name="on" type="date" value="${t0}"></label>
+        <label>Prix payé (€)<input name="price" type="number" min="0" step="0.01" inputmode="decimal" value="${it.price != null ? esc(String(it.price)) : ''}" placeholder="facultatif"></label></div>
+        <label>${esc(who)} le verra dans son historique à partir du<input name="vis" type="date" value="${addDays(t0, 7)}"></label>
+        <div class="card gwarn"><strong>Conseil : mets une date un peu plus loin</strong><small>Par sécurité, choisis une date au moins une semaine après le cadeau. ${esc(who)} ne voit rien avant cette date et ne saura jamais que tu l’avais réservé. Si tu hésites, garde la date proposée.</small></div>
+        <button class="btn primary block" data-act="gave-go" data-id="${it.id}">Ranger dans mon historique</button>`);
+    },
+    'g-occ': (el) => { const i = el.closest('.sheet-body')?.querySelector('[name=occ]'); if (i) i.value = el.dataset.v; },
+    'gave-go': async (el) => {
+      const m = el.closest('.sheet-body'), it = cur.items.find((i) => i.id === el.dataset.id), l = cur.list;
+      if (!m || !it || !l) return;
+      const v = (n) => (m.querySelector(`[name=${n}]`)?.value || '').trim();
+      const on = v('on') || isoDay(new Date()), vis = v('vis') || addDays(on, 7);
+      const price = v('price') === '' ? null : Math.max(0, Number(v('price')) || 0);
+      const rec = l.for_user_id ? { recipient_id: l.for_user_id } : l.for_name ? { recipient_name: l.for_name } : { recipient_id: l.owner_id };
+      busy(el);
+      try {
+        await q(sb.from('gifts').insert({ item_id: it.id, list_id: l.id, giver_id: me.id, declared_by: me.id, confirmed: true, title: it.title, price, image_url: it.image_url || null, occasion: v('occ') || null, given_on: on, visible_on: vis, ...rec }));
+        closeModal(); toast('Rangé dans ton historique');
+      } catch (e) { fail(e); }
+      refresh();
+    },
+    'hist-open': () => { location.hash = '#/historique'; },
+    'gift-del': async (el) => {
+      if (!confirm('Remettre ce cadeau dans la liste ? Il disparaîtra de ton historique.')) return;
+      try { await q(sb.from('gifts').delete().eq('id', el.dataset.id)); toast('Remis dans la liste'); } catch (e) { fail(e); }
+      refresh();
+    },
     unreserve: async (el) => { await q(sb.from('reservations').delete().eq('item_id', el.dataset.id)); toast('Réservation annulée'); refresh(); },
     'group-share': (el) => shareListsModal(el.dataset.gid),
     'group-invite': (el) => inviteModal(el.dataset.gid, false),
@@ -3256,6 +3323,7 @@
     if (a === 'group' && b) return run((qu) => viewGroup(b, qu), [{ table: 'group_members' }, { table: 'lists' }]);
     if (a === 'settings') return run(() => viewSettings());
     if (a === 'bilan') return run((qu) => viewBilan(qu));
+    if (a === 'historique') return run((qu) => viewHistorique(qu));
     if (a === 'profile') return run((qu) => viewProfile(qu));
     if (a === 'budget') return run((qu) => viewBudget(qu));
     return run((qu) => viewHome(qu), [{ table: 'lists' }, { table: 'pots' }, { table: 'contributions' }, { table: 'pot_declines' }, { table: 'pot_partants' }]);

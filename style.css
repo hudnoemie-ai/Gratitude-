@@ -1028,3 +1028,15 @@ body:has(#pvMenu) #pvBtn { display: none; }
 .drawer.grpd[open] { background: transparent; border-color: var(--line); }
 .drawer.grpd .dbody { padding: 4px 0 14px; }
 
+/* ---- cadeaux offerts : bouton, avertissement, historique ---- */
+.item .foot .rbtns { display: flex; gap: 6px; }
+.gchips { flex-wrap: wrap; margin: -4px 0 10px; }
+.gwarn { margin: 10px 0 12px; border-color: var(--strong); }
+.gwarn strong { display: block; margin-bottom: 4px; }
+.gwarn small { display: block; color: var(--ink); opacity: .85; line-height: 1.4; }
+.grow2 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.grow2 .grow { min-width: 0; }
+.grow2 .grow strong, .grow2 .grow small { display: block; }
+.grow2 .grow small { opacity: .75; margin-top: 2px; }
+.grow2 .gwait { color: var(--strong); opacity: 1; font-weight: 600; }
+.grow2 .icon-btn { width: 34px; height: 34px; border: 0; background: var(--soft); border-radius: 10px; flex: none; }
