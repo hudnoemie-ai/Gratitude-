@@ -40,7 +40,7 @@ Nouveautés : thèmes de saison, thèmes de fête (Noël, Saint-Valentin, fête 
 Correctifs : le ruban du logo suit la couleur du thème.
 
 0.73 - 18 déc. 2026
-Nouveautés : listes Concerts & événements, recherche de dates près d'une adresse, « Je prends ça », « Offrir une autre sortie ».
+Nouveautés : listes Concerts & événements (lien, ville, fosse ou gradin), réservables comme des cadeaux.
 
 ------------------------------------------------------------
 Améliorations prévues

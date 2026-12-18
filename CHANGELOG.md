@@ -11,9 +11,7 @@
 ## 0.73 — 2026-12-18 — Concerts et événements
 ### Nouveautés
 - Nouveau type de liste « Concerts & événements », pour soi ou en liste secrète pour quelqu'un.
-- Recherche des prochaines dates près d'une adresse (Ticketmaster), avec la distance depuis chez soi et depuis chez la personne, et un repère « Pratique pour vous deux ».
-- « Je prends ça » : la date devient prise pour les autres (1 place, ou 2 avec « j'y vais aussi » ou une autre personne). La personne concernée ne voit rien.
-- « Offrir une autre sortie » : recherche libre, rangée dans une liste secrète « Concerts pour… ».
+- Chaque concert a son lien de billetterie, sa ville et un choix fosse ou gradin. Les proches peuvent le prendre comme un cadeau : réservations, cagnottes et surprise sont celles des cadeaux.
 
 ## 0.72 — 2026-12-18 — Profil et groupes plus simples
 ### Nouveautés
