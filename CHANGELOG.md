@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.67 — 2026-12-18 — Écran de bienvenue qui revenait à chaque ouverture
+### Correctifs
+- L'écran « Installer l'appli » ne réapparaît plus à chaque ouverture : il s'affiche seulement à la toute première visite, sans compte, dans le navigateur. « Continuer sans installer » est enfin mémorisé.
+
 ## 0.66 — 2026-12-18 — Écran d'installation dans l'appli installée
 ### Correctifs
 - L'écran « Installer l'appli » ne s'affiche plus quand on ouvre Gratitude depuis son icône : l'installation est reconnue sous tous ses modes d'affichage et mémorisée une fois vue.

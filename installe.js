@@ -118,7 +118,7 @@
   });
   window.addEventListener('appinstalled', () => { memoInstallee(); invite = null; fermer(); installeeOk(); });
   // iPhone et navigateurs intégrés n'émettent pas l'événement : on affiche nous-mêmes
-  document.addEventListener('DOMContentLoaded', accueil);
+  document.addEventListener('DOMContentLoaded', () => accueil());
   window.addEventListener('load', () => { if ((ios || integre) && !enPause()) setTimeout(montrer, 1200); });
 
   window.Installe = { ouvrir: montrer, installee, apercu: () => accueil(true) };
