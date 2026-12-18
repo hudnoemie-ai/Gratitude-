@@ -8,6 +8,16 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.71 — 2026-12-18 — Présentation, visite en images et flèche guidée
+### Nouveautés
+- À l'arrivée dans l'appli, une question remplace les 4 cartes : « Qu'est-ce qui vous amène ? » (noter mes envies, offrir à mes proches, ou les deux), puis de courtes cartes adaptées.
+- La visite de l'appli devient un défilé de vraies captures d'écran, de 7 ou 8 écrans selon le choix de départ. La création d'une liste est détaillée en trois écrans : choisir le type, donner un nom et dire pour qui, puis choisir qui la voit. La visite précise qu'une liste est privée par défaut et comment la partager avec un groupe.
+- Après la création du compte, un cercle et une courte phrase montrent le prochain geste sur la vraie page d'accueil. Ils visent uniquement vos listes, et le tiroir « Mes listes » s'il est fermé.
+
+### Correctifs
+- L'ancienne visite guidée (fausse appli de 20 étapes) est supprimée : elle ne se lance plus à la première connexion.
+- Le numéro de version affiché dans Réglages est de nouveau aligné sur le journal des versions.
+
 ## 0.70 — 2026-12-18 — Budget : un seul curseur
 ### Correctifs
 - Les bulles de tranches de prix sont retirées : chaque personne a un seul curseur de budget, repéré par la cible 🎯. Les budgets déjà réglés sont conservés.
