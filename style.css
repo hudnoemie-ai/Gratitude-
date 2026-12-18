@@ -1022,3 +1022,8 @@ body:has(#pvMenu) #pvBtn { display: none; }
 .coach-bub { position: fixed; z-index: 61; left: 14px; right: 14px; max-width: 420px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); color: var(--ink); border: 2px solid var(--heart); border-radius: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, .25); line-height: 1.35; animation: introIn .25s ease both; }
 .coach-bub span { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .coach-ring, .coach-bub { animation: none; } }
+
+/* 0.72 — tiroirs de la page groupe (inviter, événements) */
+.drawer.grpd { border: 2px solid var(--ink); background: var(--surface); padding: 0 14px; margin-bottom: 10px; }
+.drawer.grpd[open] { background: transparent; border-color: var(--line); }
+.drawer.grpd .dbody { padding: 4px 0 14px; }

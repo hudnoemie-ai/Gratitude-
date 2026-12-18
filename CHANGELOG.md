@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.72 — 2026-12-18 — Profil et groupes plus simples
+### Nouveautés
+- La photo de profil s'enregistre dès qu'on la choisit.
+- La carte « Mon profil » passe tout en haut de l'onglet Profil.
+- Dans un groupe, « Inviter quelqu'un » et « Événements » sont dans des tiroirs fermés par défaut (ouverts/fermés mémorisés pendant la session).
+- Surnom de groupe : chaque membre peut renommer un groupe pour lui seul (crayon dans le groupe). Nouvelle table Supabase `group_aliases` (lecture/écriture limitées à son auteur). Le propriétaire garde « Changer le vrai nom » pour tous.
+
 ## 0.71 — 2026-12-18 — Présentation, visite en images et flèche guidée
 ### Nouveautés
 - À l'arrivée dans l'appli, une question remplace les 4 cartes : « Qu'est-ce qui vous amène ? » (noter mes envies, offrir à mes proches, ou les deux), puis de courtes cartes adaptées.

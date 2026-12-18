@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.71';
+  const APP_VERSION = '0.72';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -319,6 +319,12 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-18b', big: false, date: '18 décembre 2026', title: 'Profil et groupes plus simples', items: [
+      { t: 'Ta photo s’enregistre toute seule', p: 'Dès que tu choisis ta photo de profil, elle est enregistrée : plus besoin de descendre cliquer sur « Enregistrer ».' },
+      { t: 'Mon profil tout en haut', p: 'Ta carte profil est la première de l’onglet Profil, avant les réservations et le Secret Santa.' },
+      { t: 'Groupes : tiroirs fermés', p: 'Dans un groupe, « Inviter quelqu’un » et « Événements » sont rangés dans des tiroirs fermés. Tu les ouvres quand tu en as besoin.' },
+      { t: 'Un surnom rien que pour toi', p: 'Touche le crayon dans un groupe pour lui donner ton propre nom. Seul toi le vois, les autres gardent le nom d’origine.' }
+    ] },
     { id: '2026-12-18a', big: false, date: '18 décembre 2026', title: 'La visite en images', items: [
       { t: 'Revoir la visite', p: 'Les écrans clés de l’appli en vraies captures, à faire glisser : créer et partager une liste, ajouter une idée, mettre des cœurs, inviter, réserver sans spoil. Tu la retrouves dans Réglages → Bilan et aide.' }
     ] },
@@ -481,8 +487,13 @@
     }).join('\n');
     return confirm(`Cette idée existe déjà :\n${where}\n\nL’ajouter quand même ?`);
   }
-  const LG = 'lg:list_groups(grp:group_id(name))';
-  const withGroups = (rows) => (Array.isArray(rows) ? rows : [rows]).filter((l) => !l || !goneIds.has(l.id)).map((l) => { if (!l) return l; l.grpNames = (l.lg || []).map((x) => x.grp?.name).filter(Boolean); l.grp = l.grpNames.length ? { name: l.grpNames.join(' · ') } : null; return l; });
+  /* Surnom privé d'un groupe : chacun peut renommer un groupe pour lui seul (table group_aliases, lisible uniquement par son auteur). */
+  let aliasMap = {};
+  const loadAliases = async () => { try { aliasMap = Object.fromEntries((await q(sb.from('group_aliases').select('group_id, alias').eq('user_id', me.id))).map((x) => [x.group_id, x.alias])); } catch { /* table absente : pas de surnoms */ } };
+  const gn = (id, name) => (id && aliasMap[id]) || name;
+  const gnObj = (g) => (g ? { ...g, name: gn(g.id, g.name) } : g);
+  const LG = 'lg:list_groups(grp:group_id(id,name))';
+  const withGroups = (rows) => (Array.isArray(rows) ? rows : [rows]).filter((l) => !l || !goneIds.has(l.id)).map((l) => { if (!l) return l; l.grpNames = (l.lg || []).map((x) => gn(x.grp?.id, x.grp?.name)).filter(Boolean); l.grp = l.grpNames.length ? { name: l.grpNames.join(' · ') } : null; return l; });
   const avatarHtml = (p) => `<div class="avatar">${safeUrl(p?.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p?.first_name || '?').slice(0, 1).toUpperCase())}</div>`;
 
   const daysToBirthday = (s) => {
@@ -833,7 +844,7 @@
       } catch (err) { m.className = 'msg'; m.textContent = frError(err.message); idle(btn); }
     };
   }
-  async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); keepBday(); }
+  async function loadProfile() { profile = await q(sb.from('profiles').select('*').eq('id', me.id).maybeSingle()); keepBday(); await loadAliases(); }
   function keepBday() { try { if (profile?.birthday) localStorage.setItem('bday', profile.birthday); else localStorage.removeItem('bday'); applyTheme(); } catch { /* sans effet */ } }
 
   // La fiche perso compte comme « remplie » dès qu'un champ l'est.
@@ -1100,7 +1111,7 @@
         q(sb.from('lists').select(`*, items(count), subj:for_user_id(first_name), ${LG}`).eq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name, avatar_url), subj:for_user_id(first_name, avatar_url), ${LG}`).neq('owner_id', me.id).order('created_at', { ascending: false })).then(withGroups),
         q(sb.from('group_members').select('user_id, p:user_id(first_name, birthday)')).catch(() => []),
-        q(sb.from('events').select('id, title, event_date, grp:group_id(name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => []),
+        q(sb.from('events').select('id, title, event_date, grp:group_id(id,name)').gte('event_date', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('event_date').limit(12)).catch(() => []),
         pendingPots(),
         q(sb.from('profile_details').select('shoe_size, tastes, hobbies, allergies, dislikes, measurements, sizes, home, extra').eq('user_id', me.id).maybeSingle()).catch(() => 'err'),
         pushState().catch(() => 'unsupported')
@@ -1119,7 +1130,7 @@
       const evRows = [
         ...(xn <= 75 ? [{ t: 'Noël', sub: '25 décembre', n: xn }] : []),
         ...bdays.map((b) => ({ t: 'Anniversaire de ' + b.name, sub: fmtDay(b.day), n: b.n })),
-        ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + e.grp.name : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
+        ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + gn(e.grp.id, e.grp.name) : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
       const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
       v.innerHTML = quickBar('inbox') + startCard(mine, people, pushSt) + ficheCard(myFiche) + bdayHtml + `
@@ -1546,7 +1557,7 @@
   }
 
   async function openListForm(list) {
-    const groups = (await q(sb.from('group_members').select('group:group_id(id,name)').eq('user_id', me.id))).map((r) => r.group).filter(Boolean);
+    const groups = (await q(sb.from('group_members').select('group:group_id(id,name)').eq('user_id', me.id))).map((r) => gnObj(r.group)).filter(Boolean);
     const gset = new Set(list ? (await q(sb.from('list_groups').select('group_id').eq('list_id', list.id))).map((r) => r.group_id) : []);
     const people = new Map();
     if (groups.length) (await q(sb.from('group_members').select('user_id, p:user_id(first_name)').in('group_id', groups.map((g) => g.id)).neq('user_id', me.id))).forEach((m) => people.set(m.user_id, m.p?.first_name || '?'));
@@ -1622,12 +1633,12 @@
     const v = shell({ title: 'Groupes', tab: 'groups', actions: `<button class="icon-btn" data-act="new-group" aria-label="Créer un groupe">${ICONS.plus}</button>` });
     if (!quiet) v.innerHTML = loading;
     try {
-      const [rows, invites] = await Promise.all([q(sb.from('group_members').select('group:group_id(id,name,owner_id)').eq('user_id', me.id)), q(sb.rpc('my_invites')).catch(() => [])]);
+      const [rows, invites] = await Promise.all([q(sb.from('group_members').select('group:group_id(id,name,owner_id)').eq('user_id', me.id)), q(sb.rpc('my_invites')).catch(() => []), loadAliases()]);
       if (gen !== renderGen) return;
-      const groups = rows.map((r) => r.group).filter((g) => g && !goneIds.has(g.id));
+      const groups = rows.map((r) => gnObj(r.group)).filter((g) => g && !goneIds.has(g.id));
       v.innerHTML = `
         ${invites.map((i) => `<div class="card invite"><strong>${esc(i.inviter_name)} t’invite à rejoindre « ${esc(i.group_name)} »</strong><small>Tu verras les listes partagées dans ce groupe, et les membres verront les tiennes si tu les partages.</small><div class="btn-row"><button class="btn primary" data-act="inv-yes" data-id="${i.id}">Accepter</button><button class="btn" data-act="inv-no" data-id="${i.id}">Refuser</button></div></div>`).join('')}
-        ${groups.length ? groups.map((g) => `<a class="card list-card" href="#/group/${g.id}"><div class="ic">${ICONS.users}</div><div class="grow"><strong>${esc(g.name)}</strong><small>${g.owner_id === me.id ? 'Tu l’as créé' : 'Membre'}</small></div></a>`).join('')
+        ${groups.length ? groups.map((g) => `<a class="card list-card" href="#/group/${g.id}"><div class="ic">${ICONS.users}</div><div class="grow"><strong>${esc(g.name)}</strong><small>${g.owner_id === me.id ? 'Tu l’as créé' : 'Membre'}${aliasMap[g.id] ? ' · ton surnom' : ''}</small></div></a>`).join('')
           : `<div class="card empty">${ICONS.users}<p>Tu n’as pas encore de groupe.<br>Crée « Famille de maman », « Amis »… ou rejoins-en un avec un code.</p></div>`}
         <div class="btn-row"><button class="btn primary" data-act="new-group">${ICONS.plus} Créer un groupe</button><button class="btn" data-act="join-group">Rejoindre avec un code</button></div>`;
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
@@ -1641,7 +1652,8 @@
       if (gen !== renderGen) return;
       if (!grp) { shell({ title: 'Groupe', back: '#/groups', tab: 'groups' }).innerHTML = '<div class="card empty"><p>Groupe introuvable.</p></div>'; return; }
       const yr = new Date().getFullYear();
-      const [mem, lists, gevs, santa] = await Promise.all([
+      const [, mem, lists, gevs, santa] = await Promise.all([
+        loadAliases(),
         q(sb.from('group_members').select('user_id, share_details, p:user_id(first_name, avatar_url, birthday)').eq('group_id', id)),
         q(sb.from('list_groups').select('list_id').eq('group_id', id)).then((r) => (r.length ? q(sb.from('lists').select(`*, items(count), owner:owner_id(first_name), subj:for_user_id(first_name), ${LG}`).in('id', r.map((x) => x.list_id)).order('created_at', { ascending: false })).then(withGroups) : [])),
         q(sb.from('events').select('id, title, event_date, created_by').eq('group_id', id).order('event_date')).catch(() => []),
@@ -1659,22 +1671,20 @@
         const lines = d ? Object.keys(labels).filter((k) => d[k]).map((k) => `<div><b>${labels[k]} :</b> ${esc(d[k])}</div>`).join('') : '';
         return `<div class="card"><div class="row">${avatarHtml(m.p)}<div class="grow"><strong>${esc(m.p?.first_name || '?')}${m.user_id === me.id ? ' (toi)' : ''}</strong>${m.p?.birthday ? `<br><small>Anniversaire : ${fmtDay(m.p.birthday)}</small>` : ''}</div></div>${lines ? `<details><summary>Voir sa fiche</summary><div class="member-details">${lines}</div></details>` : ''}</div>`;
       };
-      const v = shell({ title: grp.name, back: '#/groups', tab: 'groups', actions: grp.owner_id === me.id ? `<button class="icon-btn" data-act="rename-group" aria-label="Renommer le groupe">${ICONS.edit}</button>` : '' });
+      const v = shell({ title: gn(grp.id, grp.name), back: '#/groups', tab: 'groups', actions: `<button class="icon-btn" data-act="rename-group" aria-label="Renommer le groupe pour moi">${ICONS.edit}</button>` });
       v.innerHTML = `
-        <div class="card" style="display:grid;gap:10px">
-          <strong>Inviter quelqu’un</strong>
+        <details class="drawer grpd" data-gd="inv" ${ui.gd?.inv ? 'open' : ''}><summary><span>Inviter quelqu’un</span>${pendInv.length ? `<em>${pendInv.length}</em>` : ''}</summary><div class="dbody"><div style="display:grid;gap:10px">
           <button class="btn primary block" data-act="group-invite" data-gid="${grp.id}">Inviter quelqu’un de l’appli</button>
           ${pendInv.length ? `<small>Invitation${pendInv.length > 1 ? 's' : ''} en attente : ${pendInv.map((p) => esc(p.first_name)).join(', ')}</small>` : ''}
           <div class="rrow"><span class="grow">Code d’invitation<br><small>À taper dans Groupes → « Rejoindre avec un code »</small></span><b class="codebig">${esc(grp.invite_code)}</b><button class="icon-btn" data-act="copy-link" data-link="${esc(grp.invite_code)}" data-msg="Code copié" aria-label="Copier le code">${ICONS.copy}</button></div>
           <small>Ou envoie ce lien : la personne crée son profil puis rejoint le groupe.</small>
           <div class="invite"><input readonly value="${esc(link)}" onfocus="this.select()"><button class="icon-btn" data-act="copy-link" data-link="${esc(link)}" aria-label="Copier">${ICONS.copy}</button><button class="icon-btn" data-act="share-link" data-link="${esc(link)}" data-name="${esc(grp.name)}" aria-label="Partager">${ICONS.share}</button></div>
-        </div>
+        </div></div></details>
         <label class="card check"><input type="checkbox" id="shareDetails" ${mine?.share_details ? 'checked' : ''}> Montrer ma fiche (mensurations, pointure, goûts…) à ce groupe</label>
-        <h2 class="section-title">Événements</h2>
-        <div class="card">
+        <details class="drawer grpd" data-gd="ev" ${ui.gd?.ev ? 'open' : ''}><summary><span>Événements</span>${gevs.length ? `<em>${gevs.length}</em>` : ''}</summary><div class="dbody">
           ${gevs.length ? gevs.map((e) => { const n = Math.round((new Date(e.event_date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5); return `<div class="rrow ${n < 0 ? 'past' : ''}"><div class="grow"><strong>${esc(e.title)}</strong><br><small>${fmtDay(e.event_date)}</small></div><b>${n < 0 ? 'passé' : n === 0 ? 'Jour J' : 'J-' + n}</b>${e.created_by === me.id || grp.owner_id === me.id ? `<button class="icon-btn" data-act="ev-del" data-id="${e.id}" aria-label="Supprimer">×</button>` : ''}</div>`; }).join('') : '<p class="muted">Aucun événement. Noël et les anniversaires s’affichent déjà sur l’accueil.</p>'}
           <form id="evForm" class="two" style="margin-top:10px"><label>Événement<input name="t" required maxlength="80" placeholder="Repas de famille, mariage…"></label><label>Date<input name="d" type="date" required></label><button class="btn primary" type="submit" style="grid-column:1/-1">Ajouter</button></form>
-        </div>
+        </div></details>
         ${santa || grp.owner_id === me.id ? `<details class="card ss-opt" ${santa ? 'open' : ''}><summary><strong>Secret Santa ${yr}</strong> <em>facultatif</em></summary>
           <p class="hint">Entièrement optionnel : ça n’a aucun effet sur les listes et les réservations, qui fonctionnent normalement avec ou sans. Si tu l’utilises, l’appli tire au sort qui offre à qui, et chacun ne voit que sa personne.</p>
           ${santa ? `<p>Le tirage est fait. Chacun ne connaît que la personne à qui il offre.</p><details class="more"><summary>Voir qui j’ai tiré</summary><p class="santa">Tu offres un cadeau à <strong>${esc(santa.r?.first_name || '?')}</strong> <a class="pl" href="#/person/${santa.receiver_id}">Sa fiche</a></p></details>` : '<p class="muted">Pas de tirage cette année. Ce n’est pas obligatoire : lance-le seulement si le groupe veut jouer (minimum 3 membres).</p>'}
@@ -1686,6 +1696,7 @@
         <h2 class="section-title">Membres (${mem.length})</h2>
         ${mem.map(memberHtml).join('')}
         <div class="btn-row">${grp.owner_id === me.id ? '<button class="btn danger" data-act="del-group">Supprimer le groupe</button>' : '<button class="btn danger" data-act="leave-group">Quitter le groupe</button>'}</div>`;
+      $$('.grpd', v).forEach((dd) => dd.addEventListener('toggle', () => { ui.gd = { ...(ui.gd || {}), [dd.dataset.gd]: dd.open }; }));
       $('#shareDetails').onchange = async (e) => {
         try { await q(sb.from('group_members').update({ share_details: e.target.checked }).eq('group_id', id).eq('user_id', me.id)); toast(e.target.checked ? 'Ta fiche est visible dans ce groupe' : 'Ta fiche est cachée dans ce groupe'); refresh(); } catch (err) { fail(err); }
       };
@@ -1724,7 +1735,7 @@
     $('#invGrp', body).onclick = async () => {
       try {
         const rows = await q(sb.from('group_members').select('group:group_id(id,name)').eq('user_id', me.id));
-        const gs = rows.map((r) => r.group).filter((g) => g && g.id !== gid);
+        const gs = rows.map((r) => gnObj(r.group)).filter((g) => g && g.id !== gid);
         if (!gs.length) return toast('Tu n’as pas d’autre groupe.');
         res.innerHTML = `<p class="hint">Inviter tous les membres de :</p>${gs.map((g) => `<button class="btn block" type="button" data-src="${g.id}" style="margin-top:6px">${esc(g.name)}</button>`).join('')}`;
         res.onclick = async (e) => {
@@ -2387,7 +2398,7 @@
       const known = ROWS.some(([k]) => (k === 'shoe_size' ? d.shoe_size : sz[k]));
       const rowInput = ([k, label, ph, only]) => `<label class="${only === 'f' ? 'fem' : ''}">${label}<input name="r_${k}" placeholder="${esc(ph)}" value="${esc(k === 'shoe_size' ? (d.shoe_size || '') : (sz[k] || ''))}"></label>`;
       const cmInput = ([k, l]) => `<label>${l}<input name="cm_${k}" type="number" inputmode="decimal" min="0" max="250" step="0.5" value="${esc(sz['cm_' + k] ?? '')}"></label>`;
-      v.innerHTML = reservationsHtml(resv) + secretHtml + `<details class="drawer prof" id="profDrawer" ${ui.profOpen ? 'open' : ''}><summary><span>Mon profil</span><em>${esc(profile.first_name)}</em></summary><div class="dbody"><form id="profForm">
+      v.innerHTML = `<details class="drawer prof" id="profDrawer" ${ui.profOpen ? 'open' : ''}><summary><span>Mon profil</span><em>${esc(profile.first_name)}</em></summary><div class="dbody"><form id="profForm">
           <div class="row">${avatarHtml(profile)}<div class="btn-row"><button type="button" class="btn small" id="pickAv">${ICONS.camera} Photo de profil</button></div><input type="file" id="avIn" accept="image/*" hidden></div>
           <div class="two"><label>Prénom<input name="first_name" required value="${esc(profile.first_name)}"></label><label>Anniversaire<input name="birthday" type="date" value="${profile.birthday || ''}"></label></div>
           <p class="hint">Cette fiche aide ta famille à te faire plaisir. Elle est montrée (tailles, maison, goûts…) seulement aux groupes où tu l’as autorisé. Tes mesures en cm restent privées.</p>
@@ -2430,6 +2441,7 @@
           ${drawer('Ce que je ne veux surtout pas', splitList(d.dislikes).length, picker('dislikes', d.dislikes))}
           <button class="btn primary block" type="submit">Enregistrer</button>
         </form></div></details>
+        ${reservationsHtml(resv)}${secretHtml}
         ${medalsHtml()}
         <p class="muted" style="text-align:center">${esc(me.email || '')}</p>`;
       v.querySelectorAll('details[data-hd]').forEach((d) => d.addEventListener('toggle', () => homeDrawerSave(d.dataset.hd, d.open)));
@@ -2482,7 +2494,18 @@
         if (g && e.target.value.trim()) { $$('.chip', g).forEach((x) => x.classList.remove('on')); delete g.dataset.auto; }
       });
       $('#pickAv').onclick = () => file.click();
-      file.onchange = () => { st.file = file.files[0] || null; if (st.file) toast('Photo prête : enregistre pour valider'); };
+      /* La photo s'enregistre toute seule dès qu'on la choisit : plus besoin de descendre cliquer sur « Enregistrer ». */
+      file.onchange = async () => {
+        const pic = file.files[0]; file.value = '';
+        if (!pic) return;
+        const btn = $('#pickAv'); busy(btn);
+        try {
+          const url = await uploadPhoto(pic);
+          profile = await q(sb.from('profiles').update({ avatar_url: url }).eq('id', me.id).select().single());
+          const av = $('.avatar', f); if (av) av.outerHTML = avatarHtml(profile);
+          toast('Photo enregistrée ✓');
+        } catch (err) { fail(err); } finally { idle(btn); }
+      };
       f.onsubmit = async (e) => {
         e.preventDefault();
         const btn = $('button[type=submit]', f); busy(btn);
@@ -2917,7 +2940,28 @@
       };
     },
     'rename-group': () => {
-      const body = openModal('Renommer le groupe', `<form id="renForm"><label>Nom du groupe<input name="name" required maxlength="60" value="${esc(cur.group.name)}"></label><button class="btn primary block" type="submit">Enregistrer</button></form>`);
+      const g = cur.group, mine = aliasMap[g.id] || '';
+      const body = openModal('Renommer pour moi', `<form id="renForm"><label>Ton surnom pour ce groupe<input name="name" maxlength="60" placeholder="${esc(g.name)}" value="${esc(mine)}"></label>
+        <p class="hint">Visible seulement par toi. Les autres membres continuent de voir « ${esc(g.name)} ».</p>
+        <button class="btn primary block" type="submit">Enregistrer</button>
+        ${mine ? '<button class="btn block" type="button" id="renReset" style="margin-top:8px">Remettre le nom d’origine</button>' : ''}
+        ${g.owner_id === me.id ? '<button class="btn block" type="button" id="renReal" style="margin-top:8px">Changer le vrai nom (visible par tous)</button>' : ''}</form>`);
+      const inp = $('input', body); setTimeout(() => { inp.focus(); inp.select(); }, 150);
+      const save = async (alias) => {
+        if (alias) await q(sb.from('group_aliases').upsert({ user_id: me.id, group_id: g.id, alias, updated_at: new Date().toISOString() }));
+        else await q(sb.from('group_aliases').delete().eq('user_id', me.id).eq('group_id', g.id));
+        await loadAliases(); closeModal(); toast(alias ? 'Surnom enregistré ✓ (visible que par toi)' : 'Nom d’origine rétabli'); refresh();
+      };
+      $('#renForm', body).onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $('button[type=submit]', e.target); busy(btn);
+        try { const v = e.target.elements.name.value.trim(); await save(v && v !== g.name ? v : ''); } catch (err) { fail(err); btn.disabled = false; }
+      };
+      const rs = $('#renReset', body); if (rs) rs.onclick = async () => { try { await save(''); } catch (err) { fail(err); } };
+      const rr = $('#renReal', body); if (rr) rr.onclick = () => { closeModal(); setTimeout(() => acts['rename-group-real'](), 200); };
+    },
+    'rename-group-real': () => {
+      const body = openModal('Renommer le groupe pour tous', `<form id="renForm"><label>Nom du groupe<input name="name" required maxlength="60" value="${esc(cur.group.name)}"></label><p class="hint">Tous les membres verront ce nouveau nom (sauf ceux qui ont un surnom).</p><button class="btn primary block" type="submit">Enregistrer</button></form>`);
       const inp = $('input', body); setTimeout(() => { inp.focus(); inp.select(); }, 150);
       $('#renForm', body).onsubmit = async (e) => {
         e.preventDefault();
