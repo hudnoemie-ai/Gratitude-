@@ -6,7 +6,14 @@
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // navigateur intégré d'une autre appli (Messenger, Instagram…) : impossible d'installer depuis là
   const integre = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|; wv\)/.test(ua);
-  const installee = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  // Vrai si la page tourne dans l'appli installée (plusieurs signaux : selon le téléphone, le mode n'est pas toujours « standalone »)
+  const modeInstalle = () => navigator.standalone === true
+    || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some((m) => matchMedia(`(display-mode: ${m})`).matches)
+    || (document.referrer || '').startsWith('android-app://');
+  const memoInstallee = () => { try { localStorage.setItem('appInstallee', '1'); } catch {} };
+  if (modeInstalle()) memoInstallee();
+  // une fois l'installation vue (ou ouverture dans l'appli), on ne propose plus jamais d'installer
+  const installee = () => modeInstalle() || localStorage.getItem('appInstallee') === '1';
   const enPause = () => Date.now() - Number(localStorage.getItem(CLE) || 0) < PAUSE;
   let invite = null;
 
@@ -109,7 +116,7 @@
     invite = e;
     if (!enPause()) setTimeout(montrer, 1200);
   });
-  window.addEventListener('appinstalled', () => { invite = null; fermer(); installeeOk(); });
+  window.addEventListener('appinstalled', () => { memoInstallee(); invite = null; fermer(); installeeOk(); });
   // iPhone et navigateurs intégrés n'émettent pas l'événement : on affiche nous-mêmes
   document.addEventListener('DOMContentLoaded', accueil);
   window.addEventListener('load', () => { if ((ios || integre) && !enPause()) setTimeout(montrer, 1200); });

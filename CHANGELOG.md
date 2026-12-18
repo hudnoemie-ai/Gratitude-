@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.66 — 2026-12-18 — Écran d'installation dans l'appli installée
+### Correctifs
+- L'écran « Installer l'appli » ne s'affiche plus quand on ouvre Gratitude depuis son icône : l'installation est reconnue sous tous ses modes d'affichage et mémorisée une fois vue.
+
 ## 0.65 — 2026-12-16 — Animation des médailles
 ### Nouveautés
 - Quand une médaille est gagnée, sur n'importe quel écran, elle apparaît en grand, tourne sur elle-même et des confettis tombent. Plusieurs médailles gagnées d'un coup s'enchaînent. L'animation est réduite si le téléphone demande moins d'animations.
