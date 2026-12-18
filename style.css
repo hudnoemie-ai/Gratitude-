@@ -995,3 +995,6 @@ body:has(#pvMenu) #pvBtn { display: none; }
 
 .bcalc { display: block; margin: 2px 0 8px; font-size: .8rem; color: var(--ink); opacity: .8; }
 .bcalc b { opacity: 1; }
+
+.blabel.bt { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--ink); }
+.blabel.bt svg { flex: none; }

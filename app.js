@@ -165,13 +165,13 @@
       <div class="card bilan-link"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé</small></div>
       <div class="card"><label>Budget global (€)<input value="150" disabled></label></div>
       <div class="person sel"><label class="row pick-row"><input type="checkbox" checked disabled><div class="grow"><strong class="pname">Samuel</strong></div><span class="count">3</span></label>
-        <small class="blabel">Budget pour Samuel</small><div class="seg btiers" data-demo="slider"><span class="chip">0–10 €</span><span class="chip">10–50 €</span><span class="chip on">50–100 €</span><span class="chip">100 €+</span></div><span class="bprec"><span class="chev">▾</span> Budget précis ${BTARGET}</span>
+        <small class="blabel bt">${BTARGET} Budget pour Samuel</small><div class="range2" data-demo="slider"><div class="rv"><b>80 €</b></div><div class="rwrap"><div class="rtrack"><i style="left:0;right:84%"></i></div></div></div>
         <div class="seg" data-demo="count"><small style="align-self:center">Nombre de cadeaux</small><span class="chip on">Peu importe</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4+</span></div></div>
       <button class="btn primary block">Proposer une sélection</button></main>${DM.tabs('budget')}`
   };
   const DEMO_STEPS = [
     { id: '2026-12-18', big: false, date: '18 décembre 2026', title: 'Budget simplifié', items: [
-      { t: 'Des tranches de prix', p: 'Pour chaque personne, choisis une tranche : 0–10 €, 10–50 €, 50–100 € ou 100 €+. Rien de coché veut dire « pas de limite ». Plus de priorités à régler. La flèche « Budget précis » 🎯 déplie un curseur pour fixer le montant exact.', step: 'budget' },
+      { t: 'Un seul curseur par personne', p: 'Pour chaque personne, règle son budget au curseur 🎯. Plus de priorités à régler : si le budget global ne suffit pas, l’appli retire d’abord les cadeaux les plus chers.', step: 'budget' },
       { t: 'Voir un cadeau proposé', p: 'Touche un cadeau de ta sélection : la liste de la personne s’ouvre et le cadeau est mis en surbrillance. « Retour à ma sélection » te ramène au Budget, avec ta sélection intacte.', step: 'budget' }
     ] },
     { intro: true, t: 'Visite guidée', p: 'On va faire un tour sur une <b>fausse appli</b> (rien n’est enregistré). Appuie sur les éléments qui brillent : je t’explique à quoi ils servent.' },
@@ -189,7 +189,7 @@
     { s: () => DEMO_SCREENS.friend(), id: 'pot', k: 'coin', t: 'Un gros cadeau ? Cagnotte', p: 'La pièce propose une <b>cagnotte</b> : les autres membres reçoivent la demande et choisissent de participer ou non. Celui qui l’a lancée peut la <b>clôturer</b> : il reste alors une mention discrète avec le reste à payer. L’appli organise, mais ne gère pas l’argent. Appuie sur la pièce.' },
     { s: () => DEMO_SCREENS.pot(), k: 'part', t: 'Répondre à une cagnotte', p: 'Quand on te demande de participer, une <b>main qui salue ✋</b> apparaît. Tu peux participer avec ton montant, refuser, ou dire que tu es partant(e). Appuie sur <b>Je participe</b>.' },
     { s: () => DEMO_SCREENS.friend(), k: 'chat', t: 'Discuter d’un cadeau', p: 'La bulle ouvre une <b>discussion</b> entre les invités (« qui s’en occupe ? »). Samuel ne la voit jamais. Appuie dessus.' },
-    { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne, y compris pour celles dont tu as fait la liste toi-même (Papa…), une <b>tranche de prix</b> (ici 50–100 €), un <b>budget précis</b> si tu veux (la flèche ▾ 🎯) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. La sélection prend d’abord les cadeaux aux <b>cœurs</b>, et la <b>croix</b> d’un cadeau l’écarte pour en proposer un autre. Touche un cadeau proposé : sa liste s’ouvre, il est mis en surbrillance, et « Retour à ma sélection » te ramène au Budget. Appuie ici.' },
+    { s: () => DEMO_SCREENS.budget(), id: 'budget', k: 'slider', t: 'Un budget par personne', p: 'Dans <b>Budget</b> (où se trouve aussi le <b>Bilan de l’année</b>), tu règles pour chaque personne, y compris pour celles dont tu as fait la liste toi-même (Papa…), un <b>budget</b> au curseur 🎯 (ici 80 €) et, si tu veux, un <b>nombre de cadeaux</b>. « Proposer une sélection » donne 3 idées : <b>économique</b>, <b>équilibrée</b> et <b>haut de budget</b>, avec « Une autre proposition » pour relancer. La sélection prend d’abord les cadeaux aux <b>cœurs</b>, et la <b>croix</b> d’un cadeau l’écarte pour en proposer un autre. Touche un cadeau proposé : sa liste s’ouvre, il est mis en surbrillance, et « Retour à ma sélection » te ramène au Budget. Appuie ici.' },
     { s: () => DEMO_SCREENS.home({ bell: true, banner: true }), id: 'notif', k: 'bell', t: 'Les notifications', p: 'Quand l’appli est ouverte, un <b>bandeau</b> te prévient (nouvelle idée, cagnotte, message, réservation). Active aussi les <b>notifications du téléphone</b> dans Réglages : tu es prévenu même appli fermée. Elles restent dans la <b>cloche</b>. On ne te prévient jamais d’une réservation sur ta propre liste. Appuie sur la cloche.' },
     { s: () => DEMO_SCREENS.profile(), id: 'reglages', k: 'gear', t: 'Les réglages', p: 'Le <b>rouage</b> en haut à droite du profil ouvre les <b>réglages</b> : mode clair ou sombre, <b>thème de saison</b> (couleurs et décors qui changent à chaque saison, ou bleu de base), <b>thème de fête</b> (Noël, Saint-Valentin, fêtes des mères et des pères, ton anniversaire), bilan de l’année, bandeau de notifications, cette visite guidée, les nouveautés, l’installation de l’appli et la déconnexion. Appuie dessus.' },
     { s: () => DEMO_SCREENS.profile(), id: 'medailles', k: 'medals', t: 'Tes médailles', p: 'Sous ton profil, <b>Mes médailles</b> récompensent ce que tu fais : cadeaux ajoutés, cadeaux réservés, groupes, cagnottes… Appuie sur une médaille pour voir comment l’obtenir. Une fenêtre te prévient quand tu en gagnes une. Ta fiche, elle, est rangée dans le tiroir <b>Mon profil</b>.' },
@@ -243,7 +243,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.69';
+  const APP_VERSION = '0.70';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1790,7 +1790,13 @@
   const BT = [{ lo: 0, hi: 10, l: '0–10 €' }, { lo: 10, hi: 50, l: '10–50 €' }, { lo: 50, hi: 100, l: '50–100 €' }, { lo: 100, hi: BMAX, l: '100 €+' }];
   const BTARGET = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>';
   // anciens réglages (plafond seul) : on les garde comme « budget précis »
-  const bnorm = (c) => { if (c && !c.tiers) { c.tiers = []; c.precise = !!c.on; } return c; };
+  const bnorm = (c) => {
+    if (!c) return c;
+    // les tranches de la 0.68 sont retirées : on garde leur plafond comme budget précis
+    if (c.tiers && c.tiers.length && !c.precise) c.max = Math.min(BT[Math.max(...c.tiers)].hi, BMAX);
+    c.tiers = []; c.precise = true;
+    return c;
+  };
   const bperson = (id) => bnorm((bset().people[id] = bset().people[id] || { on: false, max: 50, n: 0, tiers: [], precise: false }));
   const rangeOf = (c) => (c.precise ? { lo: 0, hi: c.max }
     : c.tiers.length ? { lo: BT[Math.min(...c.tiers)].lo, hi: BT[Math.max(...c.tiers)].hi } : { lo: 0, hi: BMAX });
@@ -1956,17 +1962,15 @@
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
       <div class="card" style="display:grid;gap:10px">
         <label>Budget global (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bset().total)}"></label>
-        <p class="muted" style="font-size:.88rem">Pour chaque personne, règle un budget et, si tu veux, un nombre de cadeaux. Choisis une tranche de prix (ou rien : pas de limite) et, si tu veux, un nombre de cadeaux. L’appli te propose 3 sélections prises dans ses listes.</p>
+        <p class="muted" style="font-size:.88rem">Pour chaque personne, règle un budget et, si tu veux, un nombre de cadeaux. Règle un budget au curseur et, si tu veux, un nombre de cadeaux. L’appli te propose 3 sélections prises dans ses listes.</p>
       </div>
       <h2 class="section-title">À qui offrir ?</h2>
       ${people.length ? people.map((p) => {
         const c = bnorm(bset().people[p.id] || {});
         return `<div class="person ${c.on ? 'sel' : ''}"><label class="row pick-row"><input type="checkbox" data-bp="${p.id}" ${c.on ? 'checked' : ''}>${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${[...p.groups].map(esc).join(' · ') || 'Liste partagée'}</small></div><span class="count">${p.cands.length}</span></label>
-          ${c.on ? `<small class="blabel">Budget pour ${esc(p.name)}</small>
-          <div class="seg btiers ${c.precise ? 'dim' : ''}">${BT.map((t, i) => `<button type="button" class="chip ${!c.precise && c.tiers.includes(i) ? 'on' : ''}" data-act="bband" data-p="${p.id}" data-i="${i}">${t.l}</button>`).join('')}</div>
-          <button type="button" class="bprec ${c.precise ? 'open' : ''}" data-act="bprec" data-p="${p.id}" aria-expanded="${!!c.precise}"><span class="chev">▾</span> Budget précis ${BTARGET}</button>
-          ${c.precise ? `<div class="range2" data-p="${p.id}"><div class="rv"><b>${c.max >= BMAX ? BMAX + ' €+' : c.max + ' €'}</b></div>
-            <div class="rwrap"><div class="rtrack"><i></i></div><input type="range" class="hi" min="0" max="${BMAX}" step="5" value="${c.max}" aria-label="Budget précis"></div></div>` : ''}
+          ${c.on ? `<small class="blabel bt">${BTARGET} Budget pour ${esc(p.name)}</small>
+          <div class="range2" data-p="${p.id}"><div class="rv"><b>${c.max >= BMAX ? BMAX + ' €+' : c.max + ' €'}</b></div>
+            <div class="rwrap"><div class="rtrack"><i></i></div><input type="range" class="hi" min="0" max="${BMAX}" step="5" value="${c.max}" aria-label="Budget pour ${esc(p.name)}"></div></div>
           <div class="seg"><small style="align-self:center">Nombre de cadeaux</small>${[[0, 'Peu importe'], [1, '1'], [2, '2'], [3, '3'], [4, '4+']].map(([n, l]) => `<button type="button" class="chip ${(c.n || 0) === n ? 'on' : ''}" data-act="bcount" data-p="${p.id}" data-n="${n}">${l}</button>`).join('')}</div></div>` : ''}
           ${p.noPrice ? `<small>${p.noPrice} cadeau${p.noPrice > 1 ? 'x' : ''} sans prix : ignoré${p.noPrice > 1 ? 's' : ''}.</small>` : ''}
         </div>`;
@@ -2677,21 +2681,6 @@
     },
     byear: (el) => { ui.bilanYear = Number(el.dataset.y); refresh(); },
     bkey: (el) => { bud.cfg.key = el.dataset.k; saveBud(); bud.res = null; paintBudget(); },
-    bband: (el) => {
-      const c = bperson(el.dataset.p), i = Number(el.dataset.i);
-      c.precise = false;
-      const lo = c.tiers.length ? Math.min(...c.tiers) : -9, hi = c.tiers.length ? Math.max(...c.tiers) : -9;
-      if (c.tiers.length === 1 && c.tiers[0] === i) c.tiers = [];
-      else if (c.tiers.length && (i === lo - 1 || i === hi + 1)) c.tiers = [...c.tiers, i].sort((a, b) => a - b);
-      else c.tiers = [i];
-      saveBud(); bud.res = null; paintBudget();
-    },
-    bprec: (el) => {
-      const c = bperson(el.dataset.p);
-      if (!c.precise && c.tiers.length) c.max = Math.min(rangeOf(c).hi, BMAX);
-      c.precise = !c.precise;
-      saveBud(); bud.res = null; paintBudget();
-    },
     bopen: (el) => {
       ui.hlItem = el.dataset.id; ui.fromBudget = true;
       location.hash = '#/list/' + el.dataset.list + '/' + el.dataset.id;

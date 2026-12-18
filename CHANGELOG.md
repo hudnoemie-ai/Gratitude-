@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.70 — 2026-12-18 — Budget : un seul curseur
+### Correctifs
+- Les bulles de tranches de prix sont retirées : chaque personne a un seul curseur de budget, repéré par la cible 🎯. Les budgets déjà réglés sont conservés.
+
 ## 0.69 — 2026-12-18 — Budget : calculs expliqués
 ### Correctifs
 - Sous chaque personne de la sélection, le calcul est détaillé : cadeaux proposés + cadeaux déjà réservés = total, et ce qu'il reste du budget.
