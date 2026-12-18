@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.72';
+  const APP_VERSION = '0.73';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -319,6 +319,12 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-18c', big: true, date: '18 décembre 2026', title: 'Concerts et événements', items: [
+      { t: 'Un nouveau type de liste', p: 'En créant une liste, choisis « Concerts & événements » : note les groupes, festivals ou spectacles qui te font envie, pour toi ou en liste secrète pour quelqu’un.' },
+      { t: 'Trouver les prochaines dates', p: 'Un proche touche un groupe, entre son adresse et un rayon, et l’appli cherche les dates proches avec la distance depuis chez lui et depuis chez toi.' },
+      { t: 'Je prends ça', p: 'Une date prise devient « prise » pour les autres. Tu peux prendre 1 place, ou 2 si tu y vas aussi, ou avec une autre personne de l’appli. La personne concernée ne voit rien.' },
+      { t: 'Offrir une autre sortie', p: 'Le groupe n’est sur aucune liste ? Utilise « Offrir une autre sortie » : la date est rangée dans une liste secrète « Concerts pour… ». Les billets s’achètent sur le site de billetterie.' }
+    ] },
     { id: '2026-12-18b', big: false, date: '18 décembre 2026', title: 'Profil et groupes plus simples', items: [
       { t: 'Ta photo s’enregistre toute seule', p: 'Dès que tu choisis ta photo de profil, elle est enregistrée : plus besoin de descendre cliquer sur « Enregistrer ».' },
       { t: 'Mon profil tout en haut', p: 'Ta carte profil est la première de l’onglet Profil, avant les réservations et le Secret Santa.' },
@@ -1347,7 +1353,9 @@
       let pots = [];
       if (!isOwner && items.length) pots = await q(sb.from('pots').select('*').in('item_id', items.map((i) => i.id))).catch(() => []);
       if (gen !== renderGen) return;
-      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit };
+      let cdates = [];
+      if (list.kind === 'concerts' && !isOwner && items.length) cdates = await q(sb.from('concert_dates').select('*, who:taken_by(first_name), wth:with_user_id(first_name)').in('item_id', items.map((i) => i.id)).order('starts_at')).catch(() => []);
+      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit, cdates };
       paintList();
       applyFocus(id);
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
@@ -1378,6 +1386,7 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit } = cur;
+    if (list.kind === 'concerts') return paintConcerts();
     if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; }
     const resBy = new Map(res.map((r) => [r.item_id, r]));
     const lotOn = !isOwner && !!ui.lot && ui.lot.listId === list.id;
@@ -1413,6 +1422,137 @@
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
     if (lotOn) lotSync();
     if (selOn) selSync();
+  }
+
+  /* ------------------------------------------------------------ Concerts & événements
+     Une liste « concerts » contient des groupes / festivals / spectacles. Les proches cherchent des dates près de chez eux
+     (fonction concert-search, Ticketmaster), puis « prennent » une date : elle devient prise pour les autres.
+     La personne concernée ne voit rien (règles RLS de la table concert_dates). */
+  const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sans effet */ } };
+  const fmtDate = (iso) => {
+    const d = new Date(iso); if (isNaN(d)) return '';
+    const day = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    const noon = /T12:00:00(\.000)?Z$/.test(iso);
+    return noon ? day : day + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  };
+  async function concertPeople(exceptIds) {
+    const groups = (await q(sb.from('group_members').select('group_id').eq('user_id', me.id))).map((r) => r.group_id);
+    const people = new Map();
+    if (groups.length) (await q(sb.from('group_members').select('user_id, p:user_id(first_name)').in('group_id', groups).neq('user_id', me.id))).forEach((m) => { if (!exceptIds.includes(m.user_id)) people.set(m.user_id, m.p?.first_name || '?'); });
+    return people;
+  }
+  function paintConcerts() {
+    const { list, items, isOwner, canEdit } = cur;
+    const dates = cur.cdates || [];
+    const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
+    const sub = isOwner
+      ? `<div class="row"><span class="badge">${ICONS.lock}${esc(visLabel(list))}</span><small>Concerts &amp; événements</small></div><p class="hint">Ajoute les groupes, festivals ou spectacles qui te font envie. Les dates que tes proches prennent te restent cachées : la surprise reste entière.</p>`
+      : `<div class="row"><span class="badge">${ICONS.user}${isFor(list) ? `Pour ${esc(forWho(list) || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span><small>Concerts &amp; événements</small></div>`;
+    const card = (it) => {
+      const mine = dates.filter((d) => d.item_id === it.id);
+      const rows = mine.map((d) => `<div class="cdrow"><span class="cdwho">${d.taken_by === me.id ? 'Prise par toi' : 'Prise par ' + esc(d.who?.first_name || '?')}${d.wth?.first_name ? ' · avec ' + esc(d.wth.first_name) : d.places === 2 ? ' · 2 places' : ''}</span><b>${esc(fmtDate(d.starts_at))}</b><small>${esc([d.venue, d.city].filter(Boolean).join(' · '))}</small>${d.taken_by === me.id ? `<button class="btn small" data-act="cc-del" data-item="${it.id}" data-tm="${esc(d.tm_id)}">Annuler</button>` : ''}</div>`).join('');
+      return `<div class="card citem" data-id="${it.id}"><div class="row"><strong class="grow">${esc(it.title)}</strong>${mine.length ? `<span class="badge">${mine.length} prise${mine.length > 1 ? 's' : ''}</span>` : ''}${canEdit ? `<button class="icon-btn" data-act="cc-rm" data-id="${it.id}" aria-label="Retirer">${ICONS.trash}</button>` : ''}</div>${rows}${isOwner ? '' : `<button class="btn small primary" data-act="cc-search" data-id="${it.id}" style="margin-top:8px">Chercher des dates</button>`}</div>`;
+    };
+    v.innerHTML = `${sub}
+      ${canEdit ? `<form class="qa" data-target="${list.id}"><input name="t" placeholder="Un groupe, un festival, un spectacle…" maxlength="160" autocomplete="off" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Ajouter">${ICONS.plus}</button></form>` : ''}
+      ${!isOwner ? `<button class="btn block" data-act="cc-free" style="margin:8px 0">Offrir une autre sortie…</button>` : ''}
+      ${items.length ? `<div class="items">${items.map(card).join('')}</div>` : `<div class="card empty">${ICONS.gift}<p>${canEdit ? 'Aucun groupe pour l’instant.<br>Écris un nom ci-dessus et valide.' : 'Cette liste est vide pour l’instant.'}</p></div>`}`;
+  }
+  /* Recherche de dates. ctx = { list, item?, free? } */
+  async function openConcertSearch(ctx) {
+    const { list, item, free } = ctx;
+    const refName = free ? '' : (forWho(list) || list.owner?.first_name || '');
+    const refKey = 'concertRef:' + (free ? 'free' : list.id);
+    let people = new Map();
+    try { people = await concertPeople(free ? [] : [list.owner_id, list.for_user_id].filter(Boolean)); } catch (e) { return fail(e); }
+    let radius = Number(lsGet('concertRadius')) || 100;
+    const body = openModal(free ? 'Offrir une sortie' : item.title, `
+      <form id="ccForm">
+        ${free ? '<label>Quel groupe ou événement ?<input name="kw" required maxlength="100" placeholder="Un groupe, un festival…"></label>' : ''}
+        <label>Ton adresse (ville ou adresse)<input name="addr" required maxlength="200" placeholder="12 rue des Lilas, Lyon" value="${esc(lsGet('concertAddr'))}"></label>
+        ${free ? '' : `<label>Domicile de ${esc(refName || 'la personne')} (facultatif, pour les distances)<input name="ref" maxlength="200" placeholder="Ville ou adresse" value="${esc(lsGet(refKey))}"></label>`}
+        <div class="seg" id="ccRad">${[50, 100, 200].map((r) => `<button type="button" class="chip ${r === radius ? 'on' : ''}" data-r="${r}">${r} km</button>`).join('')}</div>
+        <button class="btn primary block" type="submit" style="margin-top:10px">Chercher les prochaines dates</button>
+      </form>
+      <div id="ccOut"></div>`);
+    $$('#ccRad .chip', body).forEach((b) => { b.onclick = () => { radius = Number(b.dataset.r); $$('#ccRad .chip', body).forEach((x) => x.classList.toggle('on', x === b)); }; });
+    const out = $('#ccOut', body), f = $('#ccForm', body);
+    const searchLink = (kw) => `https://www.google.com/search?q=${encodeURIComponent(kw + ' concert dates billetterie')}`;
+    const extLinks = (kw) => `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><a class="btn small" href="https://www.ticketmaster.fr/fr/resultat?ipSearch=${encodeURIComponent(kw)}" target="_blank" rel="noopener">Ticketmaster</a><a class="btn small" href="https://www.songkick.com/search?query=${encodeURIComponent(kw)}&type=upcoming" target="_blank" rel="noopener">Songkick</a><a class="btn small" href="${searchLink(kw)}" target="_blank" rel="noopener">Google</a></div>`;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const kw = free ? f.elements.kw.value.trim() : item.title;
+      const addr = f.elements.addr.value.trim(), ref = f.elements.ref ? f.elements.ref.value.trim() : '';
+      lsSet('concertAddr', addr); lsSet('concertRadius', String(radius)); if (f.elements.ref) lsSet(refKey, ref);
+      const btn = $('button[type=submit]', f); busy(btn);
+      out.innerHTML = '<p class="hint">Recherche en cours…</p>';
+      try {
+        const { data, error } = await sb.functions.invoke('concert-search', { body: { q: kw, address: addr, radius, refs: ref ? [ref] : [] } });
+        if (error) throw error;
+        if (data?.error) {
+          const msg = { no_key: 'La recherche n’est pas encore activée.', bad_key: 'La clé de recherche est refusée.', address_not_found: 'Adresse introuvable : essaie avec la ville.', rate_limit: 'Trop de recherches, réessaie dans une minute.' }[data.error] || 'La recherche a échoué.';
+          out.innerHTML = `<p class="hint">${msg}</p><p class="hint">Chercher ailleurs :</p>${extLinks(kw)}`; return;
+        }
+        const evs = data.events || [];
+        if (!evs.length) { out.innerHTML = `<p class="hint">Aucune date trouvée dans ${radius} km. Élargis le rayon ou cherche ailleurs.</p><p class="hint">Chercher ailleurs :</p>${extLinks(kw)}`; return; }
+        const taken = new Map((cur?.cdates || []).filter((d) => item && d.item_id === item.id).map((d) => [d.tm_id, d]));
+        out.innerHTML = evs.map((ev, n) => {
+          const t = taken.get(ev.id);
+          const kr = ev.km_refs?.[0];
+          const handy = ev.km_origin != null && kr != null && ev.km_origin <= 60 && kr <= 60;
+          return `<div class="card cev"><strong>${esc(ev.name)}</strong><small>${esc(fmtDate(ev.starts_at))}</small><small>${esc([ev.venue, ev.city].filter(Boolean).join(' · '))}</small>
+            <div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0">${ev.km_origin != null ? `<span class="badge">${ev.km_origin} km de toi</span>` : ''}${kr != null ? `<span class="badge">${kr} km de ${esc(refName || 'chez elle')}</span>` : ''}${handy ? '<span class="badge">Pratique pour vous deux</span>' : ''}</div>
+            ${t ? `<span class="badge">Déjà prise${t.taken_by === me.id ? ' par toi' : ''}</span>` : `<button type="button" class="btn small primary" data-n="${n}">Je prends ça</button>`}${ev.url ? ` <a class="btn small" href="${esc(ev.url)}" target="_blank" rel="noopener">Billets</a>` : ''}</div>`;
+        }).join('') + `<p class="hint">Pas la bonne date ? Chercher ailleurs :</p>${extLinks(kw)}`;
+        $$('button[data-n]', out).forEach((b) => { b.onclick = () => openConcertTake(ctx, evs[Number(b.dataset.n)], kw, people); });
+      } catch (err) { fail(err); out.innerHTML = ''; } finally { idle(btn); }
+    };
+  }
+  /* « Je prends ça » : 1 ou 2 places, et pour une sortie libre, à qui on l'offre */
+  function openConcertTake(ctx, ev, kw, people) {
+    const { list, item, free } = ctx;
+    const ppl = [...people];
+    const body = openModal('Je prends cette date', `
+      <p><strong>${esc(ev.name)}</strong><br><small>${esc(fmtDate(ev.starts_at))} · ${esc([ev.venue, ev.city].filter(Boolean).join(' · '))}</small></p>
+      <form id="ccTake">
+        ${free ? `<label>Offrir à<select name="to" required><option value="">Choisir…</option>${ppl.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select></label>` : ''}
+        <label>Avec qui ?<select name="with">
+          <option value="none">Personne : 1 place</option>
+          <option value="me">Moi : 2 places, j’y vais aussi</option>
+          ${ppl.map(([id, n]) => `<option value="${id}">${esc(n)} : 2 places</option>`).join('')}
+        </select></label>
+        <label class="check" id="ccWarnWrap" style="display:none"><input type="checkbox" name="warn"> La prévenir (elle verra la date et recevra une notification)</label>
+        <p class="hint">Les billets s’achètent sur le site de billetterie : Gratitude ne vend rien. La surprise est gardée : la personne concernée ne voit pas cette date.</p>
+        <button class="btn primary block" type="submit">Prendre cette date</button>
+      </form>`);
+    const f = $('#ccTake', body);
+    const sync = () => { const w = f.elements.with.value; $('#ccWarnWrap', body).style.display = w !== 'none' && w !== 'me' ? '' : 'none'; };
+    f.elements.with.onchange = sync; sync();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const w = f.elements.with.value;
+      const btn = $('button[type=submit]', f); busy(btn);
+      try {
+        let itemId = item?.id;
+        if (free) {
+          const to = f.elements.to.value; if (!to) { idle(btn); return toast('Choisis à qui tu l’offres.'); }
+          const toName = people.get(to) || '?';
+          let L = (await q(sb.from('lists').select('id').eq('owner_id', me.id).eq('kind', 'concerts').eq('for_user_id', to).limit(1)))[0];
+          if (!L) L = await q(sb.from('lists').insert({ title: 'Concerts pour ' + toName, kind: 'concerts', visibility: 'private', owner_id: me.id, for_user_id: to }).select('id').single());
+          const its = await q(sb.from('items').select('id,title').eq('list_id', L.id));
+          let it = its.find((i) => norm(i.title) === norm(kw));
+          if (!it) it = await q(sb.from('items').insert({ list_id: L.id, title: kw }).select('id').single());
+          itemId = it.id;
+        }
+        await q(sb.from('concert_dates').insert({
+          item_id: itemId, tm_id: ev.id, name: ev.name, venue: ev.venue, city: ev.city, starts_at: ev.starts_at, url: ev.url,
+          places: w === 'none' ? 1 : 2, with_user_id: w !== 'none' && w !== 'me' ? w : null, notify_with: w !== 'none' && w !== 'me' && !!f.elements.warn?.checked
+        }));
+        closeModal(); toast(free ? 'Rangé dans ta liste secrète 🎟️' : 'Date prise 🎟️');
+        if (free) location.hash = '#/'; else refresh();
+      } catch (err) { fail(err); idle(btn); }
+    };
   }
 
   /* Sélection : on coche des cadeaux de sa liste pour les déplacer dans une autre liste */
@@ -1567,6 +1707,7 @@
     const body = openModal(list ? 'Réglages de la liste' : 'Nouvelle liste', `
       <form id="listForm">
         <label>Nom de la liste<input name="title" required maxlength="80" placeholder="Noël 2026, Anniversaire…" value="${esc(list?.title || '')}"></label>
+        ${list ? '' : '<label>Type de liste<select name="kind"><option value="gifts">Cadeaux</option><option value="concerts">Concerts &amp; événements</option></select></label>'}
         <label>Occasion (facultatif)<input name="occasion" maxlength="80" value="${esc(list?.occasion || '')}"></label>
         <label>Pour qui ?
           <select name="for_user">
@@ -1611,6 +1752,7 @@
       const btn = $('button[type=submit]', f); busy(btn);
       try {
         const row = { title: f.elements.title.value.trim(), occasion: f.elements.occasion.value.trim() || null, visibility: vis, group_id: gids[0] || null, for_user_id: fu && fu !== '__name' ? fu : null, for_name: fu === '__name' ? fname : null, pinned: f.elements.pinned.checked };
+        if (!list && f.elements.kind) row.kind = f.elements.kind.value;
         let id = list?.id;
         if (list) await q(sb.from('lists').update(row).eq('id', id));
         else id = (await q(sb.from('lists').insert({ ...row, owner_id: me.id }).select('id').single())).id;
@@ -2680,6 +2822,15 @@
       body.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { closeModal(); setTimeout(() => (b.dataset.kind === 's' ? acts['secret-new']() : openListForm(null)), 50); }; });
     },
     'edit-list': () => openListForm(cur.list),
+    'cc-search': (el) => openConcertSearch({ list: cur.list, item: cur.items.find((i) => i.id === el.dataset.id) }),
+    'cc-free': () => openConcertSearch({ list: cur.list, free: true }),
+    'cc-del': async (el) => {
+      try { await q(sb.from('concert_dates').delete().eq('item_id', el.dataset.item).eq('tm_id', el.dataset.tm)); toast('Date libérée'); refresh(); } catch (e) { fail(e); }
+    },
+    'cc-rm': async (el) => {
+      if (!confirm('Retirer ce groupe de la liste ?')) return;
+      try { await q(sb.from('items').delete().eq('id', el.dataset.id)); refresh(); } catch (e) { fail(e); }
+    },
     'del-list': async () => {
       const L = cur.list; closeModal(); location.hash = '#/';
       softDelete(`Liste « ${L.title} » supprimée`, L.id, () => q(sb.from('lists').delete().eq('id', L.id)), () => refresh());

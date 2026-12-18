@@ -39,6 +39,9 @@ Correctifs : bilan de l'année accessible depuis Budget et Réglages.
 Nouveautés : thèmes de saison, thèmes de fête (Noël, Saint-Valentin, fête des mères, fête des pères, anniversaire), décors dessinés derrière les cartes.
 Correctifs : le ruban du logo suit la couleur du thème.
 
+0.73 - 18 déc. 2026
+Nouveautés : listes Concerts & événements, recherche de dates près d'une adresse, « Je prends ça », « Offrir une autre sortie ».
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.
