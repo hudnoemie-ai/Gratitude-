@@ -322,6 +322,8 @@
   const NEWS = [
     { id: '2026-12-18d', big: false, date: '18 décembre 2026', title: 'Cadeaux offerts : l’historique', items: [
       { t: 'Offert, et rangé', p: 'Sur un cadeau que tu as réservé, appuie sur « Offert » : il quitte la liste et rejoint ton historique. Choisis l’événement, la date et le prix. La personne ne le voit dans son historique qu’à la date que tu fixes : mets-la un peu plus loin par sécurité.' },
+      { t: 'On m’a offert quelque chose', p: 'Sur ta propre liste, menu d’un cadeau → « On me l’a offert », ou après Noël / ton anniversaire la carte « Qu’est-ce qu’on t’a offert ? » : tu coches, tu dis de la part de qui, et c’est rangé. La personne est prévenue : elle confirme ou retire.' },
+      { t: 'Dire merci', p: 'Dans l’historique, un cadeau reçu a un bouton « Dire merci » : un petit mot arrive en notification chez la personne.' },
       { t: 'Retrouver l’historique', p: 'Réglages → Historique des cadeaux : ce que tu as offert, et ce qu’on t’a offert. Un cadeau rangé par erreur se remet dans la liste d’un appui sur la croix.' }
     ] },
     { id: '2026-12-18c', big: true, date: '18 décembre 2026', title: 'Concerts et événements', items: [
@@ -642,7 +644,7 @@
     b.querySelector('button').onclick = hide;
     b.querySelector('a').onclick = hide;
   }
-  const notifHref = (n) => (n.list_id ? '#/list/' + n.list_id + (n.item_id ? '/' + n.item_id : '') : /^invite/.test(n.kind) ? '#/groups' : '#/');
+  const notifHref = (n) => (n.kind === 'gift' ? '#/historique' : n.list_id ? '#/list/' + n.list_id + (n.item_id ? '/' + n.item_id : '') : /^invite/.test(n.kind) ? '#/groups' : '#/');
   async function refreshNotifs() {
     if (!me) return;
     try {
@@ -1142,7 +1144,7 @@
         ...evs.map((e) => ({ t: e.title, sub: fmtDay(e.event_date) + (e.grp?.name ? ' · ' + gn(e.grp.id, e.grp.name) : ''), n: inDays(e.event_date) })).filter((e) => e.n >= 0 && e.n <= 90)
       ].sort((x, y) => x.n - y.n).slice(0, 6);
       const bdayHtml = evRows.length ? homeDrawer('ev', 'Prochains événements', evRows.length, `<div class="bdays">${evRows.map((b) => `<div class="bday ${b.n <= 7 ? 'soon' : ''}"><div class="grow"><strong>${esc(b.t)}</strong><small>${esc(b.sub)}</small></div><span class="j">${b.n === 0 ? 'Jour J' : 'J-' + b.n}</span></div>`).join('')}</div>`) : '';
-      v.innerHTML = quickBar('inbox') + startCard(mine, people, pushSt) + ficheCard(myFiche) + bdayHtml + `
+      v.innerHTML = quickBar('inbox') + startCard(mine, people, pushSt) + ficheCard(myFiche) + recvCard(mine) + bdayHtml + `
         ${pend.total ? `<a class="wbanner" href="#/list/${[...pend.byList.keys()][0]}">${WAVE}<span><strong>${pend.total} demande${pend.total > 1 ? 's' : ''} de cagnotte</strong><small>en attente de ta réponse</small></span></a>` : ''}
         <div class="bigs">${mine.filter((l) => l.pinned).sort((a, b) => (bigSize(b.items?.[0]?.count ?? 0) === 'l') - (bigSize(a.items?.[0]?.count ?? 0) === 'l')).map((l) => bigTile(l, 0)).join('')}</div>
         ${homeDrawer('mine', 'Mes listes', mine.filter((l) => !l.pinned).length, `<div class="bands">${mine.filter((l) => !l.pinned).map((l) => band(l, 0)).join('')}<button class="band new" data-act="new-list">${ICONS.plus}<span>Nouvelle liste</span></button></div>`)}
@@ -2267,21 +2269,60 @@
   /* ---- historique : cadeaux offerts / reçus (les reçus n’apparaissent qu’à la date choisie par le donneur) ---- */
   async function viewHistorique(quiet) {
     const gen = ++renderGen;
-    const v = shell({ title: 'Historique des cadeaux', back: '#/settings', tab: 'profile' });
+    const v = shell({ title: 'Historique', back: '#/settings', tab: 'profile' });
     if (!quiet) v.innerHTML = loading;
     try {
-      const rows = await q(sb.from('gifts').select('id, title, price, occasion, given_on, visible_on, giver_id, giver_name, recipient_id, recipient_name, confirmed, image_url, recip:recipient_id(first_name), giv:giver_id(first_name)').order('given_on', { ascending: false }));
+      const rows = await q(sb.from('gifts').select('id, title, price, occasion, given_on, visible_on, giver_id, giver_name, recipient_id, recipient_name, confirmed, thanks_at, thanks_msg, image_url, recip:recipient_id(first_name), giv:giver_id(first_name)').order('given_on', { ascending: false }));
       if (gen !== renderGen) return;
       const today = isoDay(new Date());
       const given = rows.filter((g) => g.giver_id === me.id), got = rows.filter((g) => g.recipient_id === me.id && g.giver_id !== me.id);
       const row = (g, mine) => {
         const other = mine ? (g.recip?.first_name || g.recipient_name || '?') : (g.giv?.first_name || g.giver_name || '?');
-        const wait = mine && g.visible_on > today ? `<small class="gwait">${esc(other)} le verra le ${fmtDayY(g.visible_on)}</small>` : '';
-        return `<div class="card grow2"><div class="grow"><strong>${esc(g.title)}</strong><small>${mine ? 'Pour ' : 'De la part de '}${esc(other)}${g.occasion ? ' · ' + esc(g.occasion) : ''} · ${fmtDayY(g.given_on)}${g.price != null ? ' · ' + eur(g.price) : ''}</small>${wait}</div>${mine ? `<button class="icon-btn" data-act="gift-del" data-id="${g.id}" aria-label="Remettre dans la liste" title="Remettre dans la liste">×</button>` : ''}</div>`;
+        const decl = mine && !g.confirmed;
+        let note = '', btns = '';
+        if (mine && g.visible_on > today) note += `<small class="gwait">${esc(other)} le verra le ${fmtDayY(g.visible_on)}</small>`;
+        if (decl) { note += `<small class="gwait">Déclaré par ${esc(other)} : c’est bien toi ?</small>`; btns = `<button class="btn small primary" data-act="gift-ok" data-id="${g.id}" data-price="${g.price ?? ''}">Confirmer</button><button class="btn small" data-act="gift-del" data-id="${g.id}" data-decl="1">Retirer</button>`; }
+        else if (mine) { if (g.thanks_at) note += `<small class="gwait">${esc(other)} t’a dit merci 💛${g.thanks_msg ? ' : « ' + esc(g.thanks_msg) + ' »' : ''}</small>`; btns = `<button class="icon-btn" data-act="gift-del" data-id="${g.id}" aria-label="Remettre dans la liste" title="Remettre dans la liste">×</button>`; }
+        else if (g.giver_id) btns = g.thanks_at ? '<small class="gwait">Merci envoyé 💛</small>' : `<button class="btn small" data-act="thanks-open" data-id="${g.id}" data-t="${esc(g.title)}">Dire merci</button>`;
+        return `<div class="card grow2"><div class="grow"><strong>${esc(g.title)}</strong><small>${mine ? 'Pour ' : 'De la part de '}${esc(other)}${g.occasion ? ' · ' + esc(g.occasion) : ''} · ${fmtDayY(g.given_on)}${g.price != null ? ' · ' + eur(g.price) : ''}</small>${note}</div><div class="gbtns">${btns}</div></div>`;
       };
       const sec = (t, arr, mine, empty) => `<h2 class="section-title">${t}</h2>${arr.length ? arr.map((g) => row(g, mine)).join('') : `<div class="card empty"><p>${empty}</p></div>`}`;
-      v.innerHTML = sec('Offerts par toi', given, true, 'Sur un cadeau que tu as réservé, appuie sur « Offert » une fois le cadeau donné : il vient ici.') + sec('Reçus', got, false, 'Les cadeaux qu’on t’a offerts apparaîtront ici.');
+      v.innerHTML = `<button class="card bilan-link" data-act="recv-all" style="width:100%;text-align:left;font:inherit"><strong>Cocher ce qu’on m’a offert</strong><small>Tes envies reçues quittent ta liste et rejoignent l’historique</small></button>`
+        + sec('Offerts par toi', given, true, 'Sur un cadeau que tu as réservé, appuie sur « Offert » une fois le cadeau donné : il vient ici.') + sec('Reçus', got, false, 'Les cadeaux qu’on t’a offerts apparaîtront ici.');
     } catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
+  }
+
+  /* ---- « On m’a offert » : la propriétaire range ce qu’elle a reçu (le donneur peut confirmer ou retirer) ---- */
+  async function recvModal(items, occ) {
+    const mem = await q(sb.from('group_members').select('user_id, p:user_id(first_name)')).catch(() => []);
+    const seen = new Set();
+    const ppl = mem.filter((r) => r.user_id !== me.id && r.p?.first_name && !seen.has(r.user_id) && seen.add(r.user_id)).map((r) => ({ id: r.user_id, name: r.p.first_name }));
+    const opts = `<option value="">De la part de…</option>${ppl.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="?">Quelqu’un d’autre</option>`;
+    ui.recv = items;
+    openModal(items.length === 1 ? 'On me l’a offert' : 'Ce qu’on t’a offert', `<p class="fiche-item"><small>${items.length > 1 ? 'Coche ce que tu as reçu et dis de la part de qui. ' : ''}Ça le retire de ta liste et le range dans ton historique. La personne est prévenue et peut confirmer ou retirer.</small></p>
+      <label>Pour quel événement ?<input name="occ" maxlength="80" value="${esc(occ || '')}" placeholder="Noël, anniversaire…"></label>
+      <label style="display:block;margin-top:10px">Date<input name="on" type="date" value="${isoDay(new Date())}"></label>
+      <div class="recvlist">${items.length ? items.map((i) => `<div class="recv"><label><input type="checkbox" data-id="${i.id}" ${items.length === 1 ? 'checked' : ''}><span>${esc(i.title)}</span></label><select data-who="${i.id}">${opts}</select></div>`).join('') : '<div class="card empty"><p>Aucun cadeau dans tes listes pour l’instant.</p></div>'}</div>
+      ${items.length ? '<button class="btn primary block" data-act="recv-go">Ranger dans mon historique</button>' : ''}`);
+  }
+  const ownWishItems = async () => {
+    const ls = await q(sb.from('lists').select('id, for_user_id, for_name').eq('owner_id', me.id));
+    const ids = ls.filter((l) => !l.for_user_id && !l.for_name).map((l) => l.id);
+    return ids.length ? await q(sb.from('items').select('id, title, price, image_url, list_id').in('list_id', ids).order('created_at', { ascending: false })) : [];
+  };
+  // Période où l’on a reçu des cadeaux : après Noël, ou juste après son anniversaire.
+  function recvPeriod() {
+    const t = new Date(), md = (t.getMonth() + 1) * 100 + t.getDate();
+    if (md >= 1226 || md <= 131) return { occ: 'Noël', key: 'noel' + (md <= 131 ? t.getFullYear() - 1 : t.getFullYear()) };
+    const b = profile?.birthday;
+    if (b) { const [, m, d] = b.split('-').map(Number); const diff = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(t.getFullYear(), m - 1, d)) / 864e5); if (diff >= 1 && diff <= 14) return { occ: 'Anniversaire', key: 'anniv' + t.getFullYear() }; }
+    return null;
+  }
+  function recvCard(mine) {
+    const per = recvPeriod();
+    if (!per || !mine.some((l) => !l.for_user_id && !l.for_name && (l.items?.[0]?.count ?? 0) > 0)) return '';
+    try { if (localStorage.getItem('recvHide:' + per.key) === '1') return ''; } catch { /* sans effet */ }
+    return `<button class="card bilan-link recvcard" data-act="recv-all" data-occ="${esc(per.occ)}" data-key="${per.key}" style="width:100%;text-align:left;font:inherit"><strong>${per.occ === 'Noël' ? 'Noël est passé' : 'Ton anniversaire est passé'} : qu’est-ce qu’on t’a offert ?</strong><small>Coche tes cadeaux reçus : ils quittent ta liste et rejoignent ton historique.</small></button>`;
   }
 
   async function viewBilan(quiet) {
@@ -2293,7 +2334,7 @@
       const year = ui.bilanYear || new Date().getFullYear();
       const rows = await q(sb.from('gift_history').select('id, title, price, occasion, recipient_id, who:recipient_id(first_name)').eq('giver_id', me.id).eq('year', year));
       const yrs = await q(sb.from('gift_history').select('year').eq('giver_id', me.id));
-      const gAll = await q(sb.from('gifts').select('title, price, occasion, given_on, recipient_name, recip:recipient_id(first_name)').eq('giver_id', me.id)).catch(() => []);
+      const gAll = await q(sb.from('gifts').select('title, price, occasion, given_on, recipient_name, recip:recipient_id(first_name)').eq('giver_id', me.id).eq('confirmed', true)).catch(() => []);
       gAll.filter((g) => Number(g.given_on.slice(0, 4)) === year).forEach((g) => rows.push({ title: g.title, price: g.price, occasion: g.occasion, who: { first_name: g.recip?.first_name || g.recipient_name } }));
       gAll.forEach((g) => yrs.push({ year: Number(g.given_on.slice(0, 4)) }));
       if (gen !== renderGen) return;
@@ -2743,7 +2784,7 @@
     },
     'item-menu': (el) => {
       const id = el.dataset.id;
-      const body = openModal('Options', `<button class="btn block" data-act="edit-item" data-id="${id}">${ICONS.edit} Modifier</button><button class="btn block" data-act="move-pick" data-id="${id}" style="margin-top:8px">${ICONS.list || ICONS.gift} Déplacer vers…</button><button class="btn danger block" data-act="del-item" data-id="${id}" style="margin-top:8px">${ICONS.trash} Supprimer</button>`);
+      const body = openModal('Options', `<button class="btn block" data-act="edit-item" data-id="${id}">${ICONS.edit} Modifier</button>${cur?.list && cur.list.owner_id === me.id && !cur.list.for_user_id && !cur.list.for_name ? `<button class="btn block" data-act="recv-one" data-id="${id}" style="margin-top:8px">${ICONS.gift} On me l’a offert</button>` : ''}<button class="btn block" data-act="move-pick" data-id="${id}" style="margin-top:8px">${ICONS.list || ICONS.gift} Déplacer vers…</button><button class="btn danger block" data-act="del-item" data-id="${id}" style="margin-top:8px">${ICONS.trash} Supprimer</button>`);
     },
     pin: async (el) => {
       const on = el.dataset.v === '1';
@@ -2996,8 +3037,52 @@
       refresh();
     },
     'hist-open': () => { location.hash = '#/historique'; },
+    'recv-one': async (el) => {
+      const it = cur.items.find((i) => i.id === el.dataset.id);
+      if (it) await recvModal([it], cur.list.occasion || '');
+    },
+    'recv-all': async (el) => {
+      if (el.dataset.key) { try { localStorage.setItem('recvHide:' + el.dataset.key, '1'); } catch { /* sans effet */ } }
+      await recvModal(await ownWishItems(), el.dataset.occ || '');
+    },
+    'recv-go': async (el) => {
+      const m = el.closest('.sheet-body'), v = (n) => (m.querySelector(`[name=${n}]`)?.value || '').trim();
+      const on = v('on') || isoDay(new Date()), occ = v('occ') || null;
+      const rows = [...m.querySelectorAll('input[type=checkbox]:checked')].map((c) => {
+        const it = (ui.recv || []).find((i) => i.id === c.dataset.id), who = m.querySelector(`[data-who="${c.dataset.id}"]`)?.value || '';
+        if (!it) return null;
+        const base = { item_id: it.id, list_id: it.list_id, recipient_id: me.id, declared_by: me.id, confirmed: false, title: it.title, price: it.price ?? null, image_url: it.image_url || null, occasion: occ, given_on: on, visible_on: on };
+        return who && who !== '?' ? { ...base, giver_id: who } : { ...base, giver_name: 'Quelqu’un' };
+      }).filter(Boolean);
+      if (!rows.length) { toast('Coche au moins un cadeau'); return; }
+      busy(el);
+      try { await q(sb.from('gifts').insert(rows)); closeModal(); toast(rows.length > 1 ? 'Rangés dans ton historique' : 'Rangé dans ton historique'); } catch (e) { fail(e); }
+      refresh();
+    },
+    'gift-ok': (el) => {
+      openModal('C’est bien toi ?', `<p class="fiche-item"><small>Confirme que tu as offert ce cadeau. Précise le prix payé pour ton Bilan.</small></p>
+        <label>Prix payé (€)<input name="price" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(el.dataset.price || '')}" placeholder="facultatif"></label>
+        <button class="btn primary block" data-act="gift-ok-go" data-id="${el.dataset.id}">Oui, c’est moi</button>`);
+    },
+    'gift-ok-go': async (el) => {
+      const m = el.closest('.sheet-body'), pv = (m.querySelector('[name=price]')?.value || '').trim();
+      busy(el);
+      try { await q(sb.from('gifts').update({ confirmed: true, price: pv === '' ? null : Math.max(0, Number(pv) || 0) }).eq('id', el.dataset.id)); closeModal(); toast('Confirmé'); } catch (e) { fail(e); }
+      refresh();
+    },
+    'thanks-open': (el) => {
+      openModal('Dire merci', `<p class="fiche-item"><b>${esc(el.dataset.t)}</b><br><small>Un petit mot, ou juste le cœur : la personne reçoit une notification.</small></p>
+        <label>Ton message (facultatif)<input name="msg" maxlength="200" placeholder="Merci, j’adore !"></label>
+        <button class="btn primary block" data-act="thanks-go" data-id="${el.dataset.id}">Envoyer un merci 💛</button>`);
+    },
+    'thanks-go': async (el) => {
+      const msg = (el.closest('.sheet-body').querySelector('[name=msg]')?.value || '').trim();
+      busy(el);
+      try { await q(sb.rpc('say_thanks', { p_gift: el.dataset.id, p_msg: msg || null })); closeModal(); toast('Merci envoyé 💛'); } catch (e) { fail(e); }
+      refresh();
+    },
     'gift-del': async (el) => {
-      if (!confirm('Remettre ce cadeau dans la liste ? Il disparaîtra de ton historique.')) return;
+      if (!confirm(el.dataset.decl ? 'Retirer ce cadeau de ton historique ? Il reviendra dans la liste de la personne.' : 'Remettre ce cadeau dans la liste ? Il disparaîtra de ton historique.')) return;
       try { await q(sb.from('gifts').delete().eq('id', el.dataset.id)); toast('Remis dans la liste'); } catch (e) { fail(e); }
       refresh();
     },

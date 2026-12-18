@@ -1040,3 +1040,13 @@ body:has(#pvMenu) #pvBtn { display: none; }
 .grow2 .grow small { opacity: .75; margin-top: 2px; }
 .grow2 .gwait { color: var(--strong); opacity: 1; font-weight: 600; }
 .grow2 .icon-btn { width: 34px; height: 34px; border: 0; background: var(--soft); border-radius: 10px; flex: none; }
+
+.grow2 .gbtns { display: flex; flex-direction: column; gap: 6px; flex: none; align-items: flex-end; }
+.grow2 .gbtns .btn { border-radius: 999px; white-space: nowrap; }
+.recvlist { margin: 6px 0 12px; display: grid; gap: 8px; }
+.recv { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 12px; padding: 8px 10px; }
+.recv label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin: 0; }
+.recv label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recv input[type=checkbox] { width: 22px; height: 22px; flex: none; }
+.recv select { max-width: 42%; font-size: .85rem; }
+.recvcard { border-color: var(--strong); }

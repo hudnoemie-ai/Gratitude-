@@ -14,6 +14,9 @@
 - La personne qui reçoit ne voit le cadeau dans son historique qu'à la date choisie par le donneur, et ne voit jamais qu'il avait été réservé. Un conseil invite à mettre une date un peu plus loin par sécurité.
 - Nouvelle page Historique des cadeaux (Réglages) : cadeaux offerts et reçus. Un cadeau rangé par erreur se remet dans la liste.
 - Les cadeaux rangés comptent dans le Bilan de l'année.
+- « On me l'a offert » : sur sa propre liste, on range un cadeau reçu en disant de la part de qui. La personne est prévenue, voit « déclaré par », et peut confirmer (avec le prix) ou retirer. Tant qu'elle n'a pas confirmé, le cadeau ne compte pas dans son Bilan.
+- Après Noël (du 26 décembre au 31 janvier) et après son anniversaire, une carte propose de cocher les cadeaux reçus. Le même écran est disponible dans l'historique.
+- « Dire merci » sur un cadeau reçu : un petit mot arrive en notification chez le donneur.
 
 ## 0.73 — 2026-12-18 — Concerts et événements
 ### Nouveautés
