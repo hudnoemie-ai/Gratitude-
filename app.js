@@ -1528,7 +1528,14 @@
       const hadImg = !!(st.image || st.file);
       if (!hadImg) pv.innerHTML = SPIN_BIG;
       try {
-        const m = await fetchMeta(u);
+        let m = await fetchMeta(u);
+        if (CO) { // billetteries : la page lue est souvent un écran anti-robot (mauvais logo, nom de site) → on ne garde que ce qui est fiable
+          const real = !!m.title && /\s/.test(m.title.trim());
+          if (!real) {
+            const slug = (() => { try { return decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || ''); } catch { return ''; } })().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[-_]+/g, ' ').replace(/\b\d{5,}\b/g, '').trim();
+            m = { title: slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : '', store: null, image: null, price: m.price };
+          } else m = { ...m, store: null };
+        }
         if (!f.elements.title.value.trim() && m.title) { f.elements.title.value = m.title.slice(0, 160); trySize(); } // le titre trouvé par le lien déclenche aussi la taille
         if (!f.elements.store.value.trim() && m.store) f.elements.store.value = m.store;
         if (!f.elements.price.value.trim() && m.price != null) f.elements.price.value = String(m.price).replace('.', ',');
