@@ -992,3 +992,6 @@ body:has(#pvMenu) #pvBtn { display: none; }
 .bback svg { width: 20px; height: 20px; flex: none; }
 .btiers { flex-wrap: nowrap; gap: 6px; }
 .btiers .chip { flex: 1 1 0; min-width: 0; padding: 8px 2px; text-align: center; white-space: nowrap; font-size: .82rem; }
+
+.bcalc { display: block; margin: 2px 0 8px; font-size: .8rem; color: var(--ink); opacity: .8; }
+.bcalc b { opacity: 1; }

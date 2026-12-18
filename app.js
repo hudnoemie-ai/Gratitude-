@@ -243,7 +243,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.68';
+  const APP_VERSION = '0.69';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1978,7 +1978,8 @@
         ${t.already ? `<p class="hint">Dont ${eur(t.already)} déjà réservés pour ces personnes.</p>` : ''}
         ${t.dropped.length ? `<p class="hint">Le budget global ne suffit pas pour tout le monde : j’ai retiré ${t.dropped.length} cadeau${t.dropped.length > 1 ? 'x' : ''}, en commençant par les plus chers.</p>` : ''}
         ${t.out.map((o) => `<div class="card"><div class="rgroup"><strong>${esc(o.p.name)}</strong><span>${eur(o.already + o.spent)} · budget ${esc(o.label)}${o.n ? ' · ' + (o.n === 4 ? '4 cadeaux ou plus' : o.n + ' cadeau' + (o.n > 1 ? 'x' : '')) : ''}</span></div>
-          ${o.picks.length ? `<div class="thumbs">${o.picks.map((i) => `<div class="tw"><a class="thumb" href="#/list/${i.list_id}/${i.id}" data-act="bopen" data-list="${i.list_id}" data-id="${i.id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}<b class="tprice">${eur(i.price)}</b>${prio(i) ? `<b class="thearts">${hearts(prio(i))}</b>` : ''}</span><small>${esc(i.title)}</small></a><button type="button" class="tx" data-act="bban" data-p="${o.p.id}" data-id="${i.id}" aria-label="Pas d’inspiration : remplacer ce cadeau">×</button></div>`).join('')}</div>` + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>`
+          ${o.picks.length || o.already ? `<small class="bcalc">${eur(o.spent)} proposés${o.already ? ` + ${eur(o.already)} déjà réservés` : ''} = <b>${eur(o.already + o.spent)}</b>${o.max < BMAX ? ` · reste ${eur(Math.max(0, o.max - o.already - o.spent))} sur ${eur(o.max)}` : ''}</small>` : ''}
+          ${o.picks.length ? `<div class="thumbs">${o.picks.map((i) => `<div class="tw"><a class="thumb" href="#/list/${i.list_id}/${i.id}" data-act="bopen" data-list="${i.list_id}" data-id="${i.id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}<b class="tprice">${eur(i.price)}</b>${prio(i) ? `<b class="thearts">${hearts(prio(i))}</b>` : ''}</span><small>${esc(i.title)}</small></a><button type="button" class="tx" data-act="bban" data-p="${o.p.id}" data-id="${i.id}" aria-label="Pas d’inspiration : remplacer ce cadeau">×</button></div>`).join('')}</div>` + (o.nomore ? (t.total - t.planned < o.max - o.already - o.spent ? `<p class="hint">Ton <b>budget global</b> est presque atteint (il reste ${eur(Math.max(0, t.total - t.planned))} sur ${eur(t.total)}) : aucun autre cadeau ne rentre. Augmente-le en haut de la page pour en proposer d’autres.</p>` : `<p class="hint">Aucun autre cadeau ne rentre dans ce budget${o.max < BMAX ? ` (il reste ${eur(Math.max(0, o.max - o.already - o.spent))})` : ''}. Change de tranche ou ajoute une idée à sa liste.</p>`) : '') + `<button class="btn small primary" data-act="breserve" data-p="${o.p.id}" style="margin-top:8px">Réserver ces ${o.picks.length} cadeau${o.picks.length > 1 ? 'x' : ''}</button>`
             : `<small>${o.done ? 'Tout est déjà réservé pour cette personne. Relance une proposition pour en avoir d’autres.' : o.none ? (o.n ? `Impossible de trouver ${o.n === 4 ? '4 cadeaux ou plus' : o.n + ' cadeau' + (o.n > 1 ? 'x' : '')} dans ce budget. Augmente le budget, change le nombre de cadeaux ou ajoute des idées à sa liste.` : 'Rien ne rentre dans ce budget. Augmente-le ou ajoute une idée à sa liste.') : 'Retiré pour rester dans ton budget global.'}</small>`}</div>`).join('')}
         <button class="btn block" data-act="bplan">Une autre proposition</button>
         ${banned.size ? `<button class="btn small block" data-act="bban-reset" style="margin-top:8px">Remettre les ${banned.size} cadeau${banned.size > 1 ? 'x' : ''} écarté${banned.size > 1 ? 's' : ''} dans les propositions</button>` : ''}`; })() : ''}`;
@@ -2705,8 +2706,8 @@
       const fits = (i) => !banned.has(i.id) && !o.picks.some((x) => x.id === i.id) && i.price <= room;
       const next = (o.p.cands.filter((i) => fits(i) && o.already + o.spent + i.price >= (o.lo || 0)).length ? o.p.cands.filter((i) => fits(i) && o.already + o.spent + i.price >= (o.lo || 0)) : o.p.cands.filter(fits))
         .sort((a, b) => prio(b) - prio(a) || Math.abs(a.price - gone.price) - Math.abs(b.price - gone.price))[0];
-      if (next) { o.picks.push(next); o.spent += next.price; t.planned += next.price; t.spent += next.price; toast('Remplacé par « ' + next.title + ' »'); }
-      else toast('Plus de remplaçant dans ce budget');
+      if (next) { o.picks.push(next); o.spent += next.price; t.planned += next.price; t.spent += next.price; o.nomore = false; toast('Remplacé par « ' + next.title + ' »'); }
+      else { o.nomore = true; toast('Aucun autre cadeau ne rentre dans ce budget'); }
       paintBudget();
     },
     'bban-reset': () => { banned.clear(); saveBan(); bud.res = null; paintBudget(); toast('Cadeaux écartés remis dans les propositions'); },

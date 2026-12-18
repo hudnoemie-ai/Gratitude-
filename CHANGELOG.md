@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.69 — 2026-12-18 — Budget : calculs expliqués
+### Correctifs
+- Sous chaque personne de la sélection, le calcul est détaillé : cadeaux proposés + cadeaux déjà réservés = total, et ce qu'il reste du budget.
+- Quand tu écartes un cadeau et qu'aucun autre ne rentre dans le budget, un message reste affiché sur la carte au lieu d'un simple bandeau qui disparaît, et il dit si c'est le budget de la personne ou le budget global qui bloque.
+
 ## 0.68 — 2026-12-18 — Budget simplifié
 ### Nouveautés
 - Budget par personne : quatre tranches de prix (0–10 €, 10–50 €, 50–100 €, 100 €+), à choisir ou non. Rien de coché veut dire « pas de limite ». Une flèche « Budget précis » déplie le curseur pour fixer le montant exact.
