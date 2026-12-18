@@ -8,6 +8,12 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.68 — 2026-12-18 — Budget simplifié
+### Nouveautés
+- Budget par personne : quatre tranches de prix (0–10 €, 10–50 €, 50–100 €, 100 €+), à choisir ou non. Rien de coché veut dire « pas de limite ». Une flèche « Budget précis » déplie le curseur pour fixer le montant exact.
+- Les priorités par personne disparaissent. Si le budget global ne suffit pas, l'appli retire d'abord les cadeaux les plus chers.
+- Toucher un cadeau de la sélection ouvre la liste de la personne, avec ce cadeau mis en surbrillance, et un bandeau « Retour à ma sélection » ramène au Budget, sélection conservée (30 minutes).
+
 ## 0.67 — 2026-12-18 — Écran de bienvenue qui revenait à chaque ouverture
 ### Correctifs
 - L'écran « Installer l'appli » ne réapparaît plus à chaque ouverture : il s'affiche seulement à la toute première visite, sans compte, dans le navigateur. « Continuer sans installer » est enfin mémorisé.

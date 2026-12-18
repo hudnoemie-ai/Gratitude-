@@ -976,3 +976,19 @@ body:has(#pvMenu) #pvBtn { display: none; }
 @keyframes confall { 0% { transform: translateY(0) rotate(var(--r)); } 100% { transform: translateY(115vh) rotate(calc(var(--r) + 720deg)); } }
 .medwin.calm .coin > * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .medwin.on .coin > * { animation: none; } }
+
+/* ---- budget : tranches de prix, budget précis, retour à la sélection ---- */
+.btiers { margin: 6px 0 2px; }
+.btiers.dim .chip { opacity: .45; }
+.bprec { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; padding: 6px 4px; background: none; border: 0; color: var(--ink); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; min-height: 40px; }
+.bprec .chev { display: inline-block; transition: transform .2s; }
+.bprec.open .chev { transform: rotate(180deg); }
+.bprec svg { flex: none; }
+.item.bhl { outline: 3px solid var(--blue); outline-offset: 3px; animation: bhlpulse 1.4s ease-in-out 3; }
+.item.bhl::after { content: 'Dans ta sélection'; position: absolute; top: -10px; left: 12px; background: var(--blue); color: #fff; font-weight: 800; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; }
+@keyframes bhlpulse { 50% { box-shadow: 0 0 0 8px rgba(76, 157, 212, .35); } }
+@media (prefers-reduced-motion: reduce) { .item.bhl { animation: none; } }
+.bback { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 12px 14px; background: var(--strong); color: #fff; text-decoration: none; font-weight: 700; border-radius: 0; box-shadow: 0 2px 8px rgba(8, 37, 103, .25); min-height: 48px; }
+.bback svg { width: 20px; height: 20px; flex: none; }
+.btiers { flex-wrap: nowrap; gap: 6px; }
+.btiers .chip { flex: 1 1 0; min-width: 0; padding: 8px 2px; text-align: center; white-space: nowrap; font-size: .82rem; }
