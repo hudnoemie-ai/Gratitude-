@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.89';
+  const APP_VERSION = '0.90';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1356,9 +1356,7 @@
     }
     const lotable = !!lot && !isOwner && !r && !potOpen;
     const selable = !!sel && canEdit;
-    const foot = selable
-      ? `<button class="btn small block lotbtn" data-act="sel-toggle" data-id="${it.id}">Sélectionner</button>`
-      : lotable
+    const foot = lotable
       ? `<button class="btn small block lotbtn" data-act="lot-toggle" data-id="${it.id}">Ajouter au lot</button>`
       : `${top}<div class="icons">${icons}</div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);

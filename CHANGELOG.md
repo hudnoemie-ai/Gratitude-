@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.90 — 2026-12-19 — Pastille plus discrète
+### Correctifs
+- La pastille de sélection est plus petite, et le bouton « Sélectionner » écrit sous chaque cadeau disparaît : le contour bleu suffit à voir ce qui est coché.
+
 ## 0.89 — 2026-12-19 — Pastille de sélection et icône dossier
 ### Nouveautés
 - Chaque cadeau de sa propre liste a une pastille ronde en haut à gauche de la photo : un appui coche le cadeau et lance la sélection, pour ranger ou déplacer plusieurs cadeaux. Le bouton « Sélectionner » est retiré (l'appui long fonctionne toujours).
