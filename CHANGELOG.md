@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.76 — 2026-12-19 — Carte « Pour bien démarrer » plus facile à fermer
+### Correctifs
+- Le bouton pour fermer la carte « Pour bien démarrer » était trop petit et trop discret. C'est maintenant un carré de 44 pixels bien visible, facile à toucher du pouce.
+
 ## 0.75 — 2026-12-18 — L'historique des cadeaux plus facile à trouver
 ### Correctifs
 - L'historique des cadeaux n'était accessible que depuis Réglages, onglet Bilan et aide. Il a maintenant aussi son bouton dans l'onglet Profil et dans la page Budget, à côté du Bilan de l'année.
