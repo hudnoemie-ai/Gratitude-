@@ -12,6 +12,11 @@
 ### Correctifs
 - Le nombre de dossiers n'est plus dans une pastille colorée, qui faisait penser à une notification : c'est un simple chiffre gris.
 
+## 0.94 — 2026-12-19 — Réservation secrète sur liste à plusieurs
+### Nouveautés
+- « Je le prends en secret » : réserver sur une liste à plusieurs sans que l'autre le voie ni soit notifié
+- « Ajouté par » affiché sur tous les cadeaux d'une liste à plusieurs
+
 ## 0.92 — 2026-12-19 — Dossiers sur leur propre page
 ### Nouveautés
 - Les dossiers ont leur propre page : un bouton « Dossiers » en haut de la liste ouvre les tuiles, et chaque dossier s'ouvre sur une page avec ses filtres et sa flèche de retour.

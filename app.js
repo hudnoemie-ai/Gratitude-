@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.93';
+  const APP_VERSION = '0.94';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19e', big: false, date: '19 décembre 2026', title: 'Réserver en secret sur une liste à plusieurs', items: [
+      { t: 'Je le prends en secret', p: 'Sur une liste à plusieurs, tu peux réserver un cadeau pour vous deux sans que l’autre personne le voie : elle ne reçoit aucune notification et ne voit pas ta réservation. Tu peux annuler quand tu veux.' },
+      { t: 'Ajouté par', p: 'Chaque cadeau d’une liste à plusieurs indique maintenant qui l’a ajouté, toi compris.' }
+    ] },
     { id: '2026-12-19c', big: false, date: '19 décembre 2026', title: 'Dossiers sur leur propre page', items: [
       { t: 'Une vraie page Dossiers', p: 'En haut de ta liste, « Dossiers » ouvre une page avec tous tes dossiers. Un dossier ouvert est lui aussi une page, avec ses filtres (priorités, prix) et sa flèche de retour.' },
       { t: 'Sélectionner depuis le « … »', p: 'Dans le « … » d’un cadeau, choisis « Sélectionner » : ensuite, il suffit d’appuyer sur les autres cadeaux pour les cocher. Plus de pastille sur les photos.' }
@@ -334,14 +338,14 @@
       { t: 'Qui a ajouté quoi', p: 'Sur une liste à plusieurs, chaque idée ajoutée par quelqu’un d’autre indique « Ajouté par … ». Tu es prévenu quand une nouvelle idée arrive.' },
       { t: 'Toi seul décides', p: 'Seul le créateur de la liste invite, retire quelqu’un ou supprime la liste. Chacun peut la quitter quand il veut.' }
     ] },
-    { id: '2026-12-19c', big: false, date: '19 décembre 2026', title: 'Dossiers : plus simples', items: [
+    { id: '2026-12-19c2', big: false, date: '19 décembre 2026', title: 'Dossiers : plus simples', items: [
       { t: 'Les dossiers s’ouvrent', p: 'Toucher un dossier l’ouvre enfin et montre ses cadeaux. Le bouton « ‹ Dossiers » ramène à la vue d’ensemble.' },
       { t: 'Dossiers + cadeaux seuls', p: 'La vue « Dossiers » montre les dossiers, puis tous les cadeaux qui ne sont rangés nulle part. Rien ne disparaît.' },
       { t: 'Facultatif', p: 'Les dossiers ne sont qu’un coup de main pour regrouper : tant qu’il n’y en a pas, le filtre « Dossiers » n’apparaît pas. Tu peux ne jamais en créer.' },
       { t: 'Même fond que « Tous »', p: 'Les images dans un dossier n’ont plus de carte blanche : elles gardent le fond de la liste, comme ailleurs.' },
       { t: 'Filtres qui restent en place', p: 'Quand tu choisis un filtre, la rangée ne revient plus au début : elle reste là où tu l’as laissée.' }
     ] },
-    { id: '2026-12-19b', big: false, date: '19 décembre 2026', title: 'Dossiers et listes plus sobres', items: [
+    { id: '2026-12-19b2', big: false, date: '19 décembre 2026', title: 'Dossiers et listes plus sobres', items: [
       { t: 'Dossiers en photos', p: 'Un dossier montre ses cadeaux en éventail sur fond bleu, avec une poche devant. Le titre est écrit une seule fois, sous la tuile. Pour en créer un : « + Dossier » à côté de « Sélectionner ».' },
       { t: 'Tous / Dossiers', p: '« Tous » montre toute la liste, « Dossiers » montre tes dossiers. Pour en créer un : « Sélectionner » ou appui long sur un cadeau, coche-en plusieurs, puis « Dossier… ».' },
       { t: 'Moins de décor', p: 'Le message « Les réservations te sont cachées » disparaît, ainsi que la barre « Idée rapide » et le cadenas du groupe disparaissent en haut d’une liste : le bouton « Ajouter » fait déjà tout, et le groupe est indiqué sur l’écran principal.' }
@@ -1333,7 +1337,7 @@
     const inFold = !!it.folder_id && !ui.folder && (cur?.folders || []).some((f) => f.id === it.folder_id);
     const selc = '';
     const inner = `<div class="pic ${selc ? 'hs' : ''}">${selc}${inFold ? `<span class="infold" title="Dans un dossier">${ICONS.folder}</span>` : ''}${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
-      <div class="body">${(() => { const bits = [it.store, it.concert_place === 'fosse' ? 'Fosse' : it.concert_place === 'gradin' ? 'Gradin' : ''].filter(Boolean); const by = (cur?.editors || []).some((e) => e.status === 'accepted') && it.added_by && it.added_by !== me.id && cur.names?.[it.added_by] ? 'Ajouté par ' + cur.names[it.added_by] : ''; return (bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : '') + (by ? `<div class="meta by">${esc(by)}</div>` : ''); })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
+      <div class="body">${(() => { const bits = [it.store, it.concert_place === 'fosse' ? 'Fosse' : it.concert_place === 'gradin' ? 'Gradin' : ''].filter(Boolean); const by = (cur?.editors || []).some((e) => e.status === 'accepted') && it.added_by && (it.added_by === me.id ? profile?.first_name : cur.names?.[it.added_by]) ? 'Ajouté par ' + (it.added_by === me.id ? profile.first_name : cur.names[it.added_by]) : ''; return (bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : '') + (by ? `<div class="meta by">${esc(by)}</div>` : ''); })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
     const potOpen = potRow?.state === 'open';
@@ -1342,7 +1346,12 @@
     const chatB = `<button class="icon-btn" data-act="thread" data-id="${it.id}" aria-label="Discuter de ce cadeau">${ICONS.chat}${cur?.unreadMsg?.has(it.id) ? '<b class="dot"></b>' : ''}</button>`;
     const menuB = canEdit ? `<button class="icon-btn" data-act="item-menu" data-id="${it.id}" aria-label="Plus d’options">${ICONS.more}</button>` : '';
     let top, icons;
-    if (isOwner) {
+    if (isOwner && cur?.secretRes) {
+      top = r
+        ? `<div class="rline"><span class="who">Réservé en secret · toi seul le vois</span><span class="rbtns"><button class="btn small" data-act="unreserve" data-id="${it.id}">Annuler</button></span></div>`
+        : `<button class="btn small primary block" data-act="reserve" data-id="${it.id}">Je le prends en secret</button>`;
+      icons = slot('') + slot('') + slot(menuB);
+    } else if (isOwner) {
       top = '';
       icons = slot('') + slot('') + slot(menuB);
     } else if (!r && potOpen) {
@@ -1386,8 +1395,9 @@
       const canEdit = isCreator || editors.some((e) => e.user_id === me.id && e.status === 'accepted'); // créateur ou co-éditeur
       const isOwner = canEdit && !isFor(list); // la personne dont c'est la liste ne voit pas les réservations (liste pour un proche : on les voit)
       const items = await q(sb.from('items').select('*').eq('list_id', id).order('created_at', { ascending: false }));
+      const secretRes = isOwner && editors.some((e) => e.status === 'accepted'); // liste à plusieurs : on peut réserver, et seul soi-même le voit
       let res = [];
-      if (!isOwner && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
+      if ((!isOwner || secretRes) && items.length) res = await q(sb.from('reservations').select('item_id, user_id, who:user_id(first_name)').in('item_id', items.map((i) => i.id)));
       let con = [];
       if (!isOwner && items.length) con = await q(sb.from('contributions').select('item_id, user_id, amount, who:user_id(first_name)').in('item_id', items.map((i) => i.id))).catch(() => []);
       let myResp = new Set();
@@ -1401,7 +1411,7 @@
       const nameIds = [...new Set([...editors.map((e) => e.user_id), ...items.map((i) => i.added_by).filter(Boolean)])].filter((x) => x !== me.id);
       if (nameIds.length) { try { (await q(sb.from('profiles').select('id, first_name').in('id', nameIds))).forEach((r) => { names[r.id] = r.first_name; }); } catch { /* noms facultatifs */ } }
       if (gen !== renderGen) return;
-      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit, folders, isCreator, editors, names };
+      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit, folders, isCreator, editors, names, secretRes };
       paintList();
       applyFocus(id);
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }

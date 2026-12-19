@@ -1,0 +1,5 @@
+-- Réservations secrètes sur les listes à plusieurs (appliqué en 2 migrations sur la base live)
+-- is_shared_list(lid); hides_reservations ne cache plus rien sur une liste à plusieurs ;
+-- res_select : sur une liste à plusieurs, chacun ne voit que ses réservations ;
+-- notify_new_reservation : aucune notification sur une liste à plusieurs ;
+-- clé primaire (item_id, user_id) + trigger reservations_one_per_item (une seule réservation par cadeau hors listes à plusieurs).

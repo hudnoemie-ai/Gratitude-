@@ -51,6 +51,9 @@ Nouveautés : budget global réparti à parts égales entre les personnes coché
 0.83 - 19 déc. 2026
 Nouveautés : dossiers qui s'ouvrent, vue « Dossiers » avec les cadeaux hors dossier, dossiers facultatifs, images sans carte blanche, filtres qui gardent leur position.
 
+0.94 - 19 déc. 2026
+Nouveautés : réservation secrète sur une liste à plusieurs (invisible et sans notification pour l'autre), « Ajouté par » sur tous les cadeaux.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.
