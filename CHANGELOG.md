@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.84 — 2026-12-19 — Dossiers sans barre
+### Correctifs
+- Sur la tuile d'un dossier, la barre foncée devant les cartes est retirée : il ne reste que le fond de couleur et les cartes.
+
 ## 0.83 — 2026-12-19 — Dossiers plus simples
 ### Nouveautés
 - Les dossiers s'ouvrent (correction d'un plantage)

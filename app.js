@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.83';
+  const APP_VERSION = '0.84';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1487,7 +1487,7 @@
     const img = (i, k) => safeUrl(i.image_url) ? `<span class="fimg f${k}"><img src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>` : `<span class="fimg f${k} fnone">${ICONS.gift}</span>`;
     const stack = top.length ? top.map(img).reverse().join('') : `<span class="fempty">${ICONS.gift}</span>`;
     const taken = !isOwner ? inside.filter((i) => resBy.has(i.id)).length : 0;
-    return `<button class="item fold" data-act="fold-open" data-id="${f.id}" aria-label="Dossier ${esc(f.title)}"><div class="fpic"><div class="fback"></div>${stack}<div class="ffront"></div></div><div class="fbody"><strong>${esc(f.title)}</strong><small>${inside.length} cadeau${inside.length > 1 ? 'x' : ''}${!isOwner && inside.length ? ` · ${taken}/${inside.length} pris` : ''}</small></div></button>`;
+    return `<button class="item fold" data-act="fold-open" data-id="${f.id}" aria-label="Dossier ${esc(f.title)}"><div class="fpic"><div class="fback"></div>${stack}</div><div class="fbody"><strong>${esc(f.title)}</strong><small>${inside.length} cadeau${inside.length > 1 ? 'x' : ''}${!isOwner && inside.length ? ` · ${taken}/${inside.length} pris` : ''}</small></div></button>`;
   }
   function foldHead(f, canEdit) {
     return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Dossiers</button><strong>${esc(f.title)}</strong>${canEdit ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
