@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.110 — 2026-12-19 — Liens cassés en premier
+### Nouveautés
+- Nouvelle option de tri « Liens à remplacer d'abord » dans la liste : les cadeaux dont le lien ne marche plus remontent en tête. Elle n'apparaît que s'il y en a.
+
 ## 0.109 — 2026-12-19 — Recherche dans les listes
 - Barre de recherche en haut de chaque liste : titre, boutique ou note
 

@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.109';
+  const APP_VERSION = '0.110';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19o', big: false, date: '19 décembre 2026', title: 'Liens cassés en premier', items: [
+      'Dans le tri de ta liste, une nouvelle option « Liens à remplacer d’abord » fait remonter les cadeaux dont le lien ne marche plus. Elle n’apparaît que s’il y en a.',
+    ] },
     { id: '2026-12-19n', big: false, date: '19 décembre 2026', title: 'Cadeau retiré : le suivi est gardé', items: [
       'Si tu retires de ta liste un cadeau déjà réservé, il disparaît de ta liste mais reste dans le suivi de la personne qui l’avait réservé, avec la mention « Retiré de la liste ».',
       'Son étape (payé, en livraison…) et son numéro de suivi ne sont pas perdus.',
@@ -1354,7 +1357,7 @@
   const PRIO_LABEL = ['', 'J’aime bien', 'J’aimerais vraiment', 'Je ne peux pas vivre sans'];
   const PRIO_SHORT = ['', 'J’aime bien', 'Vraiment', 'Indispensable'];
   const hearts = (n) => ICONS.heart.repeat(n);
-  const SORTS = { fav: 'Priorités d’abord', asc: 'Prix croissant', desc: 'Prix décroissant', new: 'Plus récents' };
+  const SORTS = { fav: 'Priorités d’abord', asc: 'Prix croissant', desc: 'Prix décroissant', new: 'Plus récents', broken: 'Liens à remplacer d’abord' };
 
   function sortItems(arr) {
     const byNew = (a, b) => (a.created_at < b.created_at ? 1 : -1);
@@ -1369,6 +1372,7 @@
     if (ui.sort === 'asc') return out.sort((a, b) => price(a, b, 1));
     if (ui.sort === 'desc') return out.sort((a, b) => price(a, b, -1));
     if (ui.sort === 'new') return out.sort(byNew);
+    if (ui.sort === 'broken') return out.sort((a, b) => ((b.link_state === 'broken') - (a.link_state === 'broken')) || (prio(a) === prio(b) ? byNew(a, b) : prio(b) - prio(a)));
     return out.sort((a, b) => (prio(a) === prio(b) ? byNew(a, b) : prio(b) - prio(a)));
   }
 
@@ -1535,7 +1539,7 @@
     v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}${lfBar}
       ${items.length > 1 && !fview ? `<label class="searchbar">${ICONS.search}<input id="itemSearch" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Rechercher un cadeau…" aria-label="Rechercher un cadeau" value="${esc(ui.q || '')}"></label>` : ''}
       ${items.length && !fview ? `${foldRow}<div class="filters">${chips}</div>
-      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).filter(([k]) => k !== 'broken' || ui.sort === 'broken' || (canEdit && items.some((i) => i.link_state === 'broken'))).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length || fview && folders.length ? `<div class="items">${fview ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
         : `<div class="card empty">${ICONS.gift}<p>${fview ? 'Aucun dossier pour l’instant.<br>Dans la liste, ouvre le « … » d’un cadeau, choisis « Sélectionner », coche-en plusieurs, puis « Dossier… ».' : fold ? 'Ce dossier est vide. Dans la liste, ouvre le « … » d’un cadeau, choisis « Sélectionner », coche des cadeaux puis « Dossier… ».' : items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
       ${canEdit && !lotOn && !selOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
