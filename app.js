@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.104';
+  const APP_VERSION = '0.105';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19m', big: false, date: '19 décembre 2026', title: 'Liens Youpili remplacés par ceux des boutiques', items: [
+      { t: 'Un bouton « Remplacer »', p: 'Si des cadeaux de ta liste passent par un lien Youpili, un bandeau en haut propose de les remplacer par le lien de la vraie boutique. Le produit reste le même, et le prix est mieux suivi.' },
+      { t: 'Lien à remplacer', p: 'Un cadeau dont le lien ne marche plus porte une étiquette « Lien à remplacer » : appuie dessus pour le corriger.' }
+    ] },
     { id: '2026-12-19i', big: false, date: '19 décembre 2026', title: 'Prix à jour, soldes et ruptures', items: [
       { t: 'Le prix suit le site', p: 'Chaque nuit, l’appli relit le lien de tes cadeaux. Si le prix a changé, la carte affiche le prix actuel. Ton prix de départ est gardé : il sert à repérer les baisses.' },
       { t: 'Étiquette « Solde »', p: 'Quand le site affiche un prix barré, ou quand le prix passe sous celui que tu avais noté, la carte montre « Solde » avec l’ancien prix barré.' },
@@ -1371,7 +1375,7 @@
     const inFold = !!it.folder_id && !ui.folder && (cur?.folders || []).some((f) => f.id === it.folder_id);
     const selc = '';
     const inner = `<div class="pic ${selc ? 'hs' : ''}">${selc}${inFold ? `<span class="infold" title="Dans un dossier">${ICONS.folder}</span>` : ''}${img}${lv.out ? '<span class="soldout">Pas disponible pour le moment</span>' : ''}${lv.was != null ? '<span class="salebadge">Solde</span>' : ''}${lv.cur != null ? `<span class="pill">${eur(lv.cur)}${lv.was != null ? `<s>${eur(lv.was)}</s>` : ''}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
-      <div class="body">${(() => { const bits = [it.store, it.concert_place === 'fosse' ? 'Fosse' : it.concert_place === 'gradin' ? 'Gradin' : ''].filter(Boolean); const by = (cur?.editors || []).some((e) => e.status === 'accepted') && it.added_by && (it.added_by === me.id ? profile?.first_name : cur.names?.[it.added_by]) ? 'Ajouté par ' + (it.added_by === me.id ? profile.first_name : cur.names[it.added_by]) : ''; return (bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : '') + (by ? `<div class="meta by">${esc(by)}</div>` : ''); })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
+      <div class="body">${(() => { const bits = [it.store, it.concert_place === 'fosse' ? 'Fosse' : it.concert_place === 'gradin' ? 'Gradin' : ''].filter(Boolean); const by = (cur?.editors || []).some((e) => e.status === 'accepted') && it.added_by && (it.added_by === me.id ? profile?.first_name : cur.names?.[it.added_by]) ? 'Ajouté par ' + (it.added_by === me.id ? profile.first_name : cur.names[it.added_by]) : ''; return (bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : '') + (by ? `<div class="meta by">${esc(by)}</div>` : ''); })()}<h3>${esc(it.title)}</h3>${canEdit && it.link_state === 'broken' ? `<button class="lftag" data-act="edit-item" data-id="${it.id}">Lien à remplacer</button>` : ''}${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
     const potOpen = potRow?.state === 'open';
@@ -1521,7 +1525,10 @@
         const noPrice = taken.filter((i) => px(i) == null).length;
         return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
       })()}`;
-    v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}
+    const lfProp = canEdit && !fold && !fview && !selOn ? items.filter((i) => i.link_state === 'proposal' && i.link_fix) : [];
+    const lfBroke = canEdit && !fold && !fview && !selOn ? items.filter((i) => i.link_state === 'broken').length : 0;
+    const lfBar = lfProp.length || lfBroke ? `<div class="lfbar">${lfProp.length ? `<p><b>${lfProp.length} lien${lfProp.length > 1 ? 's' : ''} Youpili</b> ${lfProp.length > 1 ? 'peuvent' : 'peut'} être remplacé${lfProp.length > 1 ? 's' : ''} par ${lfProp.length > 1 ? 'ceux' : 'celui'} de la boutique. Le produit reste le même.</p><button class="btn small primary" data-act="linkfix-apply">Remplacer</button>` : ''}${lfBroke ? `<p class="lfbroke">${lfBroke} cadeau${lfBroke > 1 ? 'x ont' : ' a'} un lien qui ne marche plus : cherche « Lien à remplacer » sur les cartes.</p>` : ''}</div>` : '';
+    v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}${lfBar}
       ${items.length && !fview ? `${foldRow}<div class="filters">${chips}</div>
       <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length || fview && folders.length ? `<div class="items">${fview ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
@@ -2972,6 +2979,19 @@
     'more-items': () => { ui.limit += 40; paintList(); },
     'fold-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Coche les cadeaux à ranger, puis appuie sur « Dossier… »', 4000); },
     'sel-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    'linkfix-apply': async (el) => {
+      const todo = cur.items.filter((i) => i.link_state === 'proposal' && i.link_fix);
+      if (!todo.length) return;
+      busy(el);
+      try {
+        for (let k = 0; k < todo.length; k += 8) {
+          await Promise.all(todo.slice(k, k + 8).map((i) => q(sb.from('items').update({ url: i.link_fix, url_orig: i.url, link_state: 'fixed', link_fix: null }).eq('id', i.id))));
+        }
+        todo.forEach((i) => { i.url_orig = i.url; i.url = i.link_fix; i.link_state = 'fixed'; i.link_fix = null; });
+        toast(todo.length + ' lien' + (todo.length > 1 ? 's remplacés' : ' remplacé'));
+        paintList();
+      } catch (e) { idle(el); fail(e); }
+    },
     'sel-stop': () => { ui.sel = null; paintList(); },
     'sel-pick': (el) => {
       closeModal();

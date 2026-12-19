@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.105 — 2026-12-19 — Liens Youpili remplacés par ceux des boutiques
+### Nouveautés
+- Un bandeau propose de remplacer les liens Youpili d'une liste par ceux des boutiques, d'un seul clic ; l'ancien lien est conservé.
+- Les cadeaux dont le lien ne marche plus portent l'étiquette « Lien à remplacer ».
+### Technique
+- Fonction link-fix : suit les redirections Youpili ; remplace automatiquement seulement pour les comptes qui l'ont accepté.
+
 ## 0.104 — 2026-12-19 — Cadeaux hors appli dans le suivi
 - Bouton « Ajouter un cadeau (hors appli) » : pour qui + nom du cadeau, mêmes étapes, dates et suivi
 - Tuiles plus petites (3 par ligne)

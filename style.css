@@ -1144,3 +1144,9 @@ html, body { touch-action: manipulation; }
 .trk-grid .tb { font-size: .68rem; padding: 5px 2px; }
 .trk-grid .tb small { font-size: .58rem; }
 .trk-grid .tnm { font-size: .72rem; padding: 8px 8px 0; }
+/* liens Youpili : bandeau de remplacement et étiquette « Lien à remplacer » */
+.lfbar { margin: 10px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); display: grid; gap: 10px; }
+.lfbar p { margin: 0; font-size: .92rem; line-height: 1.35; }
+.lfbar .btn { justify-self: start; }
+.lfbar .lfbroke { opacity: .75; }
+.item .lftag { margin: 4px 0 0; padding: 3px 10px; border: 0; border-radius: 999px; background: #fff0cc; color: #6b4300; font-weight: 700; font-size: .72rem; cursor: pointer; }
