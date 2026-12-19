@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.95';
+  const APP_VERSION = '0.96';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19f', big: false, date: '19 décembre 2026', title: 'Tailles : fausse alerte corrigée', items: [
+      { t: 'Plus de soutien-gorge par erreur', p: 'Un cadeau comme « Gorges du Fier » n’affiche plus la taille de soutien-gorge avant de réserver. Seuls les vrais articles de lingerie la déclenchent.' }
+    ] },
     { id: '2026-12-19e', big: false, date: '19 décembre 2026', title: 'Réserver en secret sur une liste à plusieurs', items: [
       { t: 'Je le prends en secret', p: 'Sur une liste à plusieurs, tu peux réserver un cadeau pour vous deux sans que l’autre personne le voie : elle ne reçoit aucune notification et ne voit pas ta réservation. Tu peux annuler quand tu veux.' },
       { t: 'Pas de doublon', p: 'Si l’autre personne a déjà réservé un cadeau, tu ne peux pas le réserver aussi : tu vois « Quelqu’un s’en occupe déjà ». Rien d’autre n’est révélé.' },
@@ -1259,7 +1262,7 @@
     ['top', 'pull t-shirt tee-shirt tshirt chemise top sweat hoodie gilet debardeur blouse polo'],
     ['shoe_size', 'chaussures baskets basket sneakers bottes bottines sandales mocassins ballerines escarpins boots claquettes'],
     ['wrist', 'bracelet montre'], ['ring', 'bague']
-  ].map(([k, w]) => [k, w.split(' ').map(kwRe)]);
+  ].map(([k, w]) => [k, splitKw(w).map(kwRe)]); // splitKw garde « soutien gorge » en un seul mot-clé (sinon « Gorges du Fier » déclenchait la taille de soutien-gorge)
   function sizeHint(title) {
     if (!mySizesCache) return null;
     const t = norm(title);

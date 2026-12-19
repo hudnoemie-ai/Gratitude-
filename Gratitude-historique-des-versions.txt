@@ -57,6 +57,9 @@ Nouveautés : réservation secrète sur une liste à plusieurs (invisible et san
 0.95 - 19 déc. 2026
 Nouveautés : sur une liste à plusieurs, un cadeau déjà réservé par l'autre ne peut pas être réservé deux fois.
 
+0.96 - 19 déc. 2026
+Correction : « Gorges du Fier » ne déclenche plus la taille de soutien-gorge.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

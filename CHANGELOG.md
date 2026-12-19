@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.96 — 2026-12-19 — Tailles : fausse alerte
+### Correctifs
+- « Gorges du Fier » (ou tout mot « gorge ») ne déclenche plus la taille de soutien-gorge
+
 ## 0.95 — 2026-12-19 — Pas de doublon sur les réservations secrètes
 ### Correctifs
 - Sur une liste à plusieurs, on ne peut pas réserver un cadeau déjà réservé par l'autre : « Quelqu'un s'en occupe déjà »
