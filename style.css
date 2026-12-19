@@ -1138,3 +1138,9 @@ html, body { touch-action: manipulation; }
 .ttile.st-emballe .tv { background: rgba(127, 107, 216, .36); } .ttile.st-emballe .tb { background: rgba(127, 107, 216, .94); }
 .chip.st-reserve.on { background: #e8782b; color: #fff; } .chip.st-paye.on { background: #378add; color: #fff; }
 .chip.st-livraison.on { background: #f2c230; color: #412402; } .chip.st-livre.on { background: #3fa34d; color: #fff; } .chip.st-emballe.on { background: #7f6bd8; color: #fff; }
+
+.trk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.trk-grid .ttile { border-radius: 12px; }
+.trk-grid .tb { font-size: .68rem; padding: 5px 2px; }
+.trk-grid .tb small { font-size: .58rem; }
+.trk-grid .tnm { font-size: .72rem; padding: 8px 8px 0; }

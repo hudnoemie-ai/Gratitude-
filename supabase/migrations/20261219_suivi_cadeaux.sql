@@ -1,0 +1,4 @@
+-- Documentation : déjà appliqué sur Supabase (migrations suivi_cadeaux, suivi_cadeaux_manuels)
+-- gift_tracking(item_id, user_id, stage, eta_from, eta_to, tracking) : étape d'un cadeau réservé
+-- gift_custom(id, user_id, person, title, stage, eta_from, eta_to, tracking) : cadeau saisi à la main
+-- RLS : lignes visibles et modifiables uniquement par user_id = auth.uid()

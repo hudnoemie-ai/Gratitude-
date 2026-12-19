@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.104 — 2026-12-19 — Cadeaux hors appli dans le suivi
+- Bouton « Ajouter un cadeau (hors appli) » : pour qui + nom du cadeau, mêmes étapes, dates et suivi
+- Tuiles plus petites (3 par ligne)
+
 ## 0.103 — 2026-12-19 — Suivi des cadeaux sur sa propre page
 - Le suivi s'ouvre maintenant sur une page dédiée (carte « Suivi des cadeaux » dans Budget & suivi) au lieu d'un tiroir
 

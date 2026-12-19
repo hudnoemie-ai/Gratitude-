@@ -75,6 +75,9 @@ Nouveautés : suivi des cadeaux dans l'onglet « Budget & suivi » (étapes colo
 0.103 - 19 déc. 2026
 Suivi des cadeaux : page dédiée au lieu d'un tiroir.
 
+0.104 - 19 déc. 2026
+Suivi : ajout de cadeaux hors appli (table gift_custom), tuiles plus petites.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

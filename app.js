@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.103';
+  const APP_VERSION = '0.104';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -326,7 +326,10 @@
       { t: 'Étiquette « Solde »', p: 'Quand le site affiche un prix barré, ou quand le prix passe sous celui que tu avais noté, la carte montre « Solde » avec l’ancien prix barré.' },
       { t: 'Pas disponible pour le moment', p: 'Un cadeau en rupture sur le site a un bandeau sur sa photo. Il disparaît quand il revient en stock. Certains sites bloquent la lecture : leurs cartes restent comme avant.' }
     ] },
-    { id: '2026-12-19i', big: false, date: '19 décembre 2026', title: 'Suivi des cadeaux', items: [
+    { id: '2026-12-19k', big: false, date: '19 décembre 2026', title: 'Cadeaux hors appli dans le suivi', items: [
+      { t: 'Pour quelqu’un qui n’a pas l’appli', p: 'Sur la page « Suivi des cadeaux », le bouton « Ajouter un cadeau » te laisse noter à la main un cadeau (nom de la personne + nom du cadeau) avec les mêmes étapes, dates d’arrivée et numéro de suivi. Les tuiles sont aussi un peu plus petites.' }
+    ] },
+    { id: '2026-12-19j', big: false, date: '19 décembre 2026', title: 'Suivi des cadeaux', items: [
       { t: 'Où j’en suis', p: 'L’onglet « Budget & suivi » a un tiroir « Suivi des cadeaux » : tous les cadeaux que tu as réservés, rangés par personne. Chaque cadeau porte une couleur et un bandeau : Réservé, Payé, En livraison (avec les dates d’arrivée), Livré, Emballé.' },
       { t: 'Privé', p: 'Toi seule vois ce suivi, personne d’autre. Touche un cadeau pour changer son étape, noter les dates d’arrivée ou un numéro de suivi (avec un bouton « Suivre mon colis »).' }
     ] },
@@ -2169,7 +2172,8 @@
     // suivi : mes réservations (+ étape enregistrée pour chacune)
     const mineRes = await q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, list:list_id(id, title, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => []);
     const gts = await q(sb.from('gift_tracking').select('*').eq('user_id', me.id)).catch(() => []);
-    bud.track = { rows: mineRes.filter((r) => r.it), gt: new Map(gts.map((g) => [g.item_id, g])) };
+    const cust = await q(sb.from('gift_custom').select('*').eq('user_id', me.id).order('created_at')).catch(() => []);
+    bud.track = { rows: mineRes.filter((r) => r.it), gt: new Map(gts.map((g) => [g.item_id, g])), custom: cust };
     bud.events = await q(sb.from('events').select('id, title, event_date').gte('event_date', new Date().toISOString().slice(0, 10)).order('event_date').limit(6)).catch(() => []);
     bud.data = { people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')) };
   }
@@ -2180,26 +2184,31 @@
   const shortDay = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); };
   const etaText = (g) => (g?.eta_from && g?.eta_to ? `arrive du ${shortDay(g.eta_from)} au ${shortDay(g.eta_to)}` : g?.eta_to ? `arrive avant le ${shortDay(g.eta_to)}` : g?.eta_from ? `arrive à partir du ${shortDay(g.eta_from)}` : '');
   const trkWho = (it) => it.list?.subj?.first_name || it.list?.for_name || it.list?.owner?.first_name || '?';
+  function trackRows() {
+    const T = bud.track || { rows: [], gt: new Map(), custom: [] };
+    return [
+      ...T.rows.map((r) => ({ key: r.it.id, who: trkWho(r.it), title: r.it.title, img: r.it.image_url, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) })),
+      ...(T.custom || []).map((c) => ({ key: 'c:' + c.id, who: c.person, title: c.title, img: null, st: c.stage, g: c, custom: true })),
+    ];
+  }
   function trackHtml() {
-    const T = bud.track || { rows: [], gt: new Map() };
-    const rows = T.rows.map((r) => ({ it: r.it, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) }));
-    const todo = rows.filter((r) => r.st !== 'livre' && r.st !== 'emballe').length;
+    const rows = trackRows();
     const f = ui.trkF || 'all';
     const shown = rows.filter((r) => f === 'all' || r.st === f);
     const by = new Map();
-    shown.forEach((r) => { const k = trkWho(r.it); (by.get(k) || by.set(k, []).get(k)).push(r); });
+    shown.forEach((r) => { (by.get(r.who) || by.set(r.who, []).get(r.who)).push(r); });
     const chips = [['all', 'Tous', rows.length], ...TRK.map(([k, l]) => [k, l, rows.filter((r) => r.st === k).length])].filter(([k, , n]) => k === 'all' || n || f === k);
-    const tile = (r) => `<button type="button" class="ttile st-${r.st}" data-act="trk-open" data-id="${r.it.id}" aria-label="${esc(r.it.title)} : ${trkLabel(r.st)}">${safeUrl(r.it.image_url) ? `<img src="${esc(r.it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tnm">${esc(r.it.title)}</span>`}<i class="tv"></i><span class="tb">${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? `<small>${esc(etaText(r.g))}</small>` : ''}</span></button>`;
-    const body = !rows.length ? '<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici : tu suis les étapes jusqu’à ce qu’il soit offert. Seule toi le vois.</p>'
-      : `<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
+    const tile = (r) => `<button type="button" class="ttile st-${r.st}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}">${r.img && safeUrl(r.img) ? `<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tnm">${esc(r.title)}</span>`}<i class="tv"></i><span class="tb">${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? `<small>${esc(etaText(r.g))}</small>` : ''}</span></button>`;
+    const add = '<button type="button" class="btn small" data-act="trk-add" style="margin-bottom:12px">+ Ajouter un cadeau (hors appli)</button>';
+    const body = !rows.length ? `${add}<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici. Tu peux aussi ajouter à la main un cadeau pour quelqu’un qui n’a pas l’appli. Seule toi le vois.</p>`
+      : `${add}<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
       ${[...by.entries()].map(([name, rs]) => { const ok = rs.filter((r) => r.st === 'livre' || r.st === 'emballe').length; return `<div class="trk-who"><strong>${esc(name)}</strong>${ok ? `<span class="trk-ok">✓ ${ok} livré${ok > 1 ? 's' : ''}</span>` : ''}</div><div class="trk-grid">${rs.map(tile).join('')}</div>`; }).join('') || '<p class="muted">Rien à cette étape.</p>'}`;
     return `${body}<p class="hint" style="margin-top:14px">🔒 Privé : seule toi vois cette page.</p>`;
   }
   // carte d'entrée dans l'onglet Budget : ouvre la page dédiée
   function trackLink() {
-    const T = bud.track || { rows: [], gt: new Map() };
-    const todo = T.rows.filter((r) => !['livre', 'emballe'].includes(T.gt.get(r.item_id)?.stage)).length;
-    return `<a class="card bilan-link" href="#/suivi"><strong>Suivi des cadeaux</strong><small>${T.rows.length ? `${todo} à faire · ${T.rows.length - todo} livré${T.rows.length - todo > 1 ? 's' : ''} ou emballé${T.rows.length - todo > 1 ? 's' : ''}` : 'Réservé, payé, en livraison, livré…'} · privé</small></a>`;
+    const all = trackRows(); const todo = all.filter((r) => !['livre', 'emballe'].includes(r.st)).length;
+    return `<a class="card bilan-link" href="#/suivi"><strong>Suivi des cadeaux</strong><small>${all.length ? `${todo} à faire · ${all.length - todo} livré${all.length - todo > 1 ? 's' : ''} ou emballé${all.length - todo > 1 ? 's' : ''}` : 'Réservé, payé, en livraison, livré…'} · privé</small></a>`;
   }
   function paintSuivi() { const v = $('#view'); if (v && bud.track) v.innerHTML = `<div class="trkpage">${trackHtml()}</div>`; }
   async function viewSuivi(quiet) {
@@ -2209,28 +2218,47 @@
     try { await loadBudget(); if (gen !== renderGen) return; paintSuivi(); }
     catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
-  function openTrack(itemId) {
-    const T = bud.track; const row = T.rows.find((r) => r.item_id === itemId || r.it?.id === itemId); if (!row) return;
-    const it = row.it, g = T.gt.get(it.id) || {};
+  function openTrack(key, isNew) {
+    const T = bud.track; T.custom = T.custom || [];
+    const custom = isNew || String(key).startsWith('c:');
+    let it, g, cu;
+    if (custom) { cu = isNew ? {} : T.custom.find((c) => 'c:' + c.id === key); if (!cu) return; g = cu; }
+    else { const row = T.rows.find((r) => r.it?.id === key); if (!row) return; it = row.it; g = T.gt.get(it.id) || {}; }
     let stage = g.stage || 'reserve';
-    const body = openModal(it.title.length > 48 ? it.title.slice(0, 47) + '…' : it.title, `
-      <p class="muted" style="margin-top:0">Pour ${esc(trkWho(it))}</p>
+    const known = [...new Set(trackRows().map((r) => r.who))].filter((x) => x && x !== '?');
+    const head = custom ? `<label>Pour qui ?<input name="who" maxlength="60" list="trkPeople" value="${esc(cu.person || '')}" placeholder="Papi, Mamie…" autocomplete="off"></label><datalist id="trkPeople">${known.map((k) => `<option value="${esc(k)}">`).join('')}</datalist><label>Cadeau<input name="ttl" maxlength="120" value="${esc(cu.title || '')}" placeholder="Nom du cadeau"></label>` : `<p class="muted" style="margin-top:0">Pour ${esc(trkWho(it))}</p>`;
+    const title = custom ? (isNew ? 'Ajouter un cadeau' : 'Modifier le cadeau') : (it.title.length > 48 ? it.title.slice(0, 47) + '…' : it.title);
+    const body = openModal(title, `${head}
       <div class="trk-chips" id="trkSt">${TRK.map(([k, l]) => `<button type="button" class="chip st-${k} ${stage === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
       <div id="trkEta" ${stage === 'livraison' ? '' : 'hidden'}><div class="two"><label>Arrive à partir du<input type="date" name="from" value="${esc(g.eta_from || '')}"></label><label>Au plus tard le<input type="date" name="to" value="${esc(g.eta_to || '')}"></label></div></div>
       <label>Numéro de suivi (facultatif)<input name="trk" maxlength="80" value="${esc(g.tracking || '')}" placeholder="Colissimo, Chronopost, Amazon…"></label>
       <a class="btn small" id="trkLink" target="_blank" rel="noopener" ${g.tracking ? '' : 'hidden'} href="https://www.17track.net/fr/track?nums=${encodeURIComponent(g.tracking || '')}">Suivre mon colis ↗</a>
-      <button class="btn primary block" id="trkSave" style="margin-top:10px">Enregistrer</button>
-      <a class="btn small block" href="#/list/${it.list?.id}" id="trkList" style="margin-top:8px">Ouvrir dans la liste</a>`);
+      <button class="btn primary block" id="trkSave" style="margin-top:10px">${isNew ? 'Ajouter' : 'Enregistrer'}</button>
+      ${custom ? (isNew ? '' : '<button class="btn small block" id="trkDel" style="margin-top:8px">Supprimer ce cadeau</button>') : `<a class="btn small block" href="#/list/${it.list?.id}" id="trkList" style="margin-top:8px">Ouvrir dans la liste</a>`}`);
     $$('#trkSt .chip', body).forEach((b) => { b.onclick = () => { stage = b.dataset.st; $$('#trkSt .chip', body).forEach((x) => x.classList.toggle('on', x === b)); $('#trkEta', body).hidden = stage !== 'livraison'; }; });
     const trk = body.querySelector('[name=trk]'), link = $('#trkLink', body);
     trk.addEventListener('input', () => { const v = trk.value.trim(); link.hidden = !v; link.href = 'https://www.17track.net/fr/track?nums=' + encodeURIComponent(v); });
-    $('#trkList', body).onclick = () => closeModal();
+    if (!custom) $('#trkList', body).onclick = () => closeModal();
+    const del = $('#trkDel', body);
+    if (del) del.onclick = async () => {
+      if (!confirm('Supprimer ce cadeau du suivi ?')) return;
+      try { await q(sb.from('gift_custom').delete().eq('id', cu.id)); T.custom = T.custom.filter((c) => c.id !== cu.id); closeModal(); paintSuivi(); toast('Cadeau supprimé'); } catch (err) { fail(err); }
+    };
     $('#trkSave', body).onclick = async (e) => {
-      const btn = e.currentTarget; busy(btn);
-      const row2 = { item_id: it.id, user_id: me.id, stage, eta_from: stage === 'livraison' ? body.querySelector('[name=from]').value || null : null, eta_to: stage === 'livraison' ? body.querySelector('[name=to]').value || null : null, tracking: trk.value.trim() || null, updated_at: new Date().toISOString() };
-      if (row2.eta_from && row2.eta_to && row2.eta_from > row2.eta_to) { idle(btn); toast('La date de fin doit être après le début'); return; }
-      try { await q(sb.from('gift_tracking').upsert(row2, { onConflict: 'item_id,user_id' })); T.gt.set(it.id, row2); closeModal(); paintSuivi(); toast('Étape enregistrée'); }
-      catch (err) { idle(btn); fail(err); }
+      const btn = e.currentTarget;
+      const f = { stage, eta_from: stage === 'livraison' ? body.querySelector('[name=from]').value || null : null, eta_to: stage === 'livraison' ? body.querySelector('[name=to]').value || null : null, tracking: trk.value.trim() || null, updated_at: new Date().toISOString() };
+      if (f.eta_from && f.eta_to && f.eta_from > f.eta_to) { toast('La date de fin doit être après le début'); return; }
+      if (custom) {
+        f.person = body.querySelector('[name=who]').value.trim(); f.title = body.querySelector('[name=ttl]').value.trim();
+        if (!f.person || !f.title) { toast('Indique pour qui et quel cadeau'); return; }
+      }
+      busy(btn);
+      try {
+        if (custom && isNew) { const r = await q(sb.from('gift_custom').insert({ ...f, user_id: me.id }).select().single()); T.custom.push(r); }
+        else if (custom) { await q(sb.from('gift_custom').update(f).eq('id', cu.id)); Object.assign(cu, f); }
+        else { const row2 = { item_id: it.id, user_id: me.id, ...f }; await q(sb.from('gift_tracking').upsert(row2, { onConflict: 'item_id,user_id' })); T.gt.set(it.id, row2); }
+        closeModal(); paintSuivi(); toast(isNew ? 'Cadeau ajouté 🎁' : 'Étape enregistrée');
+      } catch (err) { idle(btn); fail(err); }
     };
   }
   function paintBudget() {
@@ -3027,6 +3055,7 @@
     },
     'trk-chip': (el) => { ui.trkF = el.dataset.k; paintSuivi(); },
     'trk-open': (el) => openTrack(el.dataset.id),
+    'trk-add': () => openTrack(null, true),
     'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
     'secret-new': () => {
       const body = openModal('Nouvelle liste secrète', `<form id="snForm"><label>Nom de la liste<input name="title" maxlength="80" required placeholder="Ex : mes envies secrètes"></label>
