@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.77';
+  const APP_VERSION = '0.78';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -320,6 +320,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19a', big: false, date: '19 décembre 2026', title: 'Les dossiers dans une liste', items: [
+      { t: 'Ranger par catégorie', p: 'Dans ta liste, appuie sur « Sélectionner », coche des cadeaux (tous les parfums, par exemple), puis « Dossier… ». Ils se rangent sous une tuile avec leurs images empilées. Un appui l’ouvre, et le tri (priorité, prix…) marche à l’intérieur.' },
+      { t: 'Suggestion automatique', p: 'Quand tu as 4 cadeaux ou plus de la même catégorie, l’appli te propose d’en faire un dossier en un appui. Les autres voient aussi les dossiers, avec « 2/6 pris ».' }
+    ] },
     { id: '2026-12-18d', big: false, date: '18 décembre 2026', title: 'Cadeaux offerts : l’historique', items: [
       { t: 'Offert, et rangé', p: 'Sur un cadeau que tu as réservé, appuie sur « Offert » : il quitte la liste et rejoint ton historique. Choisis l’événement, la date et le prix. La personne ne le voit dans son historique qu’à la date que tu fixes : mets-la un peu plus loin par sécurité.' },
       { t: 'On m’a offert quelque chose', p: 'Sur ta propre liste, menu d’un cadeau → « On me l’a offert », ou après Noël / ton anniversaire la carte « Qu’est-ce qu’on t’a offert ? » : tu coches, tu dis de la part de qui, et c’est rangé. La personne est prévenue : elle confirme ou retire.' },
@@ -1357,8 +1361,9 @@
       if (!isOwner) unreadMsg = new Set((await q(sb.from('notifications').select('item_id').eq('list_id', id).eq('kind', 'msg').is('read_at', null)).catch(() => [])).map((r) => r.item_id));
       let pots = [];
       if (!isOwner && items.length) pots = await q(sb.from('pots').select('*').in('item_id', items.map((i) => i.id))).catch(() => []);
+      const folders = await q(sb.from('folders').select('id, title, created_at').eq('list_id', id).order('created_at', { ascending: true })).catch(() => []);
       if (gen !== renderGen) return;
-      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit };
+      cur = { list, items, res, con, pots, myResp, unreadMsg, isOwner, canEdit, folders };
       paintList();
       applyFocus(id);
     } catch (e) { fail(e); if (gen === renderGen) shell({ title: 'Liste', back: '#/' }).innerHTML = errBox; }
@@ -1389,7 +1394,11 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit } = cur;
-    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; }
+    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; ui.folder = null; }
+    const folders = cur.folders || [], fold = folders.find((f) => f.id === ui.folder) || null, inF = new Set(folders.map((f) => f.id));
+    if (!fold) ui.folder = null;
+    // Ce qu'on voit ici : la liste sans les cadeaux rangés en dossier, ou le contenu d'un dossier ; une recherche regarde partout.
+    const scoped = ui.q ? items : fold ? items.filter((i) => i.folder_id === fold.id) : items.filter((i) => !i.folder_id || !inF.has(i.folder_id));
     const resBy = new Map(res.map((r) => [r.item_id, r]));
     const lotOn = !isOwner && !!ui.lot && ui.lot.listId === list.id;
     const selOn = canEdit && !!ui.sel && ui.sel.listId === list.id;
@@ -1398,8 +1407,8 @@
     const v = shell({ title: list.title, back: '#/', actions: canEdit ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '' });
     const taken = new Set([...resBy.keys(), ...(cur.pots || []).filter((p) => p.state === 'open').map((p) => p.item_id)]);
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = sortItems(items.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q)));
-    const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: items.filter((i) => fn(i, taken)).length }))
+    const shown = sortItems(scoped.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q)));
+    const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: scoped.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
       .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
     const searchBar = '';
@@ -1416,15 +1425,58 @@
       ${canEdit ? quickBar(list.id, true) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${searchBar}
       <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}${canEdit && !selOn && items.length > 1 ? '<button class="btn small" data-act="sel-start" style="margin-right:auto">Sélectionner</button>' : ''}<small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      ${shown.length ? `<div class="items">${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
-        : `<div class="card empty">${ICONS.gift}<p>${items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
+      ${fold ? foldHead(fold, canEdit) : ''}${!fold && !ui.q && canEdit && !selOn ? foldSuggest(list, items, inF) : ''}
+      ${shown.length || (!fold && !ui.q && folders.length) ? `<div class="items">${!fold && !ui.q && ui.bucket === 'all' ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
+        : `<div class="card empty">${ICONS.gift}<p>${fold ? 'Ce dossier est vide. Dans la liste, appuie sur « Sélectionner », coche des cadeaux puis « Ranger dans un dossier ».' : items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
       ${canEdit && !lotOn && !selOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
-      ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button><button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
+      ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button><button class="btn small" id="selFold" data-act="fold-pick">Dossier…</button><button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
     if (lotOn) lotSync();
     if (selOn) selSync();
   }
+
+  /* ---- Dossiers : on range des cadeaux d'une même liste (parfums, PC…) sous une tuile avec les images empilées ---- */
+  function foldTile(f, items, resBy, isOwner) {
+    const inside = items.filter((i) => i.folder_id === f.id);
+    const pics = inside.filter((i) => safeUrl(i.image_url)).slice(0, 3);
+    const stack = pics.length ? pics.map((i, k) => `<img class="fimg f${k}" src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).reverse().join('') : `<span class="fempty">${ICONS.gift}</span>`;
+    const taken = !isOwner ? inside.filter((i) => resBy.has(i.id)).length : 0;
+    return `<button class="item fold" data-act="fold-open" data-id="${f.id}" aria-label="Dossier ${esc(f.title)}"><div class="fpic">${stack}</div><div class="fbody"><strong>${esc(f.title)}</strong><small>${inside.length} cadeau${inside.length > 1 ? 'x' : ''}${!isOwner && inside.length ? ` · ${taken}/${inside.length} pris` : ''}</small></div></button>`;
+  }
+  function foldHead(f, canEdit) {
+    return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Toute la liste</button><strong>${esc(f.title)}</strong>${canEdit ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
+  }
+  // Suggestion : 4 cadeaux ou plus de la même catégorie, pas encore rangés → proposer un dossier.
+  function foldSuggest(list, items, inF) {
+    const loose = items.filter((i) => !i.folder_id || !inF.has(i.folder_id)), by = {};
+    loose.forEach((i) => { const k = catOf(i); if (k && k !== 'autre') (by[k] = by[k] || []).push(i); });
+    const best = Object.entries(by).filter(([k, a]) => a.length >= 4 && !lsGet('fsug:' + list.id + ':' + k)).sort((a, b) => b[1].length - a[1].length)[0];
+    if (!best) return '';
+    const label = (CATS.find((c) => c[0] === best[0]) || [])[1] || best[0];
+    return `<div class="card fsug"><span>Tu as <b>${best[1].length} cadeaux « ${esc(label)} »</b> : en faire un dossier ?</span><div class="fsb"><button class="btn small primary" data-act="fold-sug" data-k="${esc(best[0])}">Créer le dossier</button><button class="btn small" data-act="fold-sug-no" data-k="${esc(best[0])}">Plus tard</button></div></div>`;
+  }
+  async function foldCreate(name, ids, el) {
+    if (!ids.length) return;
+    busy(el);
+    try {
+      const f = await q(sb.from('folders').insert({ list_id: cur.list.id, title: name }).select('id, title, created_at').single());
+      await q(sb.from('items').update({ folder_id: f.id }).in('id', ids));
+      cur.folders = [...(cur.folders || []), f];
+      cur.items.forEach((i) => { if (ids.includes(i.id)) i.folder_id = f.id; });
+      ui.sel = null; closeModal(); toast(`Dossier « ${name.length > 18 ? name.slice(0, 17) + '…' : name} » créé`); paintList();
+    } catch (e) { idle(el); fail(e); }
+  }
+  async function foldMove(ids, folderId, el) {
+    if (!ids.length) return;
+    busy(el);
+    try {
+      await q(sb.from('items').update({ folder_id: folderId }).in('id', ids));
+      cur.items.forEach((i) => { if (ids.includes(i.id)) i.folder_id = folderId; });
+      ui.sel = null; closeModal(); toast(folderId ? 'Rangé dans le dossier' : 'Sorti du dossier'); paintList();
+    } catch (e) { idle(el); fail(e); }
+  }
+  const lsGet = (k) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 
   /* Sélection : on coche des cadeaux de sa liste pour les déplacer dans une autre liste */
   function selSync() {
@@ -1439,6 +1491,7 @@
     const nEl = $('#selN'), go = $('#selGo');
     if (nEl) nEl.textContent = n ? `${n} cadeau${n > 1 ? 'x' : ''} sélectionné${n > 1 ? 's' : ''}` : 'Coche les cadeaux à déplacer';
     if (go) go.disabled = !n;
+    const fb = $('#selFold'); if (fb) fb.disabled = !n;
   }
   const VIS_RANK = { private: 0, restricted: 1, group: 2 };
   async function movePick(ids) {
@@ -3039,6 +3092,48 @@
       refresh();
     },
     'hist-open': () => { location.hash = '#/historique'; },
+    'fold-open': (el) => { ui.folder = el.dataset.id; ui.bucket = 'all'; ui.q = ''; ui.limit = 30; paintList(); window.scrollTo({ top: 0 }); },
+    'fold-close': () => { ui.folder = null; paintList(); window.scrollTo({ top: 0 }); },
+    'fold-pick': () => {
+      const S = ui.sel; if (!S || !S.ids.size) return;
+      const fs = (cur.folders || []);
+      const body = openModal('Ranger dans un dossier', `<label>Nouveau dossier<input id="foldName" maxlength="60" placeholder="Parfums, PC, Cuisine…"></label>
+        <button class="btn primary block" data-act="fold-new" style="margin-top:8px">Créer et ranger ${S.ids.size} cadeau${S.ids.size > 1 ? 'x' : ''}</button>
+        ${fs.length ? `<h3 class="section-title" style="margin-top:16px">Ou dans un dossier existant</h3>${fs.map((f) => `<button class="btn block" style="margin-top:8px;text-align:left" data-act="fold-add" data-id="${f.id}">${esc(f.title)}</button>`).join('')}` : ''}
+        ${ui.folder ? '<button class="btn block" style="margin-top:14px" data-act="fold-out">Sortir du dossier</button>' : ''}`);
+      setTimeout(() => body?.querySelector?.('#foldName')?.focus(), 120);
+    },
+    'fold-new': async (el) => {
+      const name = ($('#foldName')?.value || '').trim();
+      if (!name) { toast('Donne un nom au dossier'); return; }
+      await foldCreate(name, [...(ui.sel?.ids || [])], el);
+    },
+    'fold-add': async (el) => { await foldMove([...(ui.sel?.ids || [])], el.dataset.id, el); },
+    'fold-out': async (el) => { await foldMove([...(ui.sel?.ids || [])], null, el); },
+    'fold-sug': async (el) => {
+      const k = el.dataset.k, label = (CATS.find((c) => c[0] === k) || [])[1] || k, inF = new Set((cur.folders || []).map((f) => f.id));
+      const ids = cur.items.filter((i) => (!i.folder_id || !inF.has(i.folder_id)) && catOf(i) === k).map((i) => i.id);
+      await foldCreate(label, ids, el);
+    },
+    'fold-sug-no': (el) => { try { localStorage.setItem('fsug:' + cur.list.id + ':' + el.dataset.k, '1'); } catch { /* sans effet */ } paintList(); },
+    'fold-menu': (el) => {
+      openModal('Dossier', `<button class="btn block" data-act="fold-rename" data-id="${el.dataset.id}">${ICONS.edit} Renommer</button>
+        <button class="btn danger block" data-act="fold-del" data-id="${el.dataset.id}" style="margin-top:8px">${ICONS.trash} Supprimer le dossier (les cadeaux restent dans la liste)</button>`);
+    },
+    'fold-rename': (el) => {
+      const f = (cur.folders || []).find((x) => x.id === el.dataset.id); if (!f) return;
+      openModal('Renommer le dossier', `<label>Nom<input id="foldName" maxlength="60" value="${esc(f.title)}"></label><button class="btn primary block" data-act="fold-rename-go" data-id="${f.id}" style="margin-top:8px">Enregistrer</button>`);
+    },
+    'fold-rename-go': async (el) => {
+      const name = ($('#foldName')?.value || '').trim(); if (!name) return;
+      busy(el);
+      try { await q(sb.from('folders').update({ title: name }).eq('id', el.dataset.id)); const f = cur.folders.find((x) => x.id === el.dataset.id); if (f) f.title = name; closeModal(); paintList(); } catch (e) { fail(e); }
+    },
+    'fold-del': async (el) => {
+      if (!confirm('Supprimer ce dossier ? Les cadeaux restent dans la liste.')) return;
+      busy(el);
+      try { await q(sb.from('folders').delete().eq('id', el.dataset.id)); cur.items.forEach((i) => { if (i.folder_id === el.dataset.id) i.folder_id = null; }); cur.folders = cur.folders.filter((x) => x.id !== el.dataset.id); ui.folder = null; closeModal(); toast('Dossier supprimé'); paintList(); } catch (e) { fail(e); }
+    },
     'recv-one': async (el) => {
       const it = cur.items.find((i) => i.id === el.dataset.id);
       if (it) await recvModal([it], cur.list.occasion || '');

@@ -8,6 +8,12 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.78 — 2026-12-19 — Dossiers dans une liste
+### Nouveautés
+- On peut ranger des cadeaux d'une même liste dans des dossiers (parfums, PC…). Dans la liste, « Sélectionner », on coche, puis « Dossier… » : le dossier apparaît comme une tuile avec les images des premiers cadeaux empilées, son titre et le nombre de cadeaux. Un appui l'ouvre ; le tri et les filtres fonctionnent à l'intérieur.
+- Quand une liste contient 4 cadeaux ou plus d'une même catégorie, l'appli propose d'en faire un dossier en un appui (ou « Plus tard »).
+- Les autres membres du groupe voient aussi les dossiers, avec le nombre de cadeaux déjà pris. Un dossier se renomme ou se supprime (les cadeaux restent dans la liste) depuis son menu.
+
 ## 0.77 — 2026-12-19 — Plus de zoom accidentel, notification plus courte
 ### Correctifs
 - Le zoom (double appui ou pincement) est désactivé : il se déclenchait par accident et déformait l'écran.
