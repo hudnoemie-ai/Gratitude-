@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.102 — 2026-12-19 — Suivi des cadeaux
+### Nouveautés
+- Onglet « Budget & suivi » : tiroir « Suivi des cadeaux » (privé) avec les cadeaux réservés rangés par personne
+- Étapes colorées : Réservé, Payé, En livraison (dates d'arrivée, numéro de suivi), Livré, Emballé
+
 ## 0.101 — 2026-12-19 — Soldes en rouge, ruptures en gris
 ### Correctifs
 - Un cadeau en solde a un contour, une étiquette et un prix rouges ; un cadeau en rupture est entièrement grisé.

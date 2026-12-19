@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.101';
+  const APP_VERSION = '0.102';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -325,6 +325,10 @@
       { t: 'Le prix suit le site', p: 'Chaque nuit, l’appli relit le lien de tes cadeaux. Si le prix a changé, la carte affiche le prix actuel. Ton prix de départ est gardé : il sert à repérer les baisses.' },
       { t: 'Étiquette « Solde »', p: 'Quand le site affiche un prix barré, ou quand le prix passe sous celui que tu avais noté, la carte montre « Solde » avec l’ancien prix barré.' },
       { t: 'Pas disponible pour le moment', p: 'Un cadeau en rupture sur le site a un bandeau sur sa photo. Il disparaît quand il revient en stock. Certains sites bloquent la lecture : leurs cartes restent comme avant.' }
+    ] },
+    { id: '2026-12-19i', big: false, date: '19 décembre 2026', title: 'Suivi des cadeaux', items: [
+      { t: 'Où j’en suis', p: 'L’onglet « Budget & suivi » a un tiroir « Suivi des cadeaux » : tous les cadeaux que tu as réservés, rangés par personne. Chaque cadeau porte une couleur et un bandeau : Réservé, Payé, En livraison (avec les dates d’arrivée), Livré, Emballé.' },
+      { t: 'Privé', p: 'Toi seule vois ce suivi, personne d’autre. Touche un cadeau pour changer son étape, noter les dates d’arrivée ou un numéro de suivi (avec un bouton « Suivre mon colis »).' }
     ] },
     { id: '2026-12-19h', big: false, date: '19 décembre 2026', title: 'Partager : la même fiche que l’ajout manuel', items: [
       { t: 'Une seule fiche', p: 'Avec « Partager », tu choisis la liste puis tu arrives sur la fiche complète, déjà remplie (nom, prix, image) : priorité, dossier, note, tout se règle avant d’enregistrer.' },
@@ -720,7 +724,7 @@
     }
     $('#topbar').innerHTML = `<header class="top">${back ? `<a class="icon-btn" href="${back}" aria-label="Retour">${ICONS.back}</a>` : `<span class="logo">${LOGO}</span>`}<h1>${esc(title)}</h1><div class="top-actions">${actions}<button class="icon-btn bell" data-act="notifs" aria-label="Notifications">${ICONS.bell}<b class="badge" ${nUnread ? '' : 'hidden'}>${nUnread}</b></button></div></header>`;
     const t = (id, href, icon, label) => `<a href="${href}" class="${tab === id ? 'on' : ''}">${icon}<span>${label}</span></a>`;
-    $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('budget', '#/budget', ICONS.wallet, 'Budget') + t('profile', '#/profile', ICONS.user, 'Profil');
+    $('#tabbar').innerHTML = t('home', '#/', ICONS.gift, 'Listes') + t('groups', '#/groups', ICONS.users, 'Groupes') + t('budget', '#/budget', ICONS.wallet, 'Budget & suivi') + t('profile', '#/profile', ICONS.user, 'Profil');
     return v;
   }
   const loading = `<div class="empty loadwrap">${SPIN_BIG}</div>`;
@@ -2162,10 +2166,59 @@
       if (by) return;
       if (px(i) > 0) p.cands.push({ ...i, price: px(i) }); else p.noPrice++;
     });
+    // suivi : mes réservations (+ étape enregistrée pour chacune)
+    const mineRes = await q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, list:list_id(id, title, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => []);
+    const gts = await q(sb.from('gift_tracking').select('*').eq('user_id', me.id)).catch(() => []);
+    bud.track = { rows: mineRes.filter((r) => r.it), gt: new Map(gts.map((g) => [g.item_id, g])) };
     bud.events = await q(sb.from('events').select('id, title, event_date').gte('event_date', new Date().toISOString().slice(0, 10)).order('event_date').limit(6)).catch(() => []);
     bud.data = { people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')) };
   }
 
+  /* ---- Suivi des cadeaux que j'offre (privé : seule la personne qui a réservé le voit) ---- */
+  const TRK = [['reserve', 'Réservé'], ['paye', 'Payé'], ['livraison', 'En livraison'], ['livre', 'Livré'], ['emballe', 'Emballé']];
+  const trkLabel = (k) => (TRK.find((t) => t[0] === k) || TRK[0])[1];
+  const shortDay = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); };
+  const etaText = (g) => (g?.eta_from && g?.eta_to ? `arrive du ${shortDay(g.eta_from)} au ${shortDay(g.eta_to)}` : g?.eta_to ? `arrive avant le ${shortDay(g.eta_to)}` : g?.eta_from ? `arrive à partir du ${shortDay(g.eta_from)}` : '');
+  const trkWho = (it) => it.list?.subj?.first_name || it.list?.for_name || it.list?.owner?.first_name || '?';
+  function trackHtml() {
+    const T = bud.track || { rows: [], gt: new Map() };
+    const rows = T.rows.map((r) => ({ it: r.it, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) }));
+    const todo = rows.filter((r) => r.st !== 'livre' && r.st !== 'emballe').length;
+    const f = ui.trkF || 'all';
+    const shown = rows.filter((r) => f === 'all' || r.st === f);
+    const by = new Map();
+    shown.forEach((r) => { const k = trkWho(r.it); (by.get(k) || by.set(k, []).get(k)).push(r); });
+    const chips = [['all', 'Tous', rows.length], ...TRK.map(([k, l]) => [k, l, rows.filter((r) => r.st === k).length])].filter(([k, , n]) => k === 'all' || n || f === k);
+    const tile = (r) => `<button type="button" class="ttile st-${r.st}" data-act="trk-open" data-id="${r.it.id}" aria-label="${esc(r.it.title)} : ${trkLabel(r.st)}">${safeUrl(r.it.image_url) ? `<img src="${esc(r.it.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tnm">${esc(r.it.title)}</span>`}<i class="tv"></i><span class="tb">${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? `<small>${esc(etaText(r.g))}</small>` : ''}</span></button>`;
+    const body = !rows.length ? '<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici : tu suis les étapes jusqu’à ce qu’il soit offert. Seule toi le vois.</p>'
+      : `<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
+      ${[...by.entries()].map(([name, rs]) => { const ok = rs.filter((r) => r.st === 'livre' || r.st === 'emballe').length; return `<div class="trk-who"><strong>${esc(name)}</strong>${ok ? `<span class="trk-ok">✓ ${ok} livré${ok > 1 ? 's' : ''}</span>` : ''}</div><div class="trk-grid">${rs.map(tile).join('')}</div>`; }).join('') || '<p class="muted">Rien à cette étape.</p>'}`;
+    return `<details class="drawer trk" id="trkDrawer" ${ui.trkOpen ? 'open' : ''}><summary data-act="trk-toggle"><span>Suivi des cadeaux</span><em>${rows.length ? `${todo} à faire` : '—'}</em></summary><div class="dbody">${body}<p class="hint" style="margin-top:10px">🔒 Privé : seule toi vois cette page.</p></div></details>`;
+  }
+  function openTrack(itemId) {
+    const T = bud.track; const row = T.rows.find((r) => r.item_id === itemId || r.it?.id === itemId); if (!row) return;
+    const it = row.it, g = T.gt.get(it.id) || {};
+    let stage = g.stage || 'reserve';
+    const body = openModal(it.title.length > 48 ? it.title.slice(0, 47) + '…' : it.title, `
+      <p class="muted" style="margin-top:0">Pour ${esc(trkWho(it))}</p>
+      <div class="trk-chips" id="trkSt">${TRK.map(([k, l]) => `<button type="button" class="chip st-${k} ${stage === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
+      <div id="trkEta" ${stage === 'livraison' ? '' : 'hidden'}><div class="two"><label>Arrive à partir du<input type="date" name="from" value="${esc(g.eta_from || '')}"></label><label>Au plus tard le<input type="date" name="to" value="${esc(g.eta_to || '')}"></label></div></div>
+      <label>Numéro de suivi (facultatif)<input name="trk" maxlength="80" value="${esc(g.tracking || '')}" placeholder="Colissimo, Chronopost, Amazon…"></label>
+      <a class="btn small" id="trkLink" target="_blank" rel="noopener" ${g.tracking ? '' : 'hidden'} href="https://www.17track.net/fr/track?nums=${encodeURIComponent(g.tracking || '')}">Suivre mon colis ↗</a>
+      <button class="btn primary block" id="trkSave" style="margin-top:10px">Enregistrer</button>
+      <a class="btn small block" href="#/list/${it.list?.id}" id="trkList" style="margin-top:8px">Ouvrir dans la liste</a>`);
+    $$('#trkSt .chip', body).forEach((b) => { b.onclick = () => { stage = b.dataset.st; $$('#trkSt .chip', body).forEach((x) => x.classList.toggle('on', x === b)); $('#trkEta', body).hidden = stage !== 'livraison'; }; });
+    const trk = body.querySelector('[name=trk]'), link = $('#trkLink', body);
+    trk.addEventListener('input', () => { const v = trk.value.trim(); link.hidden = !v; link.href = 'https://www.17track.net/fr/track?nums=' + encodeURIComponent(v); });
+    $('#trkList', body).onclick = () => closeModal();
+    $('#trkSave', body).onclick = async (e) => {
+      const btn = e.currentTarget; busy(btn);
+      const row2 = { item_id: it.id, user_id: me.id, stage, eta_from: stage === 'livraison' ? body.querySelector('[name=from]').value || null : null, eta_to: stage === 'livraison' ? body.querySelector('[name=to]').value || null : null, tracking: trk.value.trim() || null, updated_at: new Date().toISOString() };
+      if (row2.eta_from && row2.eta_to && row2.eta_from > row2.eta_to) { idle(btn); toast('La date de fin doit être après le début'); return; }
+      try { await q(sb.from('gift_tracking').upsert(row2, { onConflict: 'item_id,user_id' })); T.gt.set(it.id, row2); closeModal(); paintBudget(); toast('Étape enregistrée'); }
+      catch (err) { idle(btn); fail(err); }
+    };
+  }
   function paintBudget() {
     const v = $('#view');
     if (!v || !bud.data) return;
@@ -2174,6 +2227,7 @@
     const plan = bud.res;
     const keys = [...Object.entries(BKEYS), ...bud.events.map((e) => ['ev:' + e.id, e.title])];
     v.innerHTML = `
+      ${trackHtml()}
       <button class="card bilan-link" data-act="bilan-open" data-from="budget" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
       <button class="card bilan-link" data-act="hist-open" style="width:100%;text-align:left;font:inherit"><strong>Historique des cadeaux</strong><small>Ceux que tu as offerts et ceux que tu as reçus</small></button>
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
@@ -2233,7 +2287,7 @@
 
   async function viewBudget(quiet) {
     const gen = ++renderGen;
-    const v = shell({ title: 'Budget cadeaux', tab: 'budget' });
+    const v = shell({ title: 'Budget et suivi', tab: 'budget' });
     if (!quiet) v.innerHTML = loading;
     try {
       await loadBudget();
@@ -2957,6 +3011,9 @@
         }
       };
     },
+    'trk-toggle': (el) => { const d = el.parentElement; d.open = !d.open; ui.trkOpen = d.open; },
+    'trk-chip': (el) => { ui.trkF = el.dataset.k; ui.trkOpen = true; paintBudget(); },
+    'trk-open': (el) => openTrack(el.dataset.id),
     'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
     'secret-new': () => {
       const body = openModal('Nouvelle liste secrète', `<form id="snForm"><label>Nom de la liste<input name="title" maxlength="80" required placeholder="Ex : mes envies secrètes"></label>

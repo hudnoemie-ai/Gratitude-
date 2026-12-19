@@ -1119,3 +1119,22 @@ html, body { touch-action: manipulation; }
 .item.sale .pill s { color: var(--ink); }
 .item .soldout { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 2; background: rgba(70, 76, 92, .92); color: #fff; text-align: center; font-weight: 800; font-size: .8rem; line-height: 1.25; padding: 9px 12px; }
 .item.out { filter: grayscale(1); opacity: .62; }
+
+/* ---- Suivi des cadeaux (Budget & suivi) ---- */
+.trk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.trk-who { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.trk-ok { margin-left: auto; font-size: .72rem; font-weight: 600; color: #27500a; background: #eaf3de; padding: 2px 9px; border-radius: 99px; }
+.trk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ttile { position: relative; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; border: 0; padding: 0; background: var(--bg); box-shadow: inset 0 0 0 1px rgba(8, 37, 103, .12); cursor: pointer; font: inherit; display: block; width: 100%; }
+.ttile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8px; mix-blend-mode: multiply; }
+.ttile .tnm { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; text-align: center; padding: 12px 12px 0; overflow: hidden; font-weight: 700; font-size: .85rem; color: var(--ink, #082567); }
+.ttile .tv { position: absolute; inset: 0; }
+.ttile .tb { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-weight: 700; font-size: .82rem; padding: 7px 4px; line-height: 1.25; color: #fff; }
+.ttile .tb small { display: block; font-weight: 500; font-size: .7rem; }
+.ttile.st-reserve .tv { background: rgba(232, 120, 43, .38); } .ttile.st-reserve .tb { background: rgba(232, 120, 43, .94); }
+.ttile.st-paye .tv { background: rgba(55, 138, 221, .34); } .ttile.st-paye .tb { background: rgba(55, 138, 221, .94); }
+.ttile.st-livraison .tv { background: rgba(242, 194, 48, .42); } .ttile.st-livraison .tb { background: rgba(242, 194, 48, .96); color: #412402; }
+.ttile.st-livre .tv { background: rgba(63, 163, 77, .36); } .ttile.st-livre .tb { background: rgba(63, 163, 77, .94); }
+.ttile.st-emballe .tv { background: rgba(127, 107, 216, .36); } .ttile.st-emballe .tb { background: rgba(127, 107, 216, .94); }
+.chip.st-reserve.on { background: #e8782b; color: #fff; } .chip.st-paye.on { background: #378add; color: #fff; }
+.chip.st-livraison.on { background: #f2c230; color: #412402; } .chip.st-livre.on { background: #3fa34d; color: #fff; } .chip.st-emballe.on { background: #7f6bd8; color: #fff; }

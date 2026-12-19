@@ -69,6 +69,9 @@ Nouveautés : après un partage vers Gratitude, la fiche du cadeau s'ouvre pour 
 0.99 - 19 déc. 2026
 Nouveautés : « Partager » ouvre la fiche complète préremplie après le choix de la liste ; le cadeau ajouté apparaît en haut de la vue « Tous ».
 
+0.102 - 19 déc. 2026
+Nouveautés : suivi des cadeaux dans l'onglet « Budget & suivi » (étapes colorées, dates d'arrivée, numéro de suivi, privé).
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.
