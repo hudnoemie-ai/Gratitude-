@@ -1099,3 +1099,4 @@ html, body { touch-action: manipulation; }
 .sortbar .btn, .sortbar small { white-space: nowrap; }
 .sortbar select { min-width: 0; max-width: 100%; }
 :root[data-theme=dark] .fold .fimg { background: #fff; }
+.filters.fr2 { margin-top: 8px; }

@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.86';
+  const APP_VERSION = '0.87';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1444,11 +1444,13 @@
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
     const shown = sortItems((fview ? scoped.filter((i) => !i.folder_id || !inF.has(i.folder_id)) : scoped).filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q))); // vue « Dossiers » : les dossiers, puis les cadeaux qui n'en font pas partie
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: scoped.filter((i) => fn(i, taken)).length }))
-      .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
+      .filter((c) => c.k === 'all' || (!fold && !fview && (c.k === ui.bucket || c.n > 0)))
       .map((c) => c.k === 'all'
-        ? `<button class="chip ${ui.bucket === 'all' && !fold && !fview ? 'on' : ''}" data-act="chip" data-b="all">Tous · ${items.length}</button>${folders.length ? `<button class="chip ${fold || fview ? 'on' : ''}" data-act="fold-view">Dossiers${folders.length ? ' · ' + folders.length : ''}</button>` : ''}`
+        ? `<button class="chip ${ui.bucket === 'all' && !fold && !fview ? 'on' : ''}" data-act="chip" data-b="all">Tous · ${items.length}</button>`
         : `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
-    const searchBar = '';
+    // Les dossiers ont leur propre pastille, sur une ligne à part ; dedans, plus de filtres de priorité ou de prix.
+    const foldRow = folders.length ? `<div class="filters fr2"><button class="chip ${fold || fview ? 'on' : ''}" data-act="fold-view">Dossiers · ${folders.length}</button></div>` : '';
+    const searchBar = foldRow;
     const sub = isOwner
       ? `${!isCreator || list.occasion ? `<div class="row">${!isCreator ? `<span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>` : ''}${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>` : ''}${(() => {
         const acc = (cur.editors || []).filter((e) => e.status === 'accepted'), pen = (cur.editors || []).filter((e) => e.status === 'pending');

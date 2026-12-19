@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.87 — 2026-12-19 — Filtres plus clairs avec les dossiers
+### Nouveautés
+- Dans une liste qui contient des dossiers, « Dossiers » a sa pastille sur une ligne à part, sous « Tous » et les filtres de priorité et de prix.
+- Dans la vue « Dossiers » et à l'intérieur d'un dossier, les filtres de priorité et de prix sont masqués : il ne reste que « Tous » et « Dossiers ».
+
 ## 0.86 — 2026-12-19 — Cartes de dossier plus petites
 ### Correctifs
 - Sur la tuile d'un dossier, les cartes sont plus petites et ne dépassent plus en bas.
