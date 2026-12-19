@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.86 — 2026-12-19 — Cartes de dossier plus petites
+### Correctifs
+- Sur la tuile d'un dossier, les cartes sont plus petites et ne dépassent plus en bas.
+
 ## 0.85 — 2026-12-19 — Déplacer un dossier vers une autre liste
 ### Nouveautés
 - Le menu d'un dossier propose « Déplacer vers une autre liste… » : le dossier est recréé dans la liste choisie avec tous ses cadeaux, et il disparaît de la liste d'origine. Dans « Tous », les cadeaux restent visibles un par un.
