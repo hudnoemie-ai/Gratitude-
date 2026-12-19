@@ -8,6 +8,15 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.82 — 2026-12-19 — Dossiers dans les listes
+### Nouveautés
+- On peut ranger des cadeaux d'une même liste dans des dossiers (parfums, PC…). Dans les filtres d'une liste, « Tous » montre la liste entière et « Dossiers » montre les dossiers créés ; un appui sur un dossier l'ouvre, avec tri et filtres à l'intérieur.
+- Un dossier se crée depuis « Sélectionner », ou par appui long sur un cadeau de sa propre liste, puis « Dossier… ». Il se renomme ou se supprime depuis son menu (les cadeaux restent dans la liste).
+- Le dossier s'affiche en classeur : trois cadeaux en éventail sur fond bleu, titre écrit une seule fois sous la tuile ; les autres membres voient « 2/6 pris ».
+
+### Correctifs
+- En haut d'une liste, la barre « Idée rapide », le cadenas du groupe et le message « Les réservations te sont cachées » sont retirés (le bouton « Ajouter » fait déjà tout).
+
 ## 0.81 — 2026-12-19 — Budget réparti à parts égales
 ### Nouveautés
 - Dans Budget, le budget global est réparti à parts égales (par pas de 5 €) entre les personnes cochées, et se recalcule quand on en coche ou décoche une ou quand on change le total.

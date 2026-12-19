@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.81';
+  const APP_VERSION = '0.82';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -329,9 +329,10 @@
       { t: 'Qui a ajouté quoi', p: 'Sur une liste à plusieurs, chaque idée ajoutée par quelqu’un d’autre indique « Ajouté par … ». Tu es prévenu quand une nouvelle idée arrive.' },
       { t: 'Toi seul décides', p: 'Seul le créateur de la liste invite, retire quelqu’un ou supprime la liste. Chacun peut la quitter quand il veut.' }
     ] },
-    { id: '2026-12-19a', big: false, date: '19 décembre 2026', title: 'Les dossiers dans une liste', items: [
-      { t: 'Ranger par catégorie', p: 'Dans ta liste, appuie sur « Sélectionner », coche des cadeaux (tous les parfums, par exemple), puis « Dossier… ». Ils se rangent sous une tuile avec leurs images empilées. Un appui l’ouvre, et le tri (priorité, prix…) marche à l’intérieur.' },
-      { t: 'Toi qui décides', p: 'Rien n’est rangé automatiquement : tu choisis toi-même. Le bouton « + Dossier » est à côté de « Sélectionner ». Les autres voient aussi les dossiers, avec « 2/6 pris ».' }
+    { id: '2026-12-19b', big: false, date: '19 décembre 2026', title: 'Dossiers et listes plus sobres', items: [
+      { t: 'Dossiers en photos', p: 'Un dossier montre ses cadeaux en éventail sur fond bleu, avec une poche devant. Le titre est écrit une seule fois, sous la tuile. Pour en créer un : « + Dossier » à côté de « Sélectionner ».' },
+      { t: 'Tous / Dossiers', p: '« Tous » montre toute la liste, « Dossiers » montre tes dossiers. Pour en créer un : « Sélectionner » ou appui long sur un cadeau, coche-en plusieurs, puis « Dossier… ».' },
+      { t: 'Moins de décor', p: 'Le message « Les réservations te sont cachées » disparaît, ainsi que la barre « Idée rapide » et le cadenas du groupe disparaissent en haut d’une liste : le bouton « Ajouter » fait déjà tout, et le groupe est indiqué sur l’écran principal.' }
     ] },
     { id: '2026-12-18d', big: false, date: '18 décembre 2026', title: 'Cadeaux offerts : l’historique', items: [
       { t: 'Offert, et rangé', p: 'Sur un cadeau que tu as réservé, appuie sur « Offert » : il quitte la liste et rejoint ton historique. Choisis l’événement, la date et le prix. La personne ne le voit dans son historique qu’à la date que tu fixes : mets-la un peu plus loin par sécurité.' },
@@ -1419,11 +1420,12 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit, isCreator } = cur;
-    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; ui.folder = null; }
+    if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; ui.folder = null; ui.fview = false; }
     const folders = cur.folders || [], fold = folders.find((f) => f.id === ui.folder) || null, inF = new Set(folders.map((f) => f.id));
     if (!fold) ui.folder = null;
     // Ce qu'on voit ici : la liste sans les cadeaux rangés en dossier, ou le contenu d'un dossier ; une recherche regarde partout.
-    const scoped = ui.q ? items : fold ? items.filter((i) => i.folder_id === fold.id) : items.filter((i) => !i.folder_id || !inF.has(i.folder_id));
+    const fview = !!ui.fview && !fold && !ui.q; // vue « Dossiers » : seulement les tuiles
+    const scoped = fold && !ui.q ? items.filter((i) => i.folder_id === fold.id) : items;
     const resBy = new Map(res.map((r) => [r.item_id, r]));
     const lotOn = !isOwner && !!ui.lot && ui.lot.listId === list.id;
     const selOn = canEdit && !!ui.sel && ui.sel.listId === list.id;
@@ -1432,16 +1434,18 @@
     const v = shell({ title: list.title, back: '#/', actions: (canEdit && !isFor(list) ? `<button class="icon-btn" data-act="share" aria-label="Partager la liste">${ICONS.users}</button>` : '') + (isCreator ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '') });
     const taken = new Set([...resBy.keys(), ...(cur.pots || []).filter((p) => p.state === 'open').map((p) => p.item_id)]);
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = sortItems(scoped.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q)));
+    const shown = fview ? [] : sortItems(scoped.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q)));
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: scoped.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
-      .map((c) => `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
+      .map((c) => c.k === 'all'
+        ? `<button class="chip ${ui.bucket === 'all' && !fold && !fview ? 'on' : ''}" data-act="chip" data-b="all">Tous · ${items.length}</button>${folders.length || isCreator ? `<button class="chip ${fold || fview ? 'on' : ''}" data-act="fold-view">Dossiers${folders.length ? ' · ' + folders.length : ''}</button>` : ''}`
+        : `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
     const searchBar = '';
     const sub = isOwner
-      ? `<div class="row"><span class="badge">${isCreator ? ICONS.lock + esc(visLabel(list)) : ICONS.user + 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>${(() => {
+      ? `${!isCreator || list.occasion ? `<div class="row">${!isCreator ? `<span class="badge">${ICONS.user}Liste de ${esc(list.owner?.first_name || '?')}</span>` : ''}${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}</div>` : ''}${(() => {
         const acc = (cur.editors || []).filter((e) => e.status === 'accepted'), pen = (cur.editors || []).filter((e) => e.status === 'pending');
         const nm = (id) => (id === me.id ? 'toi' : cur.names[id] || '…');
-        if (!acc.length && !pen.length) return isCreator ? '<p class="hint">Les réservations te sont cachées : la surprise reste entière.</p>' : '';
+        if (!acc.length && !pen.length) return '';
         const who = [...(isCreator ? [] : [list.owner?.first_name || '?']), ...acc.map((e) => e.user_id).filter((x) => x !== me.id).map(nm)];
         return `<p class="hint">${who.length ? 'Liste à plusieurs : tu la remplis avec ' + esc(who.join(', ')) + '.' : ''}${pen.length ? ' Invitation en attente : ' + esc(pen.map((e) => nm(e.user_id)).join(', ')) + '.' : ''}</p>`;
       })()}`
@@ -1453,14 +1457,13 @@
         return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
       })()}`;
     v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}
-      ${canEdit ? quickBar(list.id, true) : ''}
       ${items.length ? `<div class="filters">${chips}</div>${searchBar}
-      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}${canEdit && !selOn && items.length > 1 ? '<span style="margin-right:auto;display:flex;gap:8px"><button class="btn small" data-act="sel-start">Sélectionner</button><button class="btn small" data-act="fold-start">+ Dossier</button></span>' : ''}<small>Trier</small><select id="sortSel">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      ${fold ? foldHead(fold, canEdit) : ''}
-      ${shown.length || (!fold && !ui.q && folders.length) ? `<div class="items">${!fold && !ui.q && ui.bucket === 'all' ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
-        : `<div class="card empty">${ICONS.gift}<p>${fold ? 'Ce dossier est vide. Dans la liste, appuie sur « Sélectionner », coche des cadeaux puis « Ranger dans un dossier ».' : items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
+      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}${canEdit && !selOn && items.length > 1 ? '<button class="btn small" data-act="sel-start" style="margin-right:auto">Sélectionner</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      ${fold ? foldHead(fold, isCreator) : ''}
+      ${shown.length || fview && folders.length ? `<div class="items">${fview ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
+        : `<div class="card empty">${ICONS.gift}<p>${fview ? 'Aucun dossier pour l’instant.<br>Appuie sur « Sélectionner » (ou reste appuyé sur un cadeau), coche-en plusieurs, puis « Dossier… ».' : fold ? 'Ce dossier est vide. Dans la liste, appuie sur « Sélectionner », coche des cadeaux puis « Ranger dans un dossier ».' : items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
       ${canEdit && !lotOn && !selOn ? `<button class="fab add" data-act="add-menu" aria-label="Ajouter : photo, lien ou note">${ICONS.plus}<span>Ajouter</span></button>` : ''}
-      ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button><button class="btn small" id="selFold" data-act="fold-pick">Dossier…</button><button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
+      ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button>${isCreator ? '<button class="btn small" id="selFold" data-act="fold-pick">Dossier…</button>' : ''}<button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
     if (lotOn) lotSync();
@@ -1470,13 +1473,15 @@
   /* ---- Dossiers : on range des cadeaux d'une même liste (parfums, PC…) sous une tuile avec les images empilées ---- */
   function foldTile(f, items, resBy, isOwner) {
     const inside = items.filter((i) => i.folder_id === f.id);
-    const pics = inside.filter((i) => safeUrl(i.image_url)).slice(0, 3);
-    const stack = pics.length ? pics.map((i, k) => `<img class="fimg f${k}" src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).reverse().join('') : `<span class="fempty">${ICONS.gift}</span>`;
+    const rank = (i) => (prio(i) || 0);
+    const top = [...inside].sort((a, b) => rank(b) - rank(a)).slice(0, 3);
+    const img = (i, k) => safeUrl(i.image_url) ? `<img class="fimg f${k}" src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="fimg f${k} fnone">${ICONS.gift}</span>`;
+    const stack = top.length ? top.map(img).reverse().join('') : `<span class="fempty">${ICONS.gift}</span>`;
     const taken = !isOwner ? inside.filter((i) => resBy.has(i.id)).length : 0;
-    return `<button class="item fold" data-act="fold-open" data-id="${f.id}" aria-label="Dossier ${esc(f.title)}"><div class="fpic">${stack}</div><div class="fbody"><strong>${esc(f.title)}</strong><small>${inside.length} cadeau${inside.length > 1 ? 'x' : ''}${!isOwner && inside.length ? ` · ${taken}/${inside.length} pris` : ''}</small></div></button>`;
+    return `<button class="item fold" data-act="fold-open" data-id="${f.id}" aria-label="Dossier ${esc(f.title)}"><div class="fpic"><div class="fback"></div>${stack}<div class="ffront"></div></div><div class="fbody"><strong>${esc(f.title)}</strong><small>${inside.length} cadeau${inside.length > 1 ? 'x' : ''}${!isOwner && inside.length ? ` · ${taken}/${inside.length} pris` : ''}</small></div></button>`;
   }
   function foldHead(f, canEdit) {
-    return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Toute la liste</button><strong>${esc(f.title)}</strong>${canEdit ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
+    return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Dossiers</button><strong>${esc(f.title)}</strong>${isCreator ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
   }
   async function foldCreate(name, ids, el) {
     if (!ids.length) return;
@@ -2784,7 +2789,8 @@
       <p>Avec « Continuer avec Google », l’appli reçoit seulement ton e-mail, ton nom et ta photo de profil. <a href="confidentialite.html" target="_blank" rel="noopener">Version complète en ligne</a></p>
       <h3 class="news-date">Propriété</h3>
       <p>Le nom, le logo et l’application Gratitude appartiennent à Isara. © 2026 Isara, tous droits réservés.</p>`),
-    chip: (el) => { ui.bucket = el.dataset.b; ui.limit = 30; paintList(); },
+    chip: (el) => { ui.bucket = el.dataset.b; if (el.dataset.b === 'all') { ui.folder = null; ui.fview = false; } ui.limit = 30; paintList(); },
+    'fold-view': () => { ui.fview = true; ui.folder = null; ui.bucket = 'all'; ui.q = ''; ui.limit = 30; paintList(); },
     'more-items': () => { ui.limit += 40; paintList(); },
     'fold-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Coche les cadeaux à ranger, puis appuie sur « Dossier… »', 4000); },
     'sel-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
@@ -3177,7 +3183,7 @@
     },
     'hist-open': () => { location.hash = '#/historique'; },
     'fold-open': (el) => { ui.folder = el.dataset.id; ui.bucket = 'all'; ui.q = ''; ui.limit = 30; paintList(); window.scrollTo({ top: 0 }); },
-    'fold-close': () => { ui.folder = null; paintList(); window.scrollTo({ top: 0 }); },
+    'fold-close': () => { ui.folder = null; ui.fview = true; paintList(); window.scrollTo({ top: 0 }); },
     'fold-pick': () => {
       const S = ui.sel; if (!S || !S.ids.size) return;
       const fs = (cur.folders || []);
@@ -3361,6 +3367,26 @@
     logout: async () => { await pushDetach().catch(() => {}); await sb.auth.signOut(); me = null; profile = null; cur = null; location.hash = '#/'; route(); }
   };
 
+  // Appui long sur un cadeau de sa liste : démarre la sélection avec ce cadeau coché.
+  (() => {
+    let timer = null, sx = 0, sy = 0, fired = false;
+    const stop = () => { clearTimeout(timer); timer = null; };
+    document.addEventListener('pointerdown', (e) => {
+      const card = e.target.closest && e.target.closest('article.item[data-id]');
+      if (!card || !cur || !cur.canEdit || ui.sel || ui.lot || e.target.closest('button, select, input')) return;
+      fired = false; sx = e.clientX; sy = e.clientY; stop();
+      timer = setTimeout(() => {
+        fired = true; timer = null;
+        ui.sel = { listId: cur.list.id, ids: new Set([card.dataset.id]) };
+        try { navigator.vibrate && navigator.vibrate(15); } catch { /* sans effet */ }
+        paintList();
+      }, 500);
+    });
+    document.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) stop(); });
+    ['pointerup', 'pointercancel', 'scroll'].forEach((t) => document.addEventListener(t, stop, true));
+    document.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+    document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('article.item[data-id]') && cur && cur.canEdit) e.preventDefault(); });
+  })();
   document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('form.qa'); if (f) { e.preventDefault(); quickAdd(f); } });
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
