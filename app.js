@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.105';
+  const APP_VERSION = '0.106';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2177,7 +2177,7 @@
       if (px(i) > 0) p.cands.push({ ...i, price: px(i) }); else p.noPrice++;
     });
     // suivi : mes réservations (+ étape enregistrée pour chacune)
-    const mineRes = await q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, list:list_id(id, title, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => []);
+    const mineRes = await q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, store, list:list_id(id, title, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => []);
     const gts = await q(sb.from('gift_tracking').select('*').eq('user_id', me.id)).catch(() => []);
     const cust = await q(sb.from('gift_custom').select('*').eq('user_id', me.id).order('created_at')).catch(() => []);
     bud.track = { rows: mineRes.filter((r) => r.it), gt: new Map(gts.map((g) => [g.item_id, g])), custom: cust };
@@ -2194,7 +2194,7 @@
   function trackRows() {
     const T = bud.track || { rows: [], gt: new Map(), custom: [] };
     return [
-      ...T.rows.map((r) => ({ key: r.it.id, who: trkWho(r.it), title: r.it.title, img: r.it.image_url, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) })),
+      ...T.rows.map((r) => ({ key: r.it.id, who: trkWho(r.it), title: r.it.title, img: r.it.image_url, store: r.it.store, price: r.it.price, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) })),
       ...(T.custom || []).map((c) => ({ key: 'c:' + c.id, who: c.person, title: c.title, img: null, st: c.stage, g: c, custom: true })),
     ];
   }
@@ -2205,11 +2205,15 @@
     const by = new Map();
     shown.forEach((r) => { (by.get(r.who) || by.set(r.who, []).get(r.who)).push(r); });
     const chips = [['all', 'Tous', rows.length], ...TRK.map(([k, l]) => [k, l, rows.filter((r) => r.st === k).length])].filter(([k, , n]) => k === 'all' || n || f === k);
-    const tile = (r) => `<button type="button" class="ttile st-${r.st}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}">${r.img && safeUrl(r.img) ? `<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="tnm">${esc(r.title)}</span>`}<i class="tv"></i><span class="tb">${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? `<small>${esc(etaText(r.g))}</small>` : ''}</span></button>`;
+    const band = (r) => `<i class="tv"></i><span class="tb">${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? `<small>${esc(etaText(r.g))}</small>` : ''}</span>`;
+    // cadeau de l'appli : même carte que dans les listes, en plus petit ; cadeau saisi à la main : pastille
+    const tile = (r) => r.custom
+      ? `<button type="button" class="tpill st-${r.st}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}"><span class="tpn">${esc(r.title)}</span><em>${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? ' · ' + esc(etaText(r.g).replace('arrive ', '')) : ''}</em></button>`
+      : `<button type="button" class="item tcard st-${r.st}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}"><span class="pic">${r.img && safeUrl(r.img) ? `<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${band(r)}${r.price ? `<span class="pill">${eur(r.price)}</span>` : ''}</span><span class="body">${r.store ? `<span class="meta">${esc(r.store)}</span>` : ''}<h3>${esc(r.title)}</h3></span></button>`;
     const add = '<button type="button" class="btn small" data-act="trk-add" style="margin-bottom:12px">+ Ajouter un cadeau (hors appli)</button>';
     const body = !rows.length ? `${add}<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici. Tu peux aussi ajouter à la main un cadeau pour quelqu’un qui n’a pas l’appli. Seule toi le vois.</p>`
       : `${add}<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
-      ${[...by.entries()].map(([name, rs]) => { const ok = rs.filter((r) => r.st === 'livre' || r.st === 'emballe').length; return `<div class="trk-who"><strong>${esc(name)}</strong>${ok ? `<span class="trk-ok">✓ ${ok} livré${ok > 1 ? 's' : ''}</span>` : ''}</div><div class="trk-grid">${rs.map(tile).join('')}</div>`; }).join('') || '<p class="muted">Rien à cette étape.</p>'}`;
+      ${[...by.entries()].map(([name, rs]) => { const ok = rs.filter((r) => r.st === 'livre' || r.st === 'emballe').length; return `<div class="trk-who"><strong>${esc(name)}</strong>${ok ? `<span class="trk-ok">✓ ${ok} livré${ok > 1 ? 's' : ''}</span>` : ''}</div><div class="trk-grid">${rs.filter((r) => !r.custom).map(tile).join('')}</div>${rs.some((r) => r.custom) ? `<div class="trk-pills">${rs.filter((r) => r.custom).map(tile).join('')}</div>` : ''}`; }).join('') || '<p class="muted">Rien à cette étape.</p>'}`;
     return `${body}<p class="hint" style="margin-top:14px">🔒 Privé : seule toi vois cette page.</p>`;
   }
   // carte d'entrée dans l'onglet Budget : ouvre la page dédiée

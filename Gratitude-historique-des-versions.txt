@@ -78,6 +78,9 @@ Suivi des cadeaux : page dédiée au lieu d'un tiroir.
 0.104 - 19 déc. 2026
 Suivi : ajout de cadeaux hors appli (table gift_custom), tuiles plus petites.
 
+0.106 - 19 déc. 2026
+Suivi : cartes identiques aux listes, pastilles pour les cadeaux hors appli.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

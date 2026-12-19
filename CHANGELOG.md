@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.106 — 2026-12-19 — Suivi : cartes comme dans les listes
+- Cadeaux de l'appli : même carte que dans les listes (prix, boutique, titre), en plus petit, avec bandeau d'étape
+- Cadeaux ajoutés à la main : pastilles avec l'étape
+
 ## 0.105 — 2026-12-19 — Liens Youpili remplacés par ceux des boutiques
 ### Nouveautés
 - Un bandeau propose de remplacer les liens Youpili d'une liste par ceux des boutiques, d'un seul clic ; l'ancien lien est conservé.

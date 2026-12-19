@@ -1150,3 +1150,24 @@ html, body { touch-action: manipulation; }
 .lfbar .btn { justify-self: start; }
 .lfbar .lfbroke { opacity: .75; }
 .item .lftag { margin: 4px 0 0; padding: 3px 10px; border: 0; border-radius: 999px; background: #fff0cc; color: #6b4300; font-weight: 700; font-size: .72rem; cursor: pointer; }
+
+/* Suivi : cartes comme dans les listes (plus petites) + pastilles pour les cadeaux saisis à la main */
+.tcard { text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 6px; border-radius: 16px; width: 100%; }
+.tcard .pic { border-radius: 11px; }
+.tcard .pill { left: 5px; bottom: 5px; font-size: .72rem; padding: 3px 8px; }
+.tcard .body { padding: 6px 4px 2px; }
+.tcard h3 { font-size: .74rem; line-height: 1.2; }
+.tcard .meta { font-size: .58rem; }
+.tcard .tv { position: absolute; inset: 0; }
+.tcard .tb { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-weight: 700; font-size: .66rem; padding: 5px 2px; line-height: 1.2; color: #fff; }
+.tcard .tb small { display: block; font-weight: 500; font-size: .56rem; }
+.tcard.st-reserve .tv { background: rgba(232, 120, 43, .38); } .tcard.st-reserve .tb { background: rgba(232, 120, 43, .94); }
+.tcard.st-paye .tv { background: rgba(55, 138, 221, .34); } .tcard.st-paye .tb { background: rgba(55, 138, 221, .94); }
+.tcard.st-livraison .tv { background: rgba(242, 194, 48, .42); } .tcard.st-livraison .tb { background: rgba(242, 194, 48, .96); color: #412402; }
+.tcard.st-livre .tv { background: rgba(63, 163, 77, .36); } .tcard.st-livre .tb { background: rgba(63, 163, 77, .94); }
+.tcard.st-emballe .tv { background: rgba(127, 107, 216, .36); } .tcard.st-emballe .tb { background: rgba(127, 107, 216, .94); }
+.trk-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tpill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; border: 0; font: inherit; cursor: pointer; border-radius: 999px; padding: 9px 8px 9px 16px; background: var(--soft, #f1e3cf); color: var(--strong, #7a3a2a); font-weight: 700; font-size: .85rem; }
+.tpill .tpn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpill em { font-style: normal; font-weight: 700; font-size: .7rem; color: #fff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.tpill.st-reserve em { background: #e8782b; } .tpill.st-paye em { background: #378add; } .tpill.st-livraison em { background: #f2c230; color: #412402; } .tpill.st-livre em { background: #3fa34d; } .tpill.st-emballe em { background: #7f6bd8; }
