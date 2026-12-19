@@ -8,6 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.83 — 2026-12-19 — Dossiers plus simples
+### Nouveautés
+- Les dossiers s'ouvrent (correction d'un plantage)
+- La vue « Dossiers » montre aussi les cadeaux hors dossier
+- Le filtre « Dossiers » n'apparaît que s'il existe des dossiers (facultatif)
+- Images de dossier sans carte blanche
+- La rangée de filtres garde sa position
+
 ## 0.82 — 2026-12-19 — Dossiers dans les listes
 ### Nouveautés
 - On peut ranger des cadeaux d'une même liste dans des dossiers (parfums, PC…). Dans les filtres d'une liste, « Tous » montre la liste entière et « Dossiers » montre les dossiers créés ; un appui sur un dossier l'ouvre, avec tri et filtres à l'intérieur.

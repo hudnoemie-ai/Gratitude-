@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.82';
+  const APP_VERSION = '0.83';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -328,6 +328,13 @@
       { t: 'Remplir une liste à deux (ou plus)', p: 'Dans une de tes listes, touche le bouton « Partager » et invite quelqu’un de tes groupes. Quand la personne accepte, vous ajoutez, modifiez et supprimez les idées ensemble : voyage, sorties, week-end…' },
       { t: 'Qui a ajouté quoi', p: 'Sur une liste à plusieurs, chaque idée ajoutée par quelqu’un d’autre indique « Ajouté par … ». Tu es prévenu quand une nouvelle idée arrive.' },
       { t: 'Toi seul décides', p: 'Seul le créateur de la liste invite, retire quelqu’un ou supprime la liste. Chacun peut la quitter quand il veut.' }
+    ] },
+    { id: '2026-12-19c', big: false, date: '19 décembre 2026', title: 'Dossiers : plus simples', items: [
+      { t: 'Les dossiers s’ouvrent', p: 'Toucher un dossier l’ouvre enfin et montre ses cadeaux. Le bouton « ‹ Dossiers » ramène à la vue d’ensemble.' },
+      { t: 'Dossiers + cadeaux seuls', p: 'La vue « Dossiers » montre les dossiers, puis tous les cadeaux qui ne sont rangés nulle part. Rien ne disparaît.' },
+      { t: 'Facultatif', p: 'Les dossiers ne sont qu’un coup de main pour regrouper : tant qu’il n’y en a pas, le filtre « Dossiers » n’apparaît pas. Tu peux ne jamais en créer.' },
+      { t: 'Même fond que « Tous »', p: 'Les images dans un dossier n’ont plus de carte blanche : elles gardent le fond de la liste, comme ailleurs.' },
+      { t: 'Filtres qui restent en place', p: 'Quand tu choisis un filtre, la rangée ne revient plus au début : elle reste là où tu l’as laissée.' }
     ] },
     { id: '2026-12-19b', big: false, date: '19 décembre 2026', title: 'Dossiers et listes plus sobres', items: [
       { t: 'Dossiers en photos', p: 'Un dossier montre ses cadeaux en éventail sur fond bleu, avec une poche devant. Le titre est écrit une seule fois, sous la tuile. Pour en créer un : « + Dossier » à côté de « Sélectionner ».' },
@@ -1420,6 +1427,7 @@
   function paintList() {
     if (!cur) return;
     const { list, items, res, isOwner, canEdit, isCreator } = cur;
+    const flScroll = ui.limitFor === list.id ? (document.querySelector('.filters')?.scrollLeft || 0) : 0; // la rangée de filtres reste là où on l'a mise
     if (ui.limitFor !== list.id) { ui.limitFor = list.id; ui.limit = 30; ui.lot = null; ui.sel = null; ui.folder = null; ui.fview = false; }
     const folders = cur.folders || [], fold = folders.find((f) => f.id === ui.folder) || null, inF = new Set(folders.map((f) => f.id));
     if (!fold) ui.folder = null;
@@ -1434,11 +1442,11 @@
     const v = shell({ title: list.title, back: '#/', actions: (canEdit && !isFor(list) ? `<button class="icon-btn" data-act="share" aria-label="Partager la liste">${ICONS.users}</button>` : '') + (isCreator ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '') });
     const taken = new Set([...resBy.keys(), ...(cur.pots || []).filter((p) => p.state === 'open').map((p) => p.item_id)]);
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = fview ? [] : sortItems(scoped.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q)));
+    const shown = sortItems((fview ? scoped.filter((i) => !i.folder_id || !inF.has(i.folder_id)) : scoped).filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q))); // vue « Dossiers » : les dossiers, puis les cadeaux qui n'en font pas partie
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: scoped.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || c.k === ui.bucket || c.n > 0)
       .map((c) => c.k === 'all'
-        ? `<button class="chip ${ui.bucket === 'all' && !fold && !fview ? 'on' : ''}" data-act="chip" data-b="all">Tous · ${items.length}</button>${folders.length || isCreator ? `<button class="chip ${fold || fview ? 'on' : ''}" data-act="fold-view">Dossiers${folders.length ? ' · ' + folders.length : ''}</button>` : ''}`
+        ? `<button class="chip ${ui.bucket === 'all' && !fold && !fview ? 'on' : ''}" data-act="chip" data-b="all">Tous · ${items.length}</button>${folders.length ? `<button class="chip ${fold || fview ? 'on' : ''}" data-act="fold-view">Dossiers${folders.length ? ' · ' + folders.length : ''}</button>` : ''}`
         : `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
     const searchBar = '';
     const sub = isOwner
@@ -1466,6 +1474,7 @@
       ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button>${isCreator ? '<button class="btn small" id="selFold" data-act="fold-pick">Dossier…</button>' : ''}<button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
+    if (flScroll) { const fl = v.querySelector('.filters'); if (fl) fl.scrollLeft = flScroll; }
     if (lotOn) lotSync();
     if (selOn) selSync();
   }
@@ -1475,13 +1484,13 @@
     const inside = items.filter((i) => i.folder_id === f.id);
     const rank = (i) => (prio(i) || 0);
     const top = [...inside].sort((a, b) => rank(b) - rank(a)).slice(0, 3);
-    const img = (i, k) => safeUrl(i.image_url) ? `<img class="fimg f${k}" src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="fimg f${k} fnone">${ICONS.gift}</span>`;
+    const img = (i, k) => safeUrl(i.image_url) ? `<span class="fimg f${k}"><img src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>` : `<span class="fimg f${k} fnone">${ICONS.gift}</span>`;
     const stack = top.length ? top.map(img).reverse().join('') : `<span class="fempty">${ICONS.gift}</span>`;
     const taken = !isOwner ? inside.filter((i) => resBy.has(i.id)).length : 0;
     return `<button class="item fold" data-act="fold-open" data-id="${f.id}" aria-label="Dossier ${esc(f.title)}"><div class="fpic"><div class="fback"></div>${stack}<div class="ffront"></div></div><div class="fbody"><strong>${esc(f.title)}</strong><small>${inside.length} cadeau${inside.length > 1 ? 'x' : ''}${!isOwner && inside.length ? ` · ${taken}/${inside.length} pris` : ''}</small></div></button>`;
   }
   function foldHead(f, canEdit) {
-    return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Dossiers</button><strong>${esc(f.title)}</strong>${isCreator ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
+    return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Dossiers</button><strong>${esc(f.title)}</strong>${canEdit ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
   }
   async function foldCreate(name, ids, el) {
     if (!ids.length) return;
