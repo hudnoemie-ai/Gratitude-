@@ -8,6 +8,9 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.109 — 2026-12-19 — Recherche dans les listes
+- Barre de recherche en haut de chaque liste : titre, boutique ou note
+
 ## 0.108 — 2026-12-19 — Cadeau retiré : le suivi est gardé
 ### Nouveautés
 - Quand on retire d'une liste un cadeau déjà réservé, il disparaît de la liste mais reste dans le suivi de la personne qui l'avait réservé, avec la mention « Retiré de la liste ».

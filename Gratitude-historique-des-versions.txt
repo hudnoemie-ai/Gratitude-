@@ -84,6 +84,9 @@ Suivi : cartes identiques aux listes, pastilles pour les cadeaux hors appli.
 0.107 - 19 déc. 2026
 Bilan et Historique retirés de l'onglet Budget (restent dans les Réglages).
 
+0.109 - 19 déc. 2026
+Recherche de cadeaux dans une liste.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

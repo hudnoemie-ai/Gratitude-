@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.108';
+  const APP_VERSION = '0.109';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1533,6 +1533,7 @@
     const lfBroke = canEdit && !fold && !fview && !selOn ? items.filter((i) => i.link_state === 'broken').length : 0;
     const lfBar = lfProp.length || lfBroke ? `<div class="lfbar">${lfProp.length ? `<p><b>${lfProp.length} lien${lfProp.length > 1 ? 's' : ''} Youpili</b> ${lfProp.length > 1 ? 'peuvent' : 'peut'} être remplacé${lfProp.length > 1 ? 's' : ''} par ${lfProp.length > 1 ? 'ceux' : 'celui'} de la boutique. Le produit reste le même.</p><button class="btn small primary" data-act="linkfix-apply">Remplacer</button>` : ''}${lfBroke ? `<p class="lfbroke">${lfBroke} cadeau${lfBroke > 1 ? 'x ont' : ' a'} un lien qui ne marche plus : cherche « Lien à remplacer » sur les cartes.</p>` : ''}</div>` : '';
     v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}${lfBar}
+      ${items.length > 1 && !fview ? `<label class="searchbar">${ICONS.search}<input id="itemSearch" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Rechercher un cadeau…" aria-label="Rechercher un cadeau" value="${esc(ui.q || '')}"></label>` : ''}
       ${items.length && !fview ? `${foldRow}<div class="filters">${chips}</div>
       <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${shown.length || fview && folders.length ? `<div class="items">${fview ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
