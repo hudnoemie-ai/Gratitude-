@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.99';
+  const APP_VERSION = '0.100';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,11 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19i', big: false, date: '19 décembre 2026', title: 'Prix à jour, soldes et ruptures', items: [
+      { t: 'Le prix suit le site', p: 'Chaque nuit, l’appli relit le lien de tes cadeaux. Si le prix a changé, la carte affiche le prix actuel. Ton prix de départ est gardé : il sert à repérer les baisses.' },
+      { t: 'Étiquette « Solde »', p: 'Quand le site affiche un prix barré, ou quand le prix passe sous celui que tu avais noté, la carte montre « Solde » avec l’ancien prix barré.' },
+      { t: 'Pas disponible pour le moment', p: 'Un cadeau en rupture sur le site a un bandeau sur sa photo. Il disparaît quand il revient en stock. Certains sites bloquent la lecture : leurs cartes restent comme avant.' }
+    ] },
     { id: '2026-12-19h', big: false, date: '19 décembre 2026', title: 'Partager : la même fiche que l’ajout manuel', items: [
       { t: 'Une seule fiche', p: 'Avec « Partager », tu choisis la liste puis tu arrives sur la fiche complète, déjà remplie (nom, prix, image) : priorité, dossier, note, tout se règle avant d’enregistrer.' },
       { t: 'Tu le vois tout de suite', p: 'Après l’ajout, la liste s’affiche en vue « Tous », triée par « Plus récents » : le cadeau est tout en haut.' }
@@ -1311,16 +1316,24 @@
 
   /* ------------------------------------------------------------ une liste */
   const num = (p) => (p == null ? null : Number(p));
+  /* Suivi des prix : la nuit, le serveur relit les liens et note le prix du site, le prix barré et la rupture (colonnes live_*). */
+  const liveOf = (it) => {
+    const out = it.live_stock === 'out', lp = it.live_price != null ? Number(it.live_price) : null, own = num(it.price);
+    let was = null;
+    if (lp != null) { if (it.live_was != null && Number(it.live_was) > lp) was = Number(it.live_was); else if (own != null && lp < own * 0.98) was = own; }
+    return { out, cur: lp != null ? lp : own, was: out ? null : was };
+  };
+  const px = (it) => liveOf(it).cur;
   const BUCKETS = [
     ['all', 'Tous', () => true],
     ['res', 'Réservés', (i, taken) => taken.has(i.id)],
     ['fav', '♥ Priorités', (i) => prio(i) > 0],
     ['top', '♥♥♥ Indispensables', (i) => prio(i) === 3],
-    ['u20', '< 20 €', (i) => num(i.price) != null && num(i.price) < 20],
-    ['b20', '20–50 €', (i) => num(i.price) != null && num(i.price) >= 20 && num(i.price) < 50],
-    ['b50', '50–100 €', (i) => num(i.price) != null && num(i.price) >= 50 && num(i.price) < 100],
-    ['o100', '100 € et +', (i) => num(i.price) != null && num(i.price) >= 100],
-    ['none', 'Sans prix', (i) => num(i.price) == null]
+    ['u20', '< 20 €', (i) => px(i) != null && px(i) < 20],
+    ['b20', '20–50 €', (i) => px(i) != null && px(i) >= 20 && px(i) < 50],
+    ['b50', '50–100 €', (i) => px(i) != null && px(i) >= 50 && px(i) < 100],
+    ['o100', '100 € et +', (i) => px(i) != null && px(i) >= 100],
+    ['none', 'Sans prix', (i) => px(i) == null]
   ];
   const prio = (i) => (i.priority != null ? i.priority : i.favorite ? 3 : 0);
   const PRIO_LABEL = ['', 'J’aime bien', 'J’aimerais vraiment', 'Je ne peux pas vivre sans'];
@@ -1331,7 +1344,7 @@
   function sortItems(arr) {
     const byNew = (a, b) => (a.created_at < b.created_at ? 1 : -1);
     const price = (a, b, dir) => {
-      const pa = num(a.price), pb = num(b.price);
+      const pa = px(a), pb = px(b);
       if (pa == null && pb == null) return byNew(a, b);
       if (pa == null) return 1;
       if (pb == null) return -1;
@@ -1347,9 +1360,10 @@
   function itemCard(it, r, isOwner, canEdit, lot, sel) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
+    const lv = liveOf(it);
     const inFold = !!it.folder_id && !ui.folder && (cur?.folders || []).some((f) => f.id === it.folder_id);
     const selc = '';
-    const inner = `<div class="pic ${selc ? 'hs' : ''}">${selc}${inFold ? `<span class="infold" title="Dans un dossier">${ICONS.folder}</span>` : ''}${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
+    const inner = `<div class="pic ${selc ? 'hs' : ''}">${selc}${inFold ? `<span class="infold" title="Dans un dossier">${ICONS.folder}</span>` : ''}${img}${lv.out ? '<span class="soldout">Pas disponible pour le moment</span>' : ''}${lv.was != null ? '<span class="salebadge">Solde</span>' : ''}${lv.cur != null ? `<span class="pill">${eur(lv.cur)}${lv.was != null ? `<s>${eur(lv.was)}</s>` : ''}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
       <div class="body">${(() => { const bits = [it.store, it.concert_place === 'fosse' ? 'Fosse' : it.concert_place === 'gradin' ? 'Gradin' : ''].filter(Boolean); const by = (cur?.editors || []).some((e) => e.status === 'accepted') && it.added_by && (it.added_by === me.id ? profile?.first_name : cur.names?.[it.added_by]) ? 'Ajouté par ' + (it.added_by === me.id ? profile.first_name : cur.names[it.added_by]) : ''; return (bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : '') + (by ? `<div class="meta by">${esc(by)}</div>` : ''); })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
@@ -1386,13 +1400,13 @@
       ? `<button class="btn small block lotbtn" data-act="lot-toggle" data-id="${it.id}">Ajouter au lot</button>`
       : `${top}<div class="icons">${icons}</div>`;
     const cs = isOwner || (r && !potRow) || !potRow ? [] : (cur?.con || []).filter((c) => c.item_id === it.id);
-    const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
+    const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = px(it);
     const pot = !cs.length ? '' : potRow.state === 'closed'
       ? `<button class="pot done" data-act="pot" data-id="${it.id}"><small>Cagnotte clôturée · ${eur(got)} réunis${pr && got < pr ? `<br>Reste ${eur(pr - got)} à la charge de celui qui achète` : ''}</small></button>`
       : `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>`;
     const waiting = potOpen && !isOwner && potRow.by_user !== me.id && !(cur.myResp?.has(it.id)) && !(cur.con || []).some((c) => c.item_id === it.id && c.user_id === me.id);
     const wv = waiting ? `<button class="wpill on-card" data-act="pot" data-id="${it.id}">${WAVE}Demande de cagnotte : réponds</button>` : '';
-    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${r && !isOwner ? 'taken' : ''} ${ui.hlItem === it.id ? 'bhl' : ''}" data-id="${it.id}" ${selable ? 'data-act="sel-toggle"' : ''} data-price="${it.price != null ? it.price : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
+    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${lv.out ? 'out' : ''} ${r && !isOwner ? 'taken' : ''} ${ui.hlItem === it.id ? 'bhl' : ''}" data-id="${it.id}" ${selable ? 'data-act="sel-toggle"' : ''} data-price="${lv.cur != null ? lv.cur : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
   }
 
   async function viewList(id, quiet) {
@@ -1496,8 +1510,8 @@
       : `<div class="row"><span class="badge">${ICONS.user}${isFor(list) ? `Pour ${esc(forWho(list) || '?')}${canEdit ? '' : ' · par ' + esc(list.owner?.first_name || '?')}` : 'Liste de ' + esc(list.owner?.first_name || '?')}</span>${list.occasion ? `<small>${esc(list.occasion)}</small>` : ''}${isFor(list) ? '' : `<button class="btn small fiche-btn" data-act="fiche">${ICONS.card} Voir sa fiche</button>`}</div>${isFor(list) ? `<p class="hint">${list.for_user_id ? `${esc(list.subj?.first_name || 'La personne')} ne voit pas cette liste. Les réservations sont visibles par tous les invités.` : `Liste pour ${esc(list.for_name)}, qui n’a pas de compte. ${list.visibility === 'private' ? 'Toi seul(e) la vois et tes réservations comptent dans ton budget.' : 'Les réservations sont visibles par tous ceux qui voient la liste : ne la partage pas avec ' + esc(list.for_name) + '.'}`}</p>` : ''}${(() => {
         const taken = res.filter((r) => r.user_id === me.id).map((r) => items.find((i) => i.id === r.item_id)).filter(Boolean);
         if (!taken.length) return '';
-        const total = taken.reduce((s, i) => s + (num(i.price) || 0), 0);
-        const noPrice = taken.filter((i) => num(i.price) == null).length;
+        const total = taken.reduce((s, i) => s + (px(i) || 0), 0);
+        const noPrice = taken.filter((i) => px(i) == null).length;
         return `<p class="hint">Ton budget sur cette liste : <b>${eur(total)}</b> pour ${taken.length} cadeau${taken.length > 1 ? 'x' : ''} réservé${taken.length > 1 ? 's' : ''}${noPrice ? ` (${noPrice} sans prix)` : ''}.</p>`;
       })()}`;
     v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}
@@ -2098,7 +2112,7 @@
     const base = chosen.map((p) => {
       const c = bnorm(bset().people[p.id]);
       const rg = rangeOf(c);
-      const already = p.mine.reduce((a, i) => a + (num(i.price) || 0), 0);
+      const already = p.mine.reduce((a, i) => a + (px(i) || 0), 0);
       const cap = rg.hi - already;
       const floor = Math.max(0, rg.lo - already);
       const cands = p.cands.filter((i) => i.price <= cap && !banned.has(i.id));
@@ -2146,7 +2160,7 @@
       const by = byItem.get(i.id);
       if (by === me.id) { p.mine.push(i); return; }
       if (by) return;
-      if (num(i.price) > 0) p.cands.push({ ...i, price: num(i.price) }); else p.noPrice++;
+      if (px(i) > 0) p.cands.push({ ...i, price: px(i) }); else p.noPrice++;
     });
     bud.events = await q(sb.from('events').select('id, title, event_date').gte('event_date', new Date().toISOString().slice(0, 10)).order('event_date').limit(6)).catch(() => []);
     bud.data = { people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')) };
@@ -2210,7 +2224,7 @@
         const ok = new Set(np.cands.map((i) => i.id)), before = o.picks.length;
         o.p = np; o.picks = o.picks.filter((i) => ok.has(i.id));
         if (before && !o.picks.length) o.done = true;
-        o.already = np.mine.reduce((a, i) => a + (num(i.price) || 0), 0); o.spent = sumOf(o.picks);
+        o.already = np.mine.reduce((a, i) => a + (px(i) || 0), 0); o.spent = sumOf(o.picks);
       });
       t.planned = t.out.reduce((x, o) => x + o.already + o.spent, 0);
       t.spent = t.out.reduce((x, o) => x + o.spent, 0); t.already = t.out.reduce((x, o) => x + o.already, 0);
@@ -2255,10 +2269,10 @@
       const mine = resv.filter((r) => r.it && r.it.list?.owner_id === uid).map((r) => r.it);
       const done = new Set(hist.map((h) => h.title.toLowerCase()));
       const todo = mine.filter((i) => !done.has(String(i.title).toLowerCase()));
-      const total = todo.reduce((t, i) => t + (num(i.price) || 0), 0);
+      const total = todo.reduce((t, i) => t + (px(i) || 0), 0);
       const dd = pr.birthday ? daysToBirthday(pr.birthday) : null;
       const name = pr.first_name || '?';
-      const thumbs = (arr) => `<div class="thumbs">${arr.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}${num(i.price) != null ? `<b class="tprice">${eur(i.price)}</b>` : ''}</span><small>${esc(i.title)}</small></a>`).join('')}</div>`;
+      const thumbs = (arr) => `<div class="thumbs">${arr.map((i) => `<a class="thumb" href="#/list/${i.list_id}" aria-label="${esc(i.title)}"><span class="timg">${safeUrl(i.image_url) ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICONS.gift}${px(i) != null ? `<b class="tprice">${eur(i.price)}</b>` : ''}</span><small>${esc(i.title)}</small></a>`).join('')}</div>`;
       const v = shell({ title: name, back: '#/' });
       v.innerHTML = `
         <div class="card"><div class="row">${avatarHtml({ first_name: name, avatar_url: pr.avatar_url })}<div class="grow"><strong class="pname">${esc(name)}</strong>${pr.birthday ? `<small class="pgroups">Anniversaire : ${fmtDay(pr.birthday)}${dd != null ? ` · dans ${dd} jour${dd > 1 ? 's' : ''}` : ''}</small>` : ''}</div></div></div>
@@ -2276,7 +2290,7 @@
         ${lists.length ? `<div class="plists" style="margin-bottom:10px">${lists.map((l) => `<a class="pl" href="#/list/${l.id}">${esc(l.title)}${l.grp?.name ? ' · ' + esc(l.grp.name) : ''} <b>${l.items?.[0]?.count ?? 0}</b></a>`).join('')}</div>${ideas.length ? thumbs(ideas) : ''}` : '<div class="card empty"><p>Aucune liste partagée avec toi.</p></div>'}
 
         ${todo.length ? `<h2 class="section-title">Ce que tu as réservé pour ${esc(name)}</h2>
-        <div class="card">${todo.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${num(i.price) != null ? eur(i.price) : '—'}</b><button class="btn small" data-act="gh-done" data-id="${i.id}" data-t="${esc(i.title)}" data-price="${num(i.price) ?? ''}" data-occ="${esc(i.list?.title || '')}">Offert</button></div>`).join('')}
+        <div class="card">${todo.map((i) => `<div class="rrow"><a href="#/list/${i.list_id}">${esc(i.title)}</a><b>${px(i) != null ? eur(i.price) : '—'}</b><button class="btn small" data-act="gh-done" data-id="${i.id}" data-t="${esc(i.title)}" data-price="${px(i) ?? ''}" data-occ="${esc(i.list?.title || '')}">Offert</button></div>`).join('')}
         <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div></div>` : ''}
 
         <h2 class="section-title">Déjà offert par toi</h2>
@@ -2423,12 +2437,12 @@
   function reservationsHtml(resv) {
     const rows = resv.filter((r) => r.it);
     if (!rows.length) return '';
-    const total = rows.reduce((s, r) => s + (num(r.it.price) || 0), 0);
-    const noPrice = rows.filter((r) => num(r.it.price) == null).length;
+    const total = rows.reduce((s, r) => s + (px(r.it) || 0), 0);
+    const noPrice = rows.filter((r) => px(r.it) == null).length;
     const by = new Map();
     rows.forEach((r) => { const k = r.it.list?.for_name || r.it.list?.owner?.first_name || '?'; (by.get(k) || by.set(k, []).get(k)).push(r); });
     return `<details class="drawer resv"><summary><span>Mes cadeaux à offrir</span><em>${rows.length} · ${eur(total)}</em></summary><div class="dbody">
-      ${[...by.entries()].map(([name, rs]) => `<div class="rgroup"><strong>${esc(name)}</strong><span>${eur(rs.reduce((s, r) => s + (num(r.it.price) || 0), 0))}</span></div>${rs.map((r) => `<div class="rrow"><a href="#/list/${r.it.list?.id}">${esc(r.it.title)}</a><b>${num(r.it.price) != null ? eur(r.it.price) : '—'}</b><button class="icon-btn" data-act="unreserve" data-id="${r.item_id}" aria-label="Annuler">${ICONS.trash}</button></div>`).join('')}`).join('')}
+      ${[...by.entries()].map(([name, rs]) => `<div class="rgroup"><strong>${esc(name)}</strong><span>${eur(rs.reduce((s, r) => s + (px(r.it) || 0), 0))}</span></div>${rs.map((r) => `<div class="rrow"><a href="#/list/${r.it.list?.id}">${esc(r.it.title)}</a><b>${px(r.it) != null ? eur(r.it.price) : '—'}</b><button class="icon-btn" data-act="unreserve" data-id="${r.item_id}" aria-label="Annuler">${ICONS.trash}</button></div>`).join('')}`).join('')}
       <div class="rtotal"><span>Total</span><strong>${eur(total)}</strong></div>${noPrice ? `<small>${noPrice} cadeau${noPrice > 1 ? 'x' : ''} sans prix, non compté${noPrice > 1 ? 's' : ''}.</small>` : ''}
     </div></details>`;
   }
@@ -3076,7 +3090,7 @@
         return;
       }
       const cs = (cur.con || []).filter((c) => c.item_id === it.id);
-      const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = num(it.price);
+      const got = cs.reduce((t, c) => t + Number(c.amount), 0), pr = px(it);
       const mineC = cs.find((c) => c.user_id === me.id);
       const rest = pr ? Math.max(0, pr - got + (mineC ? Number(mineC.amount) : 0)) : 0;
       const mineNo = await q(sb.from('pot_declines').select('item_id').eq('item_id', it.id).eq('user_id', me.id)).then((r) => r.length > 0).catch(() => false);

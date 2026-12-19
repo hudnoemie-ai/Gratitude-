@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.100 — 2026-12-19 — Prix à jour, soldes et ruptures
+### Nouveautés
+- Chaque nuit, le serveur relit les liens des cadeaux : la carte affiche le prix actuel du site, avec « Solde » et l'ancien prix barré quand il baisse.
+- Un cadeau en rupture de stock sur le site porte le bandeau « Pas disponible pour le moment ».
+### Technique
+- Nouvelles colonnes live_price, live_was, live_stock sur les cadeaux, et fonction price-watch lancée chaque nuit.
+
 ## 0.99 — 2026-12-19 — Partager : la fiche complète
 ### Nouveautés
 - « Partager » : choix de la liste puis fiche complète préremplie (priorité, dossier, note)

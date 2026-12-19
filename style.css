@@ -1110,3 +1110,9 @@ html, body { touch-action: manipulation; }
 .foldlink:active { transform: scale(.985); }
 .item .infold { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--ink); display: grid; place-items: center; opacity: .85; box-shadow: 0 1px 4px rgba(8, 37, 103, .15); }
 .item .infold svg { width: 14px; height: 14px; }
+
+/* suivi des prix : étiquette Solde, ancien prix barré, bandeau de rupture */
+.item .pill s { font-weight: 600; font-size: .75rem; opacity: .55; margin-left: 6px; }
+.item .salebadge { position: absolute; left: 8px; bottom: 46px; z-index: 2; background: var(--blue); color: #fff; font-weight: 800; font-size: .66rem; letter-spacing: .07em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; }
+.item .soldout { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 2; background: rgba(8, 37, 103, .88); color: #fff; text-align: center; font-weight: 800; font-size: .8rem; line-height: 1.25; padding: 9px 12px; }
+.item.out .pimg, .item.out .pic > svg:not(.ico) { filter: grayscale(.9); opacity: .5; }
