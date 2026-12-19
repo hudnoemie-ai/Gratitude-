@@ -1105,7 +1105,7 @@ html, body { touch-action: manipulation; }
 .foldlink { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
 .foldlink svg { width: 20px; height: 20px; flex: none; }
 .foldlink span { flex: 1; }
-.foldlink small { background: var(--denim); color: var(--ink); border-radius: 999px; padding: 2px 9px; font-weight: 700; }
+.foldlink small { background: none; color: var(--ink); opacity: .55; padding: 0; font-weight: 600; font-size: .95rem; }
 .foldlink i { font-style: normal; font-size: 1.4rem; line-height: 1; opacity: .5; }
 .foldlink:active { transform: scale(.985); }
 .item .infold { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--ink); display: grid; place-items: center; opacity: .85; box-shadow: 0 1px 4px rgba(8, 37, 103, .15); }

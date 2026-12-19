@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.93 — 2026-12-19 — Bouton Dossiers plus discret
+### Correctifs
+- Le nombre de dossiers n'est plus dans une pastille colorée, qui faisait penser à une notification : c'est un simple chiffre gris.
+
 ## 0.92 — 2026-12-19 — Dossiers sur leur propre page
 ### Nouveautés
 - Les dossiers ont leur propre page : un bouton « Dossiers » en haut de la liste ouvre les tuiles, et chaque dossier s'ouvre sur une page avec ses filtres et sa flèche de retour.
