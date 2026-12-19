@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.87';
+  const APP_VERSION = '0.88';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1444,11 +1444,11 @@
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
     const shown = sortItems((fview ? scoped.filter((i) => !i.folder_id || !inF.has(i.folder_id)) : scoped).filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q))); // vue « Dossiers » : les dossiers, puis les cadeaux qui n'en font pas partie
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: scoped.filter((i) => fn(i, taken)).length }))
-      .filter((c) => c.k === 'all' || (!fold && !fview && (c.k === ui.bucket || c.n > 0)))
+      .filter((c) => c.k === 'all' || (!fview && (c.k === ui.bucket || c.n > 0)))
       .map((c) => c.k === 'all'
         ? `<button class="chip ${ui.bucket === 'all' && !fold && !fview ? 'on' : ''}" data-act="chip" data-b="all">Tous · ${items.length}</button>`
         : `<button class="chip ${ui.bucket === c.k ? 'on' : ''}" data-act="chip" data-b="${c.k}">${c.label} · ${c.n}</button>`).join('');
-    // Les dossiers ont leur propre pastille, sur une ligne à part ; dedans, plus de filtres de priorité ou de prix.
+    // Les dossiers ont leur propre pastille, sur une ligne à part ; dans la vue « Dossiers », pas de filtres de priorité ou de prix (ils reviennent dans un dossier).
     const foldRow = folders.length ? `<div class="filters fr2"><button class="chip ${fold || fview ? 'on' : ''}" data-act="fold-view">Dossiers · ${folders.length}</button></div>` : '';
     const searchBar = foldRow;
     const sub = isOwner

@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.88 — 2026-12-19 — Filtres dans un dossier
+### Correctifs
+- Quand on ouvre un dossier, les filtres de priorité et de prix sont de nouveau disponibles ; ils restent masqués seulement dans la vue « Dossiers ».
+
 ## 0.87 — 2026-12-19 — Filtres plus clairs avec les dossiers
 ### Nouveautés
 - Dans une liste qui contient des dossiers, « Dossiers » a sa pastille sur une ligne à part, sous « Tous » et les filtres de priorité et de prix.
