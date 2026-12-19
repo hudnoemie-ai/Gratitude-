@@ -66,6 +66,9 @@ Nouveautés : « Partager vers Gratitude » propose aussi les listes pour un pro
 0.98 - 19 déc. 2026
 Nouveautés : après un partage vers Gratitude, la fiche du cadeau s'ouvre pour régler priorité et note ; choix ou création d'un dossier à l'ajout.
 
+0.99 - 19 déc. 2026
+Nouveautés : « Partager » ouvre la fiche complète préremplie après le choix de la liste ; le cadeau ajouté apparaît en haut de la vue « Tous ».
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

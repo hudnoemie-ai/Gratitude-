@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.98';
+  const APP_VERSION = '0.99';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19h', big: false, date: '19 décembre 2026', title: 'Partager : la même fiche que l’ajout manuel', items: [
+      { t: 'Une seule fiche', p: 'Avec « Partager », tu choisis la liste puis tu arrives sur la fiche complète, déjà remplie (nom, prix, image) : priorité, dossier, note, tout se règle avant d’enregistrer.' },
+      { t: 'Tu le vois tout de suite', p: 'Après l’ajout, la liste s’affiche en vue « Tous », triée par « Plus récents » : le cadeau est tout en haut.' }
+    ] },
     { id: '2026-12-19g', big: false, date: '19 décembre 2026', title: 'Partager vers Gratitude : plus de listes', items: [
       { t: 'Un dossier à l’ajout', p: 'Dans la fenêtre « Partager » comme dans l’ajout manuel, tu peux ranger le cadeau dans un dossier existant ou en créer un nouveau, sans rien faire de plus. C’est facultatif.' },
       { t: 'La fiche s’ouvre toute seule', p: 'Après un ajout par « Partager », la fiche du cadeau s’ouvre pour régler tout de suite la priorité, la note, le prix…' },
@@ -1505,6 +1509,7 @@
       ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button>${isCreator ? '<button class="btn small" id="selFold" data-act="fold-pick">Dossier…</button>' : ''}<button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
+    if (ui.openAdd) { const pre = ui.openAdd; ui.openAdd = null; if (canEdit) setTimeout(() => openItemForm(null, pre), 200); }
     if (ui.openEdit) { const ne = cur.items.find((i) => i.id === ui.openEdit); ui.openEdit = null; if (ne && canEdit) setTimeout(() => openItemForm(ne), 200); }
     if (flScroll) { const fl = v.querySelector('.filters'); if (fl) fl.scrollLeft = flScroll; }
     if (lotOn) lotSync();
@@ -1622,14 +1627,14 @@
     go.disabled = !n;
   }
 
-  function openItemForm(item) {
+  function openItemForm(item, pre) {
     const listId = cur.list.id;
     const st = { image: item?.image_url || '', file: null };
     const CO = cur.list.kind === 'concerts';
     const place0 = item?.concert_place || '';
     const body = openModal(CO ? (item ? 'Modifier le concert' : 'Ajouter un concert') : item ? 'Modifier le cadeau' : 'Ajouter un cadeau', `
       <form id="itemForm">
-        <label>${CO ? 'Lien du concert (billetterie)' : 'Lien du produit'}<input name="url" type="url" inputmode="url" placeholder="Colle l’adresse de la page ici" value="${esc(item?.url || '')}"></label>
+        <label>${CO ? 'Lien du concert (billetterie)' : 'Lien du produit'}<input name="url" type="url" inputmode="url" placeholder="Colle l’adresse de la page ici" value="${esc(item?.url || pre?.url || '')}"></label>
         <p class="spinner" id="metaState"></p>
         <div class="preview" id="pv"></div>
         <div class="btn-row">
@@ -1637,7 +1642,7 @@
           <button type="button" class="btn small" id="noImage">Retirer l’image</button>
           <input type="file" id="photoIn" accept="image/*" hidden>
         </div>
-        <label>${CO ? 'Groupe ou événement' : 'Nom du cadeau'}<input name="title" required maxlength="160" value="${esc(item?.title || '')}"></label>
+        <label>${CO ? 'Groupe ou événement' : 'Nom du cadeau'}<input name="title" required maxlength="160" value="${esc(item?.title || (pre?.url ? '' : pre?.title) || '')}"></label>
         <div class="two">
           <label>${CO ? 'Prix de la place (€)' : 'Prix (€)'}<input name="price" inputmode="decimal" placeholder="25" value="${item?.price ?? ''}"></label>
           <label>${CO ? 'Ville' : 'Magasin'}<input name="store" ${CO ? 'placeholder="Lyon, Nantes…"' : ''} value="${esc(item?.store || '')}"></label>
@@ -1688,9 +1693,10 @@
         if (!f.elements.price.value.trim() && m.price != null) f.elements.price.value = String(m.price).replace('.', ',');
         if (!st.image && !st.file && m.image) { st.image = m.image; f.elements.image.value = m.image; drawPv(m.image); }
         ms.textContent = m.image ? 'Image trouvée ✓' + (m.price != null ? ' · Prix trouvé ✓' : '') : (m.price != null ? 'Prix trouvé ✓ · pas d’image sur cette page : ajoute une photo.' : 'Pas d’image sur cette page : ajoute une photo.');
-      } catch (_) { ms.textContent = 'Le site ne se laisse pas lire (ou quota atteint) : ajoute une photo ou l’adresse de l’image.'; }
+      } catch (_) { ms.textContent = 'Le site ne se laisse pas lire (ou quota atteint) : ajoute une photo ou l’adresse de l’image.'; if (!f.elements.title.value.trim() && pre?.title) { f.elements.title.value = pre.title.slice(0, 160); trySize(); } }
       if (!st.image && !st.file) drawPv('');
     };
+    if (pre?.url) doMeta(); // lien venu de « Partager » : on lit la page tout de suite
     f.elements.url.addEventListener('change', doMeta);
     f.elements.url.addEventListener('paste', () => setTimeout(doMeta, 60));
     f.elements.image.addEventListener('input', () => { st.image = f.elements.image.value.trim(); st.file = null; drawPv(st.image); });
@@ -1714,7 +1720,7 @@
           favorite: (Number(f.elements.priority.value) || 0) > 0
         };
         if (item) await q(sb.from('items').update(row).eq('id', item.id));
-        else await q(sb.from('items').insert({ ...row, list_id: listId }));
+        else { await q(sb.from('items').insert({ ...row, list_id: listId })); if (pre) { ui.bucket = 'all'; ui.sort = 'new'; ui.q = ''; toast('Ajouté 🎁'); } }
         closeModal(); refresh();
       } catch (err) { fail(err); btn.disabled = false; }
     };
@@ -3748,42 +3754,26 @@
     const others = edIds.length ? await q(sb.from('lists').select('id,title,owner:owner_id(first_name)').in('id', edIds)).catch(() => []) : [];
     const lists = [...mine, ...others.map((l) => ({ ...l, shared: true }))];
     const lbl = (l) => l.title + (l.shared ? ' · à plusieurs' : l.subj?.first_name || l.for_name ? ' · pour ' + (l.subj?.first_name || l.for_name) : '');
+    // étape 1 : choisir la liste. Étape 2 : la même fiche que l'ajout manuel, déjà remplie par le lien partagé.
     const body = openModal('Ajouter à Gratitude', `<p class="fiche-item"><b>${esc(sh.title || sh.url)}</b>${sh.url ? `<br><small>${esc(sh.url.slice(0, 80))}</small>` : ''}</p>
       <label>Dans quelle liste ?<select id="shList">${lists.map((l) => `<option value="${l.id}">${esc(lbl(l))}</option>`).join('')}<option value="inbox">${INBOX}</option></select></label>
-      <div id="shFold"></div>
-      <p class="spinner" id="shState"></p>
-      <button class="btn primary block" id="shGo">Ajouter</button>`);
-    const sel = $('#shList', body), st = $('#shState', body), go = $('#shGo', body);
-    const pre = lists.find((l) => l.title === INBOX) ? INBOX : null;
-    if (pre) sel.value = lists.find((l) => l.title === INBOX).id;
+      <button class="btn primary block" id="shGo">Continuer</button>`);
+    const sel = $('#shList', body), go = $('#shGo', body);
+    const box = lists.find((l) => l.title === INBOX);
+    if (box) sel.value = box.id;
     const last = localStorage.getItem('shLast'); if (last && lists.some((l) => l.id === last)) sel.value = last; // la dernière liste utilisée est proposée en premier
-    const shFold = $('#shFold', body);
-    const drawFold = async () => {
-      if (sel.value === 'inbox') { shFold.innerHTML = ''; return; }
-      const fo = await q(sb.from('folders').select('id, title, created_at').eq('list_id', sel.value).order('created_at', { ascending: true })).catch(() => []);
-      shFold.innerHTML = folderPickHtml(fo, null); folderPickBind(shFold);
-    };
-    sel.addEventListener('change', drawFold); drawFold();
     go.onclick = async () => {
-      go.disabled = true; st.textContent = 'Lecture de la page…';
-      let meta = {};
-      if (sh.url) { try { meta = await fetchMeta(sh.url); } catch (_) { /* on garde le titre partagé */ } }
-      const title = (meta.title || sh.title || sh.url).slice(0, 160);
-      if (!(await confirmDup(title, sh.url || null))) { go.disabled = false; st.textContent = ''; return; }
+      go.disabled = true;
       try {
         let listId = sel.value;
-        if (listId === 'inbox') {
-          const box = lists.find((l) => l.title === INBOX);
-          listId = box ? box.id : (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
-        }
-        await ensureSizes();
-        const h = sizeKeyOf(title) ? sizeHint(title) : null;
-        const folderId = await folderPickResolve(shFold, listId);
-        const added = await q(sb.from('items').insert({ list_id: listId, folder_id: folderId, title, url: sh.url || null, image_url: safeUrl(meta.image) || null, store: meta.store || null, price: meta.price ?? null, ...(h ? { note: 'Taille : ' + h } : {}) }).select('id').single());
-        ui.openEdit = added?.id || null; // une fois dans la liste, on ouvre la fiche du cadeau pour régler priorité, note…
+        if (listId === 'inbox') listId = (await q(sb.from('lists').insert({ title: INBOX, owner_id: me.id, visibility: 'private', group_id: null }).select('id').single())).id;
         try { localStorage.setItem('shLast', listId); } catch (_) { /* facultatif */ }
-        closeModal(); toast('Ajouté 🎁'); location.hash = '#/list/' + listId;
-      } catch (e) { fail(e); go.disabled = false; st.textContent = ''; }
+        // on arrive sur la liste, vue « Tous », avec la fiche d'ajout ouverte
+        Object.assign(ui, { bucket: 'all', q: '', sort: 'new', folder: null, limit: 30, openAdd: { url: sh.url || '', title: sh.title || '' } });
+        closeModal();
+        const target = '#/list/' + listId;
+        if (location.hash === target) { if (rerender) rerender(); } else location.hash = target;
+      } catch (e) { fail(e); go.disabled = false; }
     };
   }
 

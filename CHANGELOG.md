@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.99 — 2026-12-19 — Partager : la fiche complète
+### Nouveautés
+- « Partager » : choix de la liste puis fiche complète préremplie (priorité, dossier, note)
+- Après l'ajout, la liste s'affiche en « Tous », triée par « Plus récents »
+
 ## 0.98 — 2026-12-19 — Partage : la fiche s'ouvre
 ### Nouveautés
 - Après « Partager vers Gratitude », la fiche du cadeau s'ouvre pour régler priorité, note, prix
