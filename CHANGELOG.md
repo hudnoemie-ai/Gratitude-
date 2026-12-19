@@ -8,6 +8,9 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.103 — 2026-12-19 — Suivi des cadeaux sur sa propre page
+- Le suivi s'ouvre maintenant sur une page dédiée (carte « Suivi des cadeaux » dans Budget & suivi) au lieu d'un tiroir
+
 ## 0.102 — 2026-12-19 — Suivi des cadeaux
 ### Nouveautés
 - Onglet « Budget & suivi » : tiroir « Suivi des cadeaux » (privé) avec les cadeaux réservés rangés par personne

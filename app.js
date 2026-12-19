@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.102';
+  const APP_VERSION = '0.103';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2193,7 +2193,21 @@
     const body = !rows.length ? '<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici : tu suis les étapes jusqu’à ce qu’il soit offert. Seule toi le vois.</p>'
       : `<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
       ${[...by.entries()].map(([name, rs]) => { const ok = rs.filter((r) => r.st === 'livre' || r.st === 'emballe').length; return `<div class="trk-who"><strong>${esc(name)}</strong>${ok ? `<span class="trk-ok">✓ ${ok} livré${ok > 1 ? 's' : ''}</span>` : ''}</div><div class="trk-grid">${rs.map(tile).join('')}</div>`; }).join('') || '<p class="muted">Rien à cette étape.</p>'}`;
-    return `<details class="drawer trk" id="trkDrawer" ${ui.trkOpen ? 'open' : ''}><summary data-act="trk-toggle"><span>Suivi des cadeaux</span><em>${rows.length ? `${todo} à faire` : '—'}</em></summary><div class="dbody">${body}<p class="hint" style="margin-top:10px">🔒 Privé : seule toi vois cette page.</p></div></details>`;
+    return `${body}<p class="hint" style="margin-top:14px">🔒 Privé : seule toi vois cette page.</p>`;
+  }
+  // carte d'entrée dans l'onglet Budget : ouvre la page dédiée
+  function trackLink() {
+    const T = bud.track || { rows: [], gt: new Map() };
+    const todo = T.rows.filter((r) => !['livre', 'emballe'].includes(T.gt.get(r.item_id)?.stage)).length;
+    return `<a class="card bilan-link" href="#/suivi"><strong>Suivi des cadeaux</strong><small>${T.rows.length ? `${todo} à faire · ${T.rows.length - todo} livré${T.rows.length - todo > 1 ? 's' : ''} ou emballé${T.rows.length - todo > 1 ? 's' : ''}` : 'Réservé, payé, en livraison, livré…'} · privé</small></a>`;
+  }
+  function paintSuivi() { const v = $('#view'); if (v && bud.track) v.innerHTML = `<div class="trkpage">${trackHtml()}</div>`; }
+  async function viewSuivi(quiet) {
+    const gen = ++renderGen;
+    const v = shell({ title: 'Suivi des cadeaux', back: '#/budget', tab: 'budget' });
+    if (!quiet) v.innerHTML = loading;
+    try { await loadBudget(); if (gen !== renderGen) return; paintSuivi(); }
+    catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
   function openTrack(itemId) {
     const T = bud.track; const row = T.rows.find((r) => r.item_id === itemId || r.it?.id === itemId); if (!row) return;
@@ -2215,7 +2229,7 @@
       const btn = e.currentTarget; busy(btn);
       const row2 = { item_id: it.id, user_id: me.id, stage, eta_from: stage === 'livraison' ? body.querySelector('[name=from]').value || null : null, eta_to: stage === 'livraison' ? body.querySelector('[name=to]').value || null : null, tracking: trk.value.trim() || null, updated_at: new Date().toISOString() };
       if (row2.eta_from && row2.eta_to && row2.eta_from > row2.eta_to) { idle(btn); toast('La date de fin doit être après le début'); return; }
-      try { await q(sb.from('gift_tracking').upsert(row2, { onConflict: 'item_id,user_id' })); T.gt.set(it.id, row2); closeModal(); paintBudget(); toast('Étape enregistrée'); }
+      try { await q(sb.from('gift_tracking').upsert(row2, { onConflict: 'item_id,user_id' })); T.gt.set(it.id, row2); closeModal(); paintSuivi(); toast('Étape enregistrée'); }
       catch (err) { idle(btn); fail(err); }
     };
   }
@@ -2227,7 +2241,7 @@
     const plan = bud.res;
     const keys = [...Object.entries(BKEYS), ...bud.events.map((e) => ['ev:' + e.id, e.title])];
     v.innerHTML = `
-      ${trackHtml()}
+      ${trackLink()}
       <button class="card bilan-link" data-act="bilan-open" data-from="budget" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
       <button class="card bilan-link" data-act="hist-open" style="width:100%;text-align:left;font:inherit"><strong>Historique des cadeaux</strong><small>Ceux que tu as offerts et ceux que tu as reçus</small></button>
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
@@ -3011,8 +3025,7 @@
         }
       };
     },
-    'trk-toggle': (el) => { const d = el.parentElement; d.open = !d.open; ui.trkOpen = d.open; },
-    'trk-chip': (el) => { ui.trkF = el.dataset.k; ui.trkOpen = true; paintBudget(); },
+    'trk-chip': (el) => { ui.trkF = el.dataset.k; paintSuivi(); },
     'trk-open': (el) => openTrack(el.dataset.id),
     'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
     'secret-new': () => {
@@ -3801,6 +3814,7 @@
     if (a === 'historique') return run((qu) => viewHistorique(qu));
     if (a === 'profile') return run((qu) => viewProfile(qu));
     if (a === 'budget') return run((qu) => viewBudget(qu));
+    if (a === 'suivi') return run((qu) => viewSuivi(qu));
     return run((qu) => viewHome(qu), [{ table: 'lists' }, { table: 'list_editors' }, { table: 'pots' }, { table: 'contributions' }, { table: 'pot_declines' }, { table: 'pot_partants' }]);
   }
 

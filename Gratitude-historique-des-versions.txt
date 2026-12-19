@@ -72,6 +72,9 @@ Nouveautés : « Partager » ouvre la fiche complète préremplie après le choi
 0.102 - 19 déc. 2026
 Nouveautés : suivi des cadeaux dans l'onglet « Budget & suivi » (étapes colorées, dates d'arrivée, numéro de suivi, privé).
 
+0.103 - 19 déc. 2026
+Suivi des cadeaux : page dédiée au lieu d'un tiroir.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.
