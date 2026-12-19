@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.92 — 2026-12-19 — Dossiers sur leur propre page
+### Nouveautés
+- Les dossiers ont leur propre page : un bouton « Dossiers » en haut de la liste ouvre les tuiles, et chaque dossier s'ouvre sur une page avec ses filtres et sa flèche de retour.
+- « Sélectionner » se trouve dans le « … » de chaque cadeau ; une fois lancé, un appui sur les autres cadeaux suffit à les cocher.
+### Correctifs
+- La pastille de sélection sur les photos disparaît, le contour bleu des cadeaux cochés reste.
+
 ## 0.91 — 2026-12-19 — Pastille en haut à droite
 ### Correctifs
 - La pastille de sélection passe en haut à droite de la photo ; les cœurs de priorité reviennent à gauche et l'icône du lien s'écarte pour lui faire de la place.

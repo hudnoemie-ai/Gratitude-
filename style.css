@@ -1101,9 +1101,12 @@ html, body { touch-action: manipulation; }
 :root[data-theme=dark] .fold .fimg { background: #fff; }
 .filters.fr2 { margin-top: 8px; }
 
-/* sélection : pastille ronde en haut à gauche de la photo ; icône dossier discrète */
-.item .selc { position: absolute; right: 6px; top: 6px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: rgba(255, 255, 255, .85); color: transparent; display: grid; place-items: center; font-weight: 800; font-size: .7rem; cursor: pointer; }
-.item .selc.on, .item.inlot .selc { background: var(--blue); border-color: var(--blue); color: #fff; }
-.item .pic.hs .ext { right: 34px; }
+/* sélection : le contour bleu suffit ; lien vers la page Dossiers ; icône dossier discrète */
+.foldlink { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.foldlink svg { width: 20px; height: 20px; flex: none; }
+.foldlink span { flex: 1; }
+.foldlink small { background: var(--denim); color: var(--ink); border-radius: 999px; padding: 2px 9px; font-weight: 700; }
+.foldlink i { font-style: normal; font-size: 1.4rem; line-height: 1; opacity: .5; }
+.foldlink:active { transform: scale(.985); }
 .item .infold { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--ink); display: grid; place-items: center; opacity: .85; box-shadow: 0 1px 4px rgba(8, 37, 103, .15); }
 .item .infold svg { width: 14px; height: 14px; }
