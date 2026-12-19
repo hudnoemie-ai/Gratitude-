@@ -42,6 +42,9 @@ Correctifs : le ruban du logo suit la couleur du thème.
 0.73 - 18 déc. 2026
 Nouveautés : listes Concerts & événements (lien, ville, fosse ou gradin), réservables comme des cadeaux.
 
+0.80 - 19 déc. 2026
+Nouveautés : listes à plusieurs (inviter quelqu'un à remplir une liste avec soi), « ajouté par », notification d'invitation et de nouvelle idée.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

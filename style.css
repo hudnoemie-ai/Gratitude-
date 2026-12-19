@@ -1079,3 +1079,15 @@ html, body { touch-action: manipulation; }
 .fsug { display: grid; gap: 10px; margin: 0 0 12px; border-color: var(--strong); }
 .fsug .fsb { display: flex; gap: 8px; }
 :root[data-theme=dark] .fold .fimg { background: #fff; }
+
+/* Listes à plusieurs (0.74) */
+.gb.sh { background: var(--strong); color: #fff; }
+.invcard { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; padding: 12px; background: var(--surface); border: 2px solid var(--strong); }
+.invcard > svg { flex: none; width: 24px; height: 24px; color: var(--strong); }
+.invcard .grow { flex: 1; min-width: 180px; }
+.invcard small { display: block; opacity: .75; }
+.invcard .btns { display: flex; gap: 8px; }
+.shrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.shrow .grow { flex: 1; min-width: 0; }
+.shrow small { display: block; opacity: .7; }
+.item.note .body .meta.by { display: block; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: .72rem; opacity: .8; }

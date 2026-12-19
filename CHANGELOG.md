@@ -8,6 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.80 — 2026-12-19 — Listes à plusieurs
+### Nouveautés
+- Une liste peut être remplie à deux (ou plus) : le créateur invite quelqu'un de ses groupes avec le bouton « Partager ».
+- La personne invitée accepte ou refuse depuis l'accueil (carte d'invitation + notification), puis ajoute, modifie et supprime des idées avec le créateur.
+- « Ajouté par … » sur les idées des autres, notification quand une idée arrive, section « Listes à plusieurs » sur l'accueil, étiquette « à plusieurs » sur les listes partagées.
+- Seul le créateur invite, retire quelqu'un, déplace des idées ou supprime la liste ; chacun peut quitter.
+### Technique
+- Table `list_editors` (invitations, règles de sécurité), colonne `items.added_by`, fonctions `can_edit_list`, `my_list_invites`, migration `20261219_listes_partagees.sql`.
 ## 0.79 — 2026-12-19 — Dossiers : tu les crées toi-même
 ### Nouveautés
 - Un bouton « + Dossier » apparaît à côté de « Sélectionner » dans la liste pour créer un dossier à la main.
