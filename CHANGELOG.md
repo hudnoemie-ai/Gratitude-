@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.108 — 2026-12-19 — Cadeau retiré : le suivi est gardé
+### Nouveautés
+- Quand on retire d'une liste un cadeau déjà réservé, il disparaît de la liste mais reste dans le suivi de la personne qui l'avait réservé, avec la mention « Retiré de la liste ».
+- L'étape et le numéro de suivi sont conservés.
+### Technique
+- Colonne removed_at sur les cadeaux ; fonctions remove_item (archive si réservé ou suivi, sinon supprime) et my_removed_reserved.
+
 ## 0.107 — 2026-12-19 — Budget allégé
 - Bilan de l'année et Historique des cadeaux ne sont plus dans l'onglet Budget & suivi : ils restent dans Profil > Réglages > Bilan et aide
 

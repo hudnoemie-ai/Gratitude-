@@ -1171,3 +1171,6 @@ html, body { touch-action: manipulation; }
 .tpill .tpn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tpill em { font-style: normal; font-weight: 700; font-size: .7rem; color: #fff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .tpill.st-reserve em { background: #e8782b; } .tpill.st-paye em { background: #378add; } .tpill.st-livraison em { background: #f2c230; color: #412402; } .tpill.st-livre em { background: #3fa34d; } .tpill.st-emballe em { background: #7f6bd8; }
+/* cadeau retiré de la liste mais gardé dans le suivi de la personne qui l'avait réservé */
+.tcard.gone .pic img { opacity: .55; }
+.tcard .tgone { position: absolute; left: 6px; right: 6px; top: 6px; z-index: 2; text-align: center; font-size: .66rem; font-weight: 700; line-height: 1.2; padding: 3px 6px; border-radius: 8px; background: rgba(70, 76, 92, .92); color: #fff; pointer-events: none; }

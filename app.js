@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.107';
+  const APP_VERSION = '0.108';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19n', big: false, date: '19 décembre 2026', title: 'Cadeau retiré : le suivi est gardé', items: [
+      'Si tu retires de ta liste un cadeau déjà réservé, il disparaît de ta liste mais reste dans le suivi de la personne qui l’avait réservé, avec la mention « Retiré de la liste ».',
+      'Son étape (payé, en livraison…) et son numéro de suivi ne sont pas perdus.',
+    ] },
     { id: '2026-12-19m', big: false, date: '19 décembre 2026', title: 'Liens Youpili remplacés par ceux des boutiques', items: [
       { t: 'Un bouton « Remplacer »', p: 'Si des cadeaux de ta liste passent par un lien Youpili, un bandeau en haut propose de les remplacer par le lien de la vraie boutique. Le produit reste le même, et le prix est mieux suivi.' },
       { t: 'Lien à remplacer', p: 'Un cadeau dont le lien ne marche plus porte une étiquette « Lien à remplacer » : appuie dessus pour le corriger.' }
@@ -2179,6 +2183,9 @@
     // suivi : mes réservations (+ étape enregistrée pour chacune)
     const mineRes = await q(sb.from('reservations').select('item_id, it:item_id(id, title, price, image_url, store, list:list_id(id, title, for_name, subj:for_user_id(first_name), owner:owner_id(first_name)))').eq('user_id', me.id)).catch(() => []);
     const gts = await q(sb.from('gift_tracking').select('*').eq('user_id', me.id)).catch(() => []);
+    // cadeaux réservés puis retirés de la liste par leur propriétaire : on les garde dans le suivi
+    const gone = await q(sb.rpc('my_removed_reserved')).catch(() => []);
+    gone.forEach((g) => mineRes.push({ item_id: g.item_id, it: { id: g.item_id, title: g.title, price: g.price, image_url: g.image_url, removed: true, list: { id: g.list_id, for_name: g.for_name, subj: g.subj_first_name ? { first_name: g.subj_first_name } : null, owner: { first_name: g.owner_first_name } } } }));
     const cust = await q(sb.from('gift_custom').select('*').eq('user_id', me.id).order('created_at')).catch(() => []);
     bud.track = { rows: mineRes.filter((r) => r.it), gt: new Map(gts.map((g) => [g.item_id, g])), custom: cust };
     bud.events = await q(sb.from('events').select('id, title, event_date').gte('event_date', new Date().toISOString().slice(0, 10)).order('event_date').limit(6)).catch(() => []);
@@ -2194,7 +2201,7 @@
   function trackRows() {
     const T = bud.track || { rows: [], gt: new Map(), custom: [] };
     return [
-      ...T.rows.map((r) => ({ key: r.it.id, who: trkWho(r.it), title: r.it.title, img: r.it.image_url, store: r.it.store, price: r.it.price, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) })),
+      ...T.rows.map((r) => ({ key: r.it.id, who: trkWho(r.it), title: r.it.title, img: r.it.image_url, gone: !!r.it.removed, store: r.it.store, price: r.it.price, st: T.gt.get(r.item_id)?.stage || 'reserve', g: T.gt.get(r.item_id) })),
       ...(T.custom || []).map((c) => ({ key: 'c:' + c.id, who: c.person, title: c.title, img: null, st: c.stage, g: c, custom: true })),
     ];
   }
@@ -2209,7 +2216,7 @@
     // cadeau de l'appli : même carte que dans les listes, en plus petit ; cadeau saisi à la main : pastille
     const tile = (r) => r.custom
       ? `<button type="button" class="tpill st-${r.st}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}"><span class="tpn">${esc(r.title)}</span><em>${trkLabel(r.st)}${r.st === 'livraison' && etaText(r.g) ? ' · ' + esc(etaText(r.g).replace('arrive ', '')) : ''}</em></button>`
-      : `<button type="button" class="item tcard st-${r.st}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}"><span class="pic">${r.img && safeUrl(r.img) ? `<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${band(r)}${r.price ? `<span class="pill">${eur(r.price)}</span>` : ''}</span><span class="body">${r.store ? `<span class="meta">${esc(r.store)}</span>` : ''}<h3>${esc(r.title)}</h3></span></button>`;
+      : `<button type="button" class="item tcard st-${r.st}${r.gone ? ' gone' : ''}" data-act="trk-open" data-id="${esc(r.key)}" aria-label="${esc(r.title)} : ${trkLabel(r.st)}"><span class="pic">${r.img && safeUrl(r.img) ? `<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${r.gone ? '<span class="tgone">Retiré de la liste</span>' : ''}${band(r)}${r.price ? `<span class="pill">${eur(r.price)}</span>` : ''}</span><span class="body">${r.store ? `<span class="meta">${esc(r.store)}</span>` : ''}<h3>${esc(r.title)}</h3></span></button>`;
     const add = '<button type="button" class="btn small" data-act="trk-add" style="margin-bottom:12px">+ Ajouter un cadeau (hors appli)</button>';
     const body = !rows.length ? `${add}<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici. Tu peux aussi ajouter à la main un cadeau pour quelqu’un qui n’a pas l’appli. Seule toi le vois.</p>`
       : `${add}<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
@@ -2245,11 +2252,11 @@
       <label>Numéro de suivi (facultatif)<input name="trk" maxlength="80" value="${esc(g.tracking || '')}" placeholder="Colissimo, Chronopost, Amazon…"></label>
       <a class="btn small" id="trkLink" target="_blank" rel="noopener" ${g.tracking ? '' : 'hidden'} href="https://www.17track.net/fr/track?nums=${encodeURIComponent(g.tracking || '')}">Suivre mon colis ↗</a>
       <button class="btn primary block" id="trkSave" style="margin-top:10px">${isNew ? 'Ajouter' : 'Enregistrer'}</button>
-      ${custom ? (isNew ? '' : '<button class="btn small block" id="trkDel" style="margin-top:8px">Supprimer ce cadeau</button>') : `<a class="btn small block" href="#/list/${it.list?.id}" id="trkList" style="margin-top:8px">Ouvrir dans la liste</a>`}`);
+      ${custom ? (isNew ? '' : '<button class="btn small block" id="trkDel" style="margin-top:8px">Supprimer ce cadeau</button>') : (it.removed ? '<p class="hint" style="margin-top:10px">Ce cadeau a été retiré de la liste. Ton suivi est conservé.</p>' : `<a class="btn small block" href="#/list/${it.list?.id}" id="trkList" style="margin-top:8px">Ouvrir dans la liste</a>`)}`);
     $$('#trkSt .chip', body).forEach((b) => { b.onclick = () => { stage = b.dataset.st; $$('#trkSt .chip', body).forEach((x) => x.classList.toggle('on', x === b)); $('#trkEta', body).hidden = stage !== 'livraison'; }; });
     const trk = body.querySelector('[name=trk]'), link = $('#trkLink', body);
     trk.addEventListener('input', () => { const v = trk.value.trim(); link.hidden = !v; link.href = 'https://www.17track.net/fr/track?nums=' + encodeURIComponent(v); });
-    if (!custom) $('#trkList', body).onclick = () => closeModal();
+    if (!custom && $('#trkList', body)) $('#trkList', body).onclick = () => closeModal();
     const del = $('#trkDel', body);
     if (del) del.onclick = async () => {
       if (!confirm('Supprimer ce cadeau du suivi ?')) return;
@@ -3133,7 +3140,7 @@
       const id = el.dataset.id; const it = cur.items.find((i) => i.id === id); if (!it) return;
       closeModal();
       cur.items = cur.items.filter((i) => i.id !== id); paintList();
-      softDelete('Cadeau supprimé', id, () => q(sb.from('items').delete().eq('id', id)), () => { cur.items.push(it); cur.items.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))); paintList(); });
+      softDelete('Cadeau supprimé', id, () => q(sb.rpc('remove_item', { p_id: id })), () => { cur.items.push(it); cur.items.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))); paintList(); });
     },
     'item-menu': (el) => {
       const id = el.dataset.id;
