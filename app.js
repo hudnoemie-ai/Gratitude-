@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.106';
+  const APP_VERSION = '0.107';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2281,8 +2281,6 @@
     const keys = [...Object.entries(BKEYS), ...bud.events.map((e) => ['ev:' + e.id, e.title])];
     v.innerHTML = `
       ${trackLink()}
-      <button class="card bilan-link" data-act="bilan-open" data-from="budget" style="width:100%;text-align:left;font:inherit"><strong>Bilan de l’année</strong><small>Ce que tu as offert et dépensé, par personne et par événement</small></button>
-      <button class="card bilan-link" data-act="hist-open" style="width:100%;text-align:left;font:inherit"><strong>Historique des cadeaux</strong><small>Ceux que tu as offerts et ceux que tu as reçus</small></button>
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
       <div class="card" style="display:grid;gap:10px">
         <label>Budget global (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bset().total)}"></label>

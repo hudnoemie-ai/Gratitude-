@@ -8,6 +8,9 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.107 — 2026-12-19 — Budget allégé
+- Bilan de l'année et Historique des cadeaux ne sont plus dans l'onglet Budget & suivi : ils restent dans Profil > Réglages > Bilan et aide
+
 ## 0.106 — 2026-12-19 — Suivi : cartes comme dans les listes
 - Cadeaux de l'appli : même carte que dans les listes (prix, boutique, titre), en plus petit, avec bandeau d'étape
 - Cadeaux ajoutés à la main : pastilles avec l'étape
