@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.97';
+  const APP_VERSION = '0.98';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -322,6 +322,8 @@
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
     { id: '2026-12-19g', big: false, date: '19 décembre 2026', title: 'Partager vers Gratitude : plus de listes', items: [
+      { t: 'Un dossier à l’ajout', p: 'Dans la fenêtre « Partager » comme dans l’ajout manuel, tu peux ranger le cadeau dans un dossier existant ou en créer un nouveau, sans rien faire de plus. C’est facultatif.' },
+      { t: 'La fiche s’ouvre toute seule', p: 'Après un ajout par « Partager », la fiche du cadeau s’ouvre pour régler tout de suite la priorité, la note, le prix…' },
       { t: 'Toutes tes listes', p: 'Quand tu fais « Partager » depuis une boutique, tu peux choisir aussi les listes que tu as créées pour un proche et les listes à plusieurs. La dernière liste utilisée est proposée d’abord.' }
     ] },
     { id: '2026-12-19f', big: false, date: '19 décembre 2026', title: 'Tailles : fausse alerte corrigée', items: [
@@ -1503,6 +1505,7 @@
       ${selOn ? `<div class="lotbar" id="selbar"><div class="lt"><b id="selN"></b></div><div class="lr"><span style="margin-right:auto"></span><button class="btn small" data-act="sel-stop">Quitter</button>${isCreator ? '<button class="btn small" id="selFold" data-act="fold-pick">Dossier…</button>' : ''}<button class="btn small primary" id="selGo" data-act="sel-move">Déplacer…</button></div></div>` : ''}
       ${lotOn ? `<div class="lotbar" id="lotbar"><div class="lt"><b id="lotN"></b><span id="lotLeft"></span></div>
         <div class="lr"><label>Budget <input id="lotBudget" type="number" inputmode="decimal" min="0" step="5" value="${ui.lot.budget != null ? esc(ui.lot.budget) : ''}" placeholder="—"> €</label><button class="btn small" data-act="lot-stop">Quitter</button><button class="btn small primary" id="lotGo" data-act="lot-go">Je prends ce lot</button></div></div>` : ''}`;
+    if (ui.openEdit) { const ne = cur.items.find((i) => i.id === ui.openEdit); ui.openEdit = null; if (ne && canEdit) setTimeout(() => openItemForm(ne), 200); }
     if (flScroll) { const fl = v.querySelector('.filters'); if (fl) fl.scrollLeft = flScroll; }
     if (lotOn) lotSync();
     if (selOn) selSync();
@@ -1520,6 +1523,23 @@
   }
   function foldHead(f, canEdit) {
     return `<div class="fhead"><button class="btn small" data-act="fold-close">‹ Dossiers</button><strong>${esc(f.title)}</strong>${canEdit ? `<button class="icon-btn" data-act="fold-menu" data-id="${f.id}" aria-label="Options du dossier">${ICONS.more}</button>` : ''}</div>`;
+  }
+  /* Choix facultatif d'un dossier (ou création d'un nouveau) dans les formulaires d'ajout */
+  const folderPickHtml = (folders, current) => `<label>Dossier (facultatif)<select name="folder"><option value="">Aucun dossier</option>${(folders || []).map((f) => `<option value="${f.id}" ${f.id === current ? 'selected' : ''}>${esc(f.title)}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option></select></label><input name="folderNew" class="fnew" maxlength="60" placeholder="Nom du nouveau dossier" hidden>`;
+  function folderPickBind(root) {
+    const sel = root.querySelector('select[name=folder]'), inp = root.querySelector('input[name=folderNew]');
+    if (!sel || !inp) return;
+    sel.addEventListener('change', () => { inp.hidden = sel.value !== '__new'; if (!inp.hidden) inp.focus(); });
+  }
+  async function folderPickResolve(root, listId) {
+    const sel = root.querySelector('select[name=folder]'), inp = root.querySelector('input[name=folderNew]');
+    if (!sel || !sel.value) return null;
+    if (sel.value !== '__new') return sel.value;
+    const name = (inp?.value || '').trim();
+    if (!name) return null;
+    const f = await q(sb.from('folders').insert({ list_id: listId, title: name }).select('id, title, created_at').single());
+    if (cur?.list?.id === listId) cur.folders = [...(cur.folders || []), f];
+    return f.id;
   }
   async function foldCreate(name, ids, el) {
     if (!ids.length) return;
@@ -1624,6 +1644,7 @@
         </div>
         ${CO ? `<div class="prio-pick"><small>Placement</small><input type="hidden" name="place" value="${esc(place0)}">${[['', 'Peu importe'], ['fosse', 'Fosse'], ['gradin', 'Gradin']].map(([v, l]) => `<button type="button" class="chip ${place0 === v ? 'on' : ''}" data-pl="${v}">${l}</button>`).join('')}</div>` : ''}
         <div class="prio-pick"><small>Priorité</small><input type="hidden" name="priority" value="${item ? prio(item) : 0}">${[0, 1, 2, 3].map((n) => `<button type="button" class="chip ${(item ? prio(item) : 0) === n ? 'on' : ''}" data-pp="${n}">${n ? hearts(n) : 'Aucune'}</button>`).join('')}</div>
+        ${folderPickHtml(cur.folders, item?.folder_id)}
         <label>Note (taille, couleur…)<textarea name="note">${esc(item?.note || '')}</textarea></label>
         <p class="spinner" id="sizeState"></p>
         <label>Adresse de l’image<input name="image" type="url" placeholder="Remplie automatiquement" value="${esc(item?.image_url || '')}"></label>
@@ -1632,6 +1653,7 @@
     body.querySelectorAll('[data-pl]').forEach((b) => { b.onclick = () => { body.querySelector('input[name=place]').value = b.dataset.pl; body.querySelectorAll('[data-pl]').forEach((x) => x.classList.toggle('on', x === b)); }; });
     body.querySelectorAll('[data-pp]').forEach((b) => { b.onclick = () => { body.querySelector('input[name=priority]').value = b.dataset.pp; body.querySelectorAll('[data-pp]').forEach((x) => x.classList.toggle('on', x === b)); }; });
     const f = $('#itemForm', body), pv = $('#pv', body), ms = $('#metaState', body), file = $('#photoIn', body);
+    folderPickBind(f);
     let autoNote = '';
     const trySize = () => {
       const h = sizeHint(f.elements.title.value);
@@ -1687,6 +1709,7 @@
           price: parsePrice(f.elements.price.value), store: f.elements.store.value.trim() || null, note: f.elements.note.value.trim() || null,
           category: item?.category ?? null,
           ...(CO ? { concert_place: f.elements.place.value || null } : {}),
+          folder_id: await folderPickResolve(f, listId),
           priority: Number(f.elements.priority.value) || 0,
           favorite: (Number(f.elements.priority.value) || 0) > 0
         };
@@ -3727,12 +3750,20 @@
     const lbl = (l) => l.title + (l.shared ? ' · à plusieurs' : l.subj?.first_name || l.for_name ? ' · pour ' + (l.subj?.first_name || l.for_name) : '');
     const body = openModal('Ajouter à Gratitude', `<p class="fiche-item"><b>${esc(sh.title || sh.url)}</b>${sh.url ? `<br><small>${esc(sh.url.slice(0, 80))}</small>` : ''}</p>
       <label>Dans quelle liste ?<select id="shList">${lists.map((l) => `<option value="${l.id}">${esc(lbl(l))}</option>`).join('')}<option value="inbox">${INBOX}</option></select></label>
+      <div id="shFold"></div>
       <p class="spinner" id="shState"></p>
       <button class="btn primary block" id="shGo">Ajouter</button>`);
     const sel = $('#shList', body), st = $('#shState', body), go = $('#shGo', body);
     const pre = lists.find((l) => l.title === INBOX) ? INBOX : null;
     if (pre) sel.value = lists.find((l) => l.title === INBOX).id;
     const last = localStorage.getItem('shLast'); if (last && lists.some((l) => l.id === last)) sel.value = last; // la dernière liste utilisée est proposée en premier
+    const shFold = $('#shFold', body);
+    const drawFold = async () => {
+      if (sel.value === 'inbox') { shFold.innerHTML = ''; return; }
+      const fo = await q(sb.from('folders').select('id, title, created_at').eq('list_id', sel.value).order('created_at', { ascending: true })).catch(() => []);
+      shFold.innerHTML = folderPickHtml(fo, null); folderPickBind(shFold);
+    };
+    sel.addEventListener('change', drawFold); drawFold();
     go.onclick = async () => {
       go.disabled = true; st.textContent = 'Lecture de la page…';
       let meta = {};
@@ -3747,7 +3778,9 @@
         }
         await ensureSizes();
         const h = sizeKeyOf(title) ? sizeHint(title) : null;
-        await q(sb.from('items').insert({ list_id: listId, title, url: sh.url || null, image_url: safeUrl(meta.image) || null, store: meta.store || null, price: meta.price ?? null, ...(h ? { note: 'Taille : ' + h } : {}) }));
+        const folderId = await folderPickResolve(shFold, listId);
+        const added = await q(sb.from('items').insert({ list_id: listId, folder_id: folderId, title, url: sh.url || null, image_url: safeUrl(meta.image) || null, store: meta.store || null, price: meta.price ?? null, ...(h ? { note: 'Taille : ' + h } : {}) }).select('id').single());
+        ui.openEdit = added?.id || null; // une fois dans la liste, on ouvre la fiche du cadeau pour régler priorité, note…
         try { localStorage.setItem('shLast', listId); } catch (_) { /* facultatif */ }
         closeModal(); toast('Ajouté 🎁'); location.hash = '#/list/' + listId;
       } catch (e) { fail(e); go.disabled = false; st.textContent = ''; }

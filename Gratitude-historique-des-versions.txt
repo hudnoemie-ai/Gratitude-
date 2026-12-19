@@ -63,6 +63,9 @@ Correction : « Gorges du Fier » ne déclenche plus la taille de soutien-gorge.
 0.97 - 19 déc. 2026
 Nouveautés : « Partager vers Gratitude » propose aussi les listes pour un proche et les listes à plusieurs, et retient la dernière liste utilisée.
 
+0.98 - 19 déc. 2026
+Nouveautés : après un partage vers Gratitude, la fiche du cadeau s'ouvre pour régler priorité et note ; choix ou création d'un dossier à l'ajout.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

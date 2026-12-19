@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.98 — 2026-12-19 — Partage : la fiche s'ouvre
+### Nouveautés
+- Après « Partager vers Gratitude », la fiche du cadeau s'ouvre pour régler priorité, note, prix
+- Choix (ou création) d'un dossier à l'ajout, par « Partager » et en ajout manuel
+
 ## 0.97 — 2026-12-19 — Partager vers Gratitude
 ### Nouveautés
 - Le choix de liste inclut les listes créées pour un proche et les listes à plusieurs
