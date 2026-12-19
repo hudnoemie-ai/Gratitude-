@@ -66,14 +66,14 @@
     copy: ic('M9 9h11v11H9z|M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1')
   };
 
-  function toastUndo(msg, undo) {
+  function toastUndo(msg, undo, ms = 6500) {
     const t = document.createElement('div');
     t.className = 'toast'; t.style.pointerEvents = 'auto';
     t.innerHTML = `<span>${esc(msg)}</span> <button class="btn small" style="margin-left:10px" type="button">Annuler</button>`;
     document.body.appendChild(t);
     const done = () => { t.classList.add('out'); setTimeout(() => t.remove(), 400); };
     $('button', t).onclick = async () => { done(); try { await undo(); } catch (e) { fail(e); } };
-    setTimeout(done, 6500);
+    setTimeout(done, ms);
   }
   // Suppression « annulable » : on masque tout de suite, on supprime pour de bon après quelques secondes.
   const goneIds = new Set(); const pendingDel = new Set();
@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.76';
+  const APP_VERSION = '0.77';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -2670,11 +2670,12 @@
       closeModal();
       cur.items = cur.items.filter((i) => !ids.includes(i.id));
       ui.sel = null; paintList();
-      toastUndo(`${ids.length} cadeau${ids.length > 1 ? 'x déplacés' : ' déplacé'} vers « ${dest.title} »`, async () => {
+      const shortT = dest.title.length > 16 ? dest.title.slice(0, 15).trim() + '…' : dest.title;
+      toastUndo(`${ids.length > 1 ? ids.length + ' déplacés' : 'Déplacé'} · ${shortT}`, async () => {
         await q(sb.from('items').update({ list_id: from.id }).in('id', ids));
         toast('Remis dans la liste');
         refresh();
-      });
+      }, 3000);
     },
     'lot-start': () => { ui.lot = { listId: cur.list.id, ids: new Set(), budget: lotBudget0() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
     'lot-stop': () => { ui.lot = null; paintList(); },

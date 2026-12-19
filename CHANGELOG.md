@@ -8,6 +8,12 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.77 — 2026-12-19 — Plus de zoom accidentel, notification plus courte
+### Correctifs
+- Le zoom (double appui ou pincement) est désactivé : il se déclenchait par accident et déformait l'écran.
+- Sur un cadeau réservé par soi, les boutons « Offert » et « Annuler » étaient écrasés dans les tuiles à deux colonnes. Ils s'affichent maintenant côte à côte sous « Réservé par toi », bien lisibles.
+- La notification affichée quand on déplace un cadeau dans une autre liste est raccourcie (« Déplacé · Noël 2026 ») et tient sur une seule ligne et ne reste que 3 secondes à l'écran.
+
 ## 0.76 — 2026-12-19 — Carte « Pour bien démarrer » plus facile à fermer
 ### Correctifs
 - Le bouton pour fermer la carte « Pour bien démarrer » était trop petit et trop discret. C'est maintenant un carré de 44 pixels bien visible, facile à toucher du pouce.

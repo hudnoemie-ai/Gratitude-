@@ -1030,7 +1030,9 @@ body:has(#pvMenu) #pvBtn { display: none; }
 .drawer.grpd .dbody { padding: 4px 0 14px; }
 
 /* ---- cadeaux offerts : bouton, avertissement, historique ---- */
-.item .foot .rbtns { display: flex; gap: 6px; }
+.item .foot .rline:has(.rbtns) { flex-direction: column; align-items: stretch; gap: 8px; }
+.item .foot .rbtns { display: flex; gap: 8px; }
+.item .foot .rbtns .btn { flex: 1; white-space: nowrap; justify-content: center; text-align: center; padding-inline: 8px; }
 .gchips { flex-wrap: wrap; margin: -4px 0 10px; }
 .gwarn { margin: 10px 0 12px; border-color: var(--strong); }
 .gwarn strong { display: block; margin-bottom: 4px; }
@@ -1051,3 +1053,11 @@ body:has(#pvMenu) #pvBtn { display: none; }
 .recv input[type=checkbox] { width: 22px; height: 22px; flex: none; }
 .recv select { max-width: 42%; font-size: .85rem; }
 .recvcard { border-color: var(--strong); }
+
+/* Pas de zoom accidentel (double appui, pincement) : l'appli se comporte comme une appli native. */
+html, body { touch-action: manipulation; }
+/* Notification : une seule ligne courte, jamais un pavé. */
+.toast { max-width: min(92vw, 420px); }
+.toast:has(> button) { display: flex; align-items: center; gap: 10px; }
+.toast > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast > button { flex: none; margin-left: 0 !important; }
