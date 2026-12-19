@@ -8,6 +8,13 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.79 — 2026-12-19 — Dossiers : tu les crées toi-même
+### Nouveautés
+- Un bouton « + Dossier » apparaît à côté de « Sélectionner » dans la liste pour créer un dossier à la main.
+
+### Correctifs
+- La suggestion automatique de dossiers par catégorie est retirée : les dossiers ne se créent plus que par toi.
+
 ## 0.78 — 2026-12-19 — Dossiers dans une liste
 ### Nouveautés
 - On peut ranger des cadeaux d'une même liste dans des dossiers (parfums, PC…). Dans la liste, « Sélectionner », on coche, puis « Dossier… » : le dossier apparaît comme une tuile avec les images des premiers cadeaux empilées, son titre et le nombre de cadeaux. Un appui l'ouvre ; le tri et les filtres fonctionnent à l'intérieur.
