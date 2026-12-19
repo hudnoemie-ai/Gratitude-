@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.84';
+  const APP_VERSION = '0.85';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -3211,7 +3211,45 @@
     'fold-out': async (el) => { await foldMove([...(ui.sel?.ids || [])], null, el); },
     'fold-menu': (el) => {
       openModal('Dossier', `<button class="btn block" data-act="fold-rename" data-id="${el.dataset.id}">${ICONS.edit} Renommer</button>
+        <button class="btn block" data-act="fold-move" data-id="${el.dataset.id}" style="margin-top:8px">Déplacer vers une autre liste…</button>
         <button class="btn danger block" data-act="fold-del" data-id="${el.dataset.id}" style="margin-top:8px">${ICONS.trash} Supprimer le dossier (les cadeaux restent dans la liste)</button>`);
+    },
+    'fold-move': async (el) => {
+      const f = (cur.folders || []).find((x) => x.id === el.dataset.id); if (!f) return;
+      let lists;
+      try { lists = (await q(sb.from('lists').select('id,title,visibility').eq('owner_id', me.id).order('created_at', { ascending: false }))).filter((l) => l.id !== cur.list.id); }
+      catch (e) { return fail(e); }
+      if (!lists.length) return toast('Tu n’as pas d’autre liste : crées-en une d’abord.');
+      const lab = (l) => (l.visibility === 'private' ? 'Privée' : l.visibility === 'group' ? 'Groupe' : 'Personnes choisies');
+      const body = openModal(`Déplacer le dossier « ${f.title} » vers…`, `<p class="hint">Le dossier est recréé dans l’autre liste avec tous ses cadeaux. Dans « Tous », les cadeaux restent visibles un par un.</p>` + lists.map((l) => `<button class="btn block" style="margin-top:8px;text-align:left" data-act="fold-move-go" data-id="${f.id}" data-to="${l.id}">${esc(l.title)} <small style="opacity:.65">· ${lab(l)}</small></button>`).join(''));
+      body.__lists = lists;
+    },
+    'fold-move-go': async (el) => {
+      const f = (cur.folders || []).find((x) => x.id === el.dataset.id);
+      const body = el.closest('.sheet-body') || $('.sheet-body');
+      const dst = (body?.__lists || []).find((l) => l.id === el.dataset.to);
+      if (!f || !dst) return;
+      const from = cur.list, ids = cur.items.filter((i) => i.folder_id === f.id).map((i) => i.id);
+      if ((VIS_RANK[dst.visibility] ?? 0) > (VIS_RANK[from.visibility] ?? 0) && !confirm(`« ${dst.title} » est plus visible que « ${from.title} » : les cadeaux de ce dossier seront visibles par ${dst.visibility === 'group' ? 'tout le groupe' : 'plus de monde'}. Continuer ?`)) return;
+      busy(el);
+      try {
+        // Un dossier du même nom existe déjà là-bas ? On le réutilise (fusion).
+        const same = (await q(sb.from('folders').select('id, title').eq('list_id', dst.id))).find((x) => x.title.trim().toLowerCase() === f.title.trim().toLowerCase());
+        const nf = same || await q(sb.from('folders').insert({ list_id: dst.id, title: f.title }).select('id, title, created_at').single());
+        if (ids.length) await q(sb.from('items').update({ list_id: dst.id, folder_id: nf.id }).in('id', ids));
+        await q(sb.from('folders').delete().eq('id', f.id));
+        closeModal();
+        cur.items = cur.items.filter((i) => !ids.includes(i.id));
+        cur.folders = cur.folders.filter((x) => x.id !== f.id); ui.folder = null; paintList();
+        const shortT = dst.title.length > 16 ? dst.title.slice(0, 15).trim() + '…' : dst.title;
+        toastUndo(`Dossier déplacé · ${shortT}`, async () => {
+          const back = await q(sb.from('folders').insert({ list_id: from.id, title: f.title }).select('id').single());
+          if (ids.length) await q(sb.from('items').update({ list_id: from.id, folder_id: back.id }).in('id', ids));
+          if (!same) await q(sb.from('folders').delete().eq('id', nf.id));
+          toast('Dossier remis dans la liste');
+          refresh();
+        }, 4000);
+      } catch (e) { idle(el); fail(e); }
     },
     'fold-rename': (el) => {
       const f = (cur.folders || []).find((x) => x.id === el.dataset.id); if (!f) return;

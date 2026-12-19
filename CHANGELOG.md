@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.85 — 2026-12-19 — Déplacer un dossier vers une autre liste
+### Nouveautés
+- Le menu d'un dossier propose « Déplacer vers une autre liste… » : le dossier est recréé dans la liste choisie avec tous ses cadeaux, et il disparaît de la liste d'origine. Dans « Tous », les cadeaux restent visibles un par un.
+- Si un dossier du même nom existe déjà dans la liste de destination, les cadeaux le rejoignent. Un bouton « Annuler » remet tout en place pendant quelques secondes.
+
 ## 0.84 — 2026-12-19 — Dossiers sans barre
 ### Correctifs
 - Sur la tuile d'un dossier, la barre foncée devant les cartes est retirée : il ne reste que le fond de couleur et les cartes.
