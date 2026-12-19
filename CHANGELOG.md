@@ -8,6 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.89 — 2026-12-19 — Pastille de sélection et icône dossier
+### Nouveautés
+- Chaque cadeau de sa propre liste a une pastille ronde en haut à gauche de la photo : un appui coche le cadeau et lance la sélection, pour ranger ou déplacer plusieurs cadeaux. Le bouton « Sélectionner » est retiré (l'appui long fonctionne toujours).
+- Dans « Tous », une petite icône de dossier signale discrètement les cadeaux qui font déjà partie d'un dossier.
+
+### Correctifs
+- La vue « Dossiers » ne montre plus que les dossiers, sans les cadeaux qui n'en font pas partie.
+
 ## 0.88 — 2026-12-19 — Filtres dans un dossier
 ### Correctifs
 - Quand on ouvre un dossier, les filtres de priorité et de prix sont de nouveau disponibles ; ils restent masqués seulement dans la vue « Dossiers ».

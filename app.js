@@ -42,6 +42,7 @@
   const ICONS = {
     heart: ic('M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'),
     plus: ic('M12 5v14|M5 12h14'),
+    folder: ic('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z'),
     search: ic('M21 21l-4.3-4.3|M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z'),
     eye: ic('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z|M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'),
     link: ic('M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71|M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'),
@@ -166,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.88';
+  const APP_VERSION = '0.89';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1325,7 +1326,9 @@
   function itemCard(it, r, isOwner, canEdit, lot, sel) {
     const img = safeUrl(it.image_url) ? `<img class="pimg" src="${esc(it.image_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ICONS.gift;
     const href = safeUrl(it.url);
-    const inner = `<div class="pic">${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
+    const inFold = !!it.folder_id && !ui.folder && (cur?.folders || []).some((f) => f.id === it.folder_id);
+    const selc = canEdit && !lot ? `<span class="selc ${sel && ui.sel?.ids?.has(it.id) ? 'on' : ''}" role="button" tabindex="0" data-act="sel-pick" data-id="${it.id}" aria-label="Sélectionner ce cadeau">✓</span>` : '';
+    const inner = `<div class="pic ${selc ? 'hs' : ''}">${selc}${inFold ? `<span class="infold" title="Dans un dossier">${ICONS.folder}</span>` : ''}${img}${it.price != null ? `<span class="pill">${eur(it.price)}</span>` : ''}${isOwner && !prio(it) ? `<span class="fav-flag tap empty" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Ajouter une priorité">${ICONS.heart}</span>` : ''}${prio(it) ? (isOwner ? `<span class="fav-flag p${prio(it)} tap" role="button" tabindex="0" data-act="prio-menu" data-id="${it.id}" title="Changer la priorité">${hearts(prio(it))}</span>` : `<span class="fav-flag p${prio(it)}" title="${PRIO_LABEL[prio(it)]}">${hearts(prio(it))}</span>`) : ''}${href ? `<span class="ext">${ICONS.ext}</span>` : ''}</div>
       <div class="body">${(() => { const bits = [it.store, it.concert_place === 'fosse' ? 'Fosse' : it.concert_place === 'gradin' ? 'Gradin' : ''].filter(Boolean); const by = (cur?.editors || []).some((e) => e.status === 'accepted') && it.added_by && it.added_by !== me.id && cur.names?.[it.added_by] ? 'Ajouté par ' + cur.names[it.added_by] : ''; return (bits.length ? `<div class="meta">${bits.map(esc).join(' · ')}</div>` : '') + (by ? `<div class="meta by">${esc(by)}</div>` : ''); })()}<h3>${esc(it.title)}</h3>${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     const open = href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="open">${inner}</div>`;
     const potRow = (cur?.pots || []).find((p) => p.item_id === it.id);
@@ -1442,7 +1445,7 @@
     const v = shell({ title: list.title, back: '#/', actions: (canEdit && !isFor(list) ? `<button class="icon-btn" data-act="share" aria-label="Partager la liste">${ICONS.users}</button>` : '') + (isCreator ? `<button class="icon-btn" data-act="edit-list" aria-label="Réglages">${ICONS.edit}</button>` : '') });
     const taken = new Set([...resBy.keys(), ...(cur.pots || []).filter((p) => p.state === 'open').map((p) => p.item_id)]);
     const bucket = BUCKETS.find((b) => b[0] === ui.bucket) || BUCKETS[0];
-    const shown = sortItems((fview ? scoped.filter((i) => !i.folder_id || !inF.has(i.folder_id)) : scoped).filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q))); // vue « Dossiers » : les dossiers, puis les cadeaux qui n'en font pas partie
+    const shown = fview ? [] : sortItems(scoped.filter((i) => bucket[2](i, taken)).filter((i) => matchQ(i, ui.q))); // vue « Dossiers » : seulement les dossiers
     const chips = BUCKETS.map(([k, label, fn]) => ({ k, label, n: scoped.filter((i) => fn(i, taken)).length }))
       .filter((c) => c.k === 'all' || (!fview && (c.k === ui.bucket || c.n > 0)))
       .map((c) => c.k === 'all'
@@ -1468,7 +1471,7 @@
       })()}`;
     v.innerHTML = `${ui.fromBudget ? `<a class="bback" href="#/budget">${ICONS.wallet}<span>← Retour à ma sélection</span></a>` : ''}${sub}
       ${items.length ? `<div class="filters">${chips}</div>${searchBar}
-      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}${canEdit && !selOn && items.length > 1 ? '<button class="btn small" data-act="sel-start" style="margin-right:auto">Sélectionner</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      <div class="sortbar">${!isOwner && !lotOn ? '<button class="btn small" data-act="lot-start" style="margin-right:auto">Composer un lot</button>' : ''}<select id="sortSel" aria-label="Trier">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
       ${fold ? foldHead(fold, isCreator) : ''}
       ${shown.length || fview && folders.length ? `<div class="items">${fview ? folders.map((f) => foldTile(f, items, resBy, isOwner)).join('') : ''}${shown.slice(0, ui.limit).map((it) => itemCard(it, resBy.get(it.id), isOwner, canEdit, lotOn, selOn)).join('')}</div>${shown.length > ui.limit ? `<button class="btn block" data-act="more-items" style="margin:12px 0">Voir plus (${shown.length - ui.limit} autres)</button>` : ''}`
         : `<div class="card empty">${ICONS.gift}<p>${fview ? 'Aucun dossier pour l’instant.<br>Appuie sur « Sélectionner » (ou reste appuyé sur un cadeau), coche-en plusieurs, puis « Dossier… ».' : fold ? 'Ce dossier est vide. Dans la liste, appuie sur « Sélectionner », coche des cadeaux puis « Ranger dans un dossier ».' : items.length ? (ui.q ? 'Aucun cadeau ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucun cadeau dans cette catégorie.') : canEdit ? 'Aucun cadeau pour l’instant.<br>Appuie sur + et colle un lien : l’image se remplit toute seule.' : 'Cette liste est vide pour l’instant.'}</p></div>`}
@@ -1522,6 +1525,7 @@
     $$('.item[data-id]').forEach((a) => {
       const on = S.ids.has(a.dataset.id), bt = $('.lotbtn', a);
       a.classList.toggle('inlot', on);
+      const sc = $('.selc', a); if (sc) sc.classList.toggle('on', on);
       if (bt) { bt.classList.toggle('primary', on); bt.textContent = on ? 'Sélectionné ✓' : 'Sélectionner'; }
     });
     const n = S.ids.size;
@@ -2806,6 +2810,11 @@
     'fold-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Coche les cadeaux à ranger, puis appuie sur « Dossier… »', 4000); },
     'sel-start': () => { ui.sel = { listId: cur.list.id, ids: new Set() }; paintList(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
     'sel-stop': () => { ui.sel = null; paintList(); },
+    'sel-pick': (el) => {
+      if (!cur || !cur.canEdit) return;
+      if (!ui.sel || ui.sel.listId !== cur.list.id) { ui.sel = { listId: cur.list.id, ids: new Set([el.dataset.id]) }; ui.lot = null; paintList(); return; }
+      const S = ui.sel; S.ids.has(el.dataset.id) ? S.ids.delete(el.dataset.id) : S.ids.add(el.dataset.id); selSync();
+    },
     'sel-toggle': (el) => { const S = ui.sel; if (!S) return; S.ids.has(el.dataset.id) ? S.ids.delete(el.dataset.id) : S.ids.add(el.dataset.id); selSync(); },
     'sel-move': () => { if (ui.sel && ui.sel.ids.size) movePick([...ui.sel.ids]); },
     'move-pick': (el) => { closeModal(); movePick([el.dataset.id]); },
