@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.112';
+  const APP_VERSION = '0.113';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,11 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19r', big: false, date: '19 décembre 2026', title: 'Suivi des cadeaux : code et mode flou', items: [
+      { t: 'Un code à 4 chiffres', p: 'Sur la page « Suivi des cadeaux », touche « Mettre un code » : la page demandera ce code à chaque ouverture, sur tous tes appareils. Le suivi se reverrouille quand tu le quittes.' },
+      { t: 'Mode flou', p: 'Le bouton « Flouter » cache les images, les titres et les prénoms. Il reste actif même si tu fermes l’appli. Touche un cadeau flouté pour le montrer.' },
+      { t: 'Carte du Budget', p: 'Avec un code ou le flou, la carte du Budget n’affiche plus le résumé.' },
+    ] },
     { id: '2026-12-19q', big: false, date: '19 décembre 2026', title: '8 nouvelles médailles', items: [
       'Dossiers, cadeaux offerts, merci, listes à plusieurs, surnoms de groupe et listes secrètes ont maintenant leurs médailles.',
       'Certaines peuvent se débloquer tout de suite si tu as déjà fait ces gestes.'
@@ -2196,6 +2201,7 @@
     const gts = await q(sb.from('gift_tracking').select('*').eq('user_id', me.id)).catch(() => []);
     // cadeaux réservés puis retirés de la liste par leur propriétaire : on les garde dans le suivi
     const gone = await q(sb.rpc('my_removed_reserved')).catch(() => []);
+    lockSt.has = await q(sb.rpc('suivi_code_status')).catch(() => lockSt.has);
     gone.forEach((g) => mineRes.push({ item_id: g.item_id, it: { id: g.item_id, title: g.title, price: g.price, image_url: g.image_url, removed: true, list: { id: g.list_id, for_name: g.for_name, subj: g.subj_first_name ? { first_name: g.subj_first_name } : null, owner: { first_name: g.owner_first_name } } } }));
     const cust = await q(sb.from('gift_custom').select('*').eq('user_id', me.id).order('created_at')).catch(() => []);
     bud.track = { rows: mineRes.filter((r) => r.it), gt: new Map(gts.map((g) => [g.item_id, g])), custom: cust };
@@ -2209,6 +2215,57 @@
   const shortDay = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); };
   const etaText = (g) => (g?.eta_from && g?.eta_to ? `arrive du ${shortDay(g.eta_from)} au ${shortDay(g.eta_to)}` : g?.eta_to ? `arrive avant le ${shortDay(g.eta_to)}` : g?.eta_from ? `arrive à partir du ${shortDay(g.eta_from)}` : '');
   const trkWho = (it) => it.list?.subj?.first_name || it.list?.for_name || it.list?.owner?.first_name || '?';
+  /* ---- Suivi : code à 4 chiffres (sur le compte) + mode flou (mémorisé sur cet appareil) ---- */
+  const lockSt = { has: null, ok: false, pin: '', msg: '' };
+  const isBlur = () => { try { return localStorage.getItem('suiviBlur') === '1'; } catch (e) { return false; } };
+  window.addEventListener('hashchange', () => { if (!/^#\/suivi/.test(location.hash)) { lockSt.ok = false; lockSt.pin = ''; lockSt.msg = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lockSt.hiddenAt = Date.now(); else if (lockSt.hiddenAt && Date.now() - lockSt.hiddenAt > 120000) { lockSt.ok = false; lockSt.hiddenAt = 0; if (/^#\/suivi/.test(location.hash)) viewSuivi(true); } });
+  function pinHtml() {
+    const dots = [0, 1, 2, 3].map((i) => `<i class="${i < lockSt.pin.length ? 'on' : ''}"></i>`).join('');
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k) => (k ? `<button type="button" class="pk" data-act="trk-pin" data-k="${k}" aria-label="${k === '⌫' ? 'Effacer' : k}">${k}</button>` : '<span></span>')).join('');
+    return `<div class="pinpage"><div class="pinic">${ICONS.lock || '🔒'}</div><h2>Suivi des cadeaux</h2><p class="muted">Entre ton code pour l’ouvrir</p><div class="pindots" id="pinDots">${dots}</div><p class="pinmsg" id="pinMsg" role="alert">${esc(lockSt.msg)}</p><div class="pinpad">${keys}</div></div>`;
+  }
+  async function pinPress(k) {
+    if (k === '⌫') lockSt.pin = lockSt.pin.slice(0, -1); else if (lockSt.pin.length < 4) lockSt.pin += k;
+    lockSt.msg = '';
+    const v = $('#view'); if (v) v.innerHTML = pinHtml();
+    if (lockSt.pin.length < 4) return;
+    let r = 'bad';
+    try { r = await q(sb.rpc('suivi_code_check', { p_code: lockSt.pin })); } catch (e) { fail(e); r = 'err'; }
+    lockSt.pin = '';
+    if (r === 'ok' || r === 'none') { lockSt.ok = true; viewSuivi(); return; }
+    lockSt.msg = r === 'wait' ? 'Trop d’essais. Réessaie dans 5 minutes.' : r === 'err' ? 'Impossible de vérifier, réessaie.' : 'Code incorrect';
+    const v2 = $('#view'); if (v2) { v2.innerHTML = pinHtml(); const d = $('#pinDots'); if (d && r === 'bad') { d.classList.add('shake'); if (navigator.vibrate) navigator.vibrate(60); } }
+  }
+  function openCodeForm() {
+    const has = lockSt.has;
+    const body = openModal('Code du suivi', `<p class="muted" style="margin-top:0">${has ? 'Change ou retire le code de la page « Suivi des cadeaux ».' : 'Choisis un code à 4 chiffres : la page Suivi le demandera à chaque ouverture, sur tous tes appareils.'}</p>
+      ${has ? '<label>Code actuel<input name="old" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>' : ''}
+      <label>${has ? 'Nouveau code' : 'Code à 4 chiffres'}<input name="n1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+      <label>Confirme le code<input name="n2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+      <button class="btn primary block" id="cdSave" style="margin-top:10px">${has ? 'Changer le code' : 'Activer le code'}</button>
+      ${has ? '<button class="btn danger block" id="cdOff" style="margin-top:8px">Retirer le code</button>' : ''}`);
+    const val = (n) => (body.querySelector(`[name=${n}]`)?.value || '').trim();
+    const say = { bad: 'Code actuel incorrect', wait: 'Trop d’essais, réessaie dans 5 minutes', format: 'Le code doit faire 4 chiffres' };
+    $('#cdSave', body).onclick = async (e) => {
+      if (!/^\d{4}$/.test(val('n1'))) { toast('Le code doit faire 4 chiffres'); return; }
+      if (val('n1') !== val('n2')) { toast('Les deux codes sont différents'); return; }
+      const btn = e.currentTarget; busy(btn);
+      try {
+        const r = await q(sb.rpc('suivi_code_set', { p_new: val('n1'), p_old: has ? val('old') : null }));
+        if (r !== 'ok') { idle(btn); toast(say[r] || 'Impossible'); return; }
+        lockSt.has = true; lockSt.ok = true; closeModal(); toast(has ? 'Code changé' : 'Code activé'); paintSuivi();
+      } catch (err) { idle(btn); fail(err); }
+    };
+    const off = $('#cdOff', body);
+    if (off) off.onclick = async () => {
+      try {
+        const r = await q(sb.rpc('suivi_code_clear', { p_code: val('old') }));
+        if (r !== 'ok') { toast(say[r] || 'Code actuel incorrect'); return; }
+        lockSt.has = false; closeModal(); toast('Code retiré'); paintSuivi();
+      } catch (err) { fail(err); }
+    };
+  }
   function trackRows() {
     const T = bud.track || { rows: [], gt: new Map(), custom: [] };
     return [
@@ -2232,18 +2289,27 @@
     const body = !rows.length ? `${add}<p class="muted">Quand tu réserves un cadeau (« Je le prends »), il apparaît ici. Tu peux aussi ajouter à la main un cadeau pour quelqu’un qui n’a pas l’appli. Seule toi le vois.</p>`
       : `${add}<div class="trk-chips">${chips.map(([k, l, n]) => `<button type="button" class="chip ${f === k ? 'on' : ''}" data-act="trk-chip" data-k="${k}">${l} ${n}</button>`).join('')}</div>
       ${[...by.entries()].map(([name, rs]) => { const ok = rs.filter((r) => r.st === 'livre' || r.st === 'emballe').length; return `<div class="trk-who"><strong>${esc(name)}</strong>${ok ? `<span class="trk-ok">✓ ${ok} livré${ok > 1 ? 's' : ''}</span>` : ''}</div><div class="trk-grid">${rs.filter((r) => !r.custom).map(tile).join('')}</div>${rs.some((r) => r.custom) ? `<div class="trk-pills">${rs.filter((r) => r.custom).map(tile).join('')}</div>` : ''}`; }).join('') || '<p class="muted">Rien à cette étape.</p>'}`;
-    return `${body}<p class="hint" style="margin-top:14px">🔒 Privé : seule toi vois cette page.</p>`;
+    const bar = `<div class="trkbar"><button type="button" class="btn small ${isBlur() ? 'on' : ''}" data-act="trk-blur" aria-pressed="${isBlur()}">${isBlur() ? 'Afficher' : 'Flouter'}</button><button type="button" class="btn small" data-act="trk-code">${lockSt.has ? 'Code : activé' : 'Mettre un code'}</button></div>`;
+    return `${bar}${body}<p class="hint" style="margin-top:14px">🔒 Privé : seule toi vois cette page.</p>`;
   }
   // carte d'entrée dans l'onglet Budget : ouvre la page dédiée
   function trackLink() {
     const all = trackRows(); const todo = all.filter((r) => !['livre', 'emballe'].includes(r.st)).length;
+    if (lockSt.has || isBlur()) return '<a class="card bilan-link" href="#/suivi"><strong>Suivi des cadeaux</strong><small>🔒 Privé · appuie pour ouvrir</small></a>';
     return `<a class="card bilan-link" href="#/suivi"><strong>Suivi des cadeaux</strong><small>${all.length ? `${todo} à faire · ${all.length - todo} livré${all.length - todo > 1 ? 's' : ''} ou emballé${all.length - todo > 1 ? 's' : ''}` : 'Réservé, payé, en livraison, livré…'} · privé</small></a>`;
   }
-  function paintSuivi() { const v = $('#view'); if (v && bud.track) v.innerHTML = `<div class="trkpage">${trackHtml()}</div>`; }
+  function paintSuivi() { const v = $('#view'); if (v && bud.track) v.innerHTML = `<div class="trkpage${isBlur() ? ' blur' : ''}">${trackHtml()}</div>`; }
   async function viewSuivi(quiet) {
     const gen = ++renderGen;
     const v = shell({ title: 'Suivi des cadeaux', back: '#/budget', tab: 'budget' });
     if (!quiet) v.innerHTML = loading;
+    try {
+      if (!lockSt.ok) {
+        try { lockSt.has = await q(sb.rpc('suivi_code_status')); } catch (e) { lockSt.has = !!lockSt.has; }
+        if (gen !== renderGen) return;
+        if (lockSt.has) { v.innerHTML = pinHtml(); return; }
+      }
+    } catch (e) { /* on affiche la page si le statut est illisible */ }
     try { await loadBudget(); if (gen !== renderGen) return; paintSuivi(); }
     catch (e) { fail(e); if (gen === renderGen) v.innerHTML = errBox; }
   }
@@ -3101,8 +3167,11 @@
         }
       };
     },
+    'trk-blur': () => { try { localStorage.setItem('suiviBlur', isBlur() ? '0' : '1'); } catch (e) { /* stockage indisponible */ } paintSuivi(); },
+    'trk-code': () => openCodeForm(),
+    'trk-pin': (el) => pinPress(el.dataset.k),
     'trk-chip': (el) => { ui.trkF = el.dataset.k; paintSuivi(); },
-    'trk-open': (el) => openTrack(el.dataset.id),
+    'trk-open': (el) => { if (isBlur() && !el.classList.contains('rev')) { el.classList.add('rev'); return; } openTrack(el.dataset.id); },
     'trk-add': () => openTrack(null, true),
     'bilan-open': (el) => { ui.bilanFrom = el.dataset.from || 'budget'; location.hash = '#/bilan'; },
     'secret-new': () => {

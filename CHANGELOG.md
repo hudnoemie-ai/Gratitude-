@@ -8,6 +8,14 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.113 — 2026-12-19 — Suivi des cadeaux : code et mode flou
+### Nouveautés
+- Code à 4 chiffres sur la page Suivi des cadeaux, valable sur tous les appareils ; la page se reverrouille quand on la quitte.
+- Mode flou : images, titres et prénoms floutés, mémorisé même après fermeture de l'appli ; un tap sur un cadeau le révèle.
+- La carte du Budget cache son résumé quand le code ou le flou est actif.
+### Technique
+- Table suivi_code (sans accès direct) et fonctions suivi_code_status, suivi_code_check (5 essais puis pause de 5 minutes), suivi_code_set, suivi_code_clear.
+
 ## 0.112 — 2026-12-19 — 8 nouvelles médailles
 ### Nouveautés
 - 8 médailles : Premier dossier, Bien rangé, Cadeau remis, Tournée de cadeaux, Merci !, À plusieurs mains, Mon petit nom, Secret bien gardé (39 au total, avec les anciennes). « Soirée en vue » est mise de côté : la liste Concerts & événements a été retirée.

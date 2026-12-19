@@ -1174,3 +1174,24 @@ html, body { touch-action: manipulation; }
 /* cadeau retiré de la liste mais gardé dans le suivi de la personne qui l'avait réservé */
 .tcard.gone .pic img { opacity: .55; }
 .tcard .tgone { position: absolute; left: 6px; right: 6px; top: 6px; z-index: 2; text-align: center; font-size: .66rem; font-weight: 700; line-height: 1.2; padding: 3px 6px; border-radius: 8px; background: rgba(70, 76, 92, .92); color: #fff; pointer-events: none; }
+
+/* suivi des cadeaux : barre d'outils, mode flou, écran de code */
+.trkbar { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+.trkbar .btn.on { background: var(--blue, #082567); color: #fff; }
+.trkpage.blur .tcard:not(.rev) .pic img, .trkpage.blur .tcard:not(.rev) .pill, .trkpage.blur .tcard:not(.rev) .body,
+.trkpage.blur .tpill:not(.rev) .tpn, .trkpage.blur .trk-who strong { filter: blur(9px); transition: filter .2s; }
+.trkpage.blur .tcard:not(.rev), .trkpage.blur .tpill:not(.rev) { user-select: none; }
+.pinpage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 12px 20px; }
+.pinpage .pinic { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: #e4eaf8; color: #082567; }
+.pinpage .pinic svg { width: 26px; height: 26px; }
+.pinpage h2 { margin: 14px 0 2px; }
+.pindots { display: flex; gap: 14px; margin: 18px 0 6px; }
+.pindots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #082567; }
+.pindots i.on { background: #082567; }
+.pindots.shake { animation: pinshake .35s; }
+@keyframes pinshake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.pinmsg { min-height: 1.3em; margin: 4px 0 8px; color: #c62f45; font-weight: 600; font-size: .9rem; }
+.pinpad { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; }
+.pinpad .pk { height: 62px; border-radius: 50%; border: 0; background: #fff; box-shadow: inset 0 0 0 1px rgba(8, 37, 103, .15); font: inherit; font-size: 1.4rem; font-weight: 700; color: #082567; cursor: pointer; }
+.pinpad .pk:active { background: #e4eaf8; }
+@media (prefers-reduced-motion: reduce) { .pindots.shake { animation: none; } }
