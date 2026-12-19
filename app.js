@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.100';
+  const APP_VERSION = '0.101';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -1406,7 +1406,7 @@
       : `<button class="pot" data-act="pot" data-id="${it.id}"><span class="bar"><i style="width:${Math.min(100, pr ? (got / pr) * 100 : 100)}%"></i></span><small>${eur(got)}${pr ? ' / ' + eur(pr) : ''} · cagnotte</small></button>`;
     const waiting = potOpen && !isOwner && potRow.by_user !== me.id && !(cur.myResp?.has(it.id)) && !(cur.con || []).some((c) => c.item_id === it.id && c.user_id === me.id);
     const wv = waiting ? `<button class="wpill on-card" data-act="pot" data-id="${it.id}">${WAVE}Demande de cagnotte : réponds</button>` : '';
-    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${lv.out ? 'out' : ''} ${r && !isOwner ? 'taken' : ''} ${ui.hlItem === it.id ? 'bhl' : ''}" data-id="${it.id}" ${selable ? 'data-act="sel-toggle"' : ''} data-price="${lv.cur != null ? lv.cur : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
+    return `<article class="item ${!it.image_url && !it.url ? 'note' : ''} ${lv.out ? 'out' : lv.was != null ? 'sale' : ''} ${r && !isOwner ? 'taken' : ''} ${ui.hlItem === it.id ? 'bhl' : ''}" data-id="${it.id}" ${selable ? 'data-act="sel-toggle"' : ''} data-price="${lv.cur != null ? lv.cur : ''}">${open}${wv}${pot}<div class="foot">${foot}</div></article>`;
   }
 
   async function viewList(id, quiet) {

@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.101 — 2026-12-19 — Soldes en rouge, ruptures en gris
+### Correctifs
+- Un cadeau en solde a un contour, une étiquette et un prix rouges ; un cadeau en rupture est entièrement grisé.
+
 ## 0.100 — 2026-12-19 — Prix à jour, soldes et ruptures
 ### Nouveautés
 - Chaque nuit, le serveur relit les liens des cadeaux : la carte affiche le prix actuel du site, avec « Solde » et l'ancien prix barré quand il baisse.
