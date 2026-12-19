@@ -2,7 +2,7 @@
 // Réseau d'abord (toujours la dernière version), cache en secours.
 // L'appli d'essai (adresse en « -test/ ») a ses propres caches : chacune ne supprime que les siens.
 const PREFIXE = /-test\//i.test(self.location.pathname) ? 'gratitude-test-v' : 'gratitude-v';
-const CACHE = PREFIXE + '151';
+const CACHE = PREFIXE + '152';
 const SHELL = ['./', 'index.html', 'style.css', 'theme-core.js', 'app.js', 'env.js', 'installe.js', 'manifest-test.webmanifest', 'icon-test-192.png', 'icon-test-512.png', 'config.js', 'manifest.webmanifest', 'hand.png', 'isara-icone.png', 'icon-192.png', 'icon-512.png', 'decor/spring.png', 'decor/winter.png', 'decor/summer.png', 'decor/autumn.png', 'decor/noel.png', 'decor/valentin.png', 'decor/meres.png', 'decor/peres.png', 'decor/anniv.png', 'visite/accueil.webp', 'visite/liste.webp', 'visite/inviter.webp', 'visite/reserver.webp', 'visite/choix.webp', 'visite/formulaire.webp', 'visite/partage.webp'];
 
 self.addEventListener('install', (e) => {

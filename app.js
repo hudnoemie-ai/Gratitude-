@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.110';
+  const APP_VERSION = '0.111';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19p', big: false, date: '19 décembre 2026', title: 'Plus de liste « Concerts & événements »', items: [
+      'À la création d’une liste, il n’y a plus que des listes de cadeaux : le type « Concerts & événements » est retiré.',
+    ] },
     { id: '2026-12-19o', big: false, date: '19 décembre 2026', title: 'Liens cassés en premier', items: [
       'Dans le tri de ta liste, une nouvelle option « Liens à remplacer d’abord » fait remonter les cadeaux dont le lien ne marche plus. Elle n’apparaît que s’il y en a.',
     ] },
@@ -1774,7 +1777,6 @@
     const body = openModal(list ? 'Réglages de la liste' : 'Nouvelle liste', `
       <form id="listForm">
         <label>Nom de la liste<input name="title" required maxlength="80" placeholder="Noël 2026, Anniversaire…" value="${esc(list?.title || '')}"></label>
-        ${list ? '' : '<label>Type de liste<select name="kind"><option value="gifts">Cadeaux</option><option value="concerts">Concerts &amp; événements</option></select></label>'}
         <label>Occasion (facultatif)<input name="occasion" maxlength="80" value="${esc(list?.occasion || '')}"></label>
         <label>Pour qui ?
           <select name="for_user">

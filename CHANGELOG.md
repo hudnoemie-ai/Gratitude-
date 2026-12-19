@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.111 — 2026-12-19 — Liste « Concerts & événements » retirée
+### Nouveautés
+- Le type de liste « Concerts & événements » n'est plus proposé à la création d'une liste (aucune liste de ce type n'existait).
+
 ## 0.110 — 2026-12-19 — Liens cassés en premier
 ### Nouveautés
 - Nouvelle option de tri « Liens à remplacer d'abord » dans la liste : les cadeaux dont le lien ne marche plus remontent en tête. Elle n'apparaît que s'il y en a.
