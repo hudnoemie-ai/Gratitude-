@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.91 — 2026-12-19 — Pastille en haut à droite
+### Correctifs
+- La pastille de sélection passe en haut à droite de la photo ; les cœurs de priorité reviennent à gauche et l'icône du lien s'écarte pour lui faire de la place.
+
 ## 0.90 — 2026-12-19 — Pastille plus discrète
 ### Correctifs
 - La pastille de sélection est plus petite, et le bouton « Sélectionner » écrit sous chaque cadeau disparaît : le contour bleu suffit à voir ce qui est coché.
