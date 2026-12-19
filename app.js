@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.96';
+  const APP_VERSION = '0.97';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19g', big: false, date: '19 décembre 2026', title: 'Partager vers Gratitude : plus de listes', items: [
+      { t: 'Toutes tes listes', p: 'Quand tu fais « Partager » depuis une boutique, tu peux choisir aussi les listes que tu as créées pour un proche et les listes à plusieurs. La dernière liste utilisée est proposée d’abord.' }
+    ] },
     { id: '2026-12-19f', big: false, date: '19 décembre 2026', title: 'Tailles : fausse alerte corrigée', items: [
       { t: 'Plus de soutien-gorge par erreur', p: 'Un cadeau comme « Gorges du Fier » n’affiche plus la taille de soutien-gorge avant de réserver. Seuls les vrais articles de lingerie la déclenchent.' }
     ] },
@@ -3716,14 +3719,20 @@
     if (!raw) return;
     localStorage.removeItem('pendingShare');
     let sh; try { sh = JSON.parse(raw); } catch (_) { return; }
-    const lists = await q(sb.from('lists').select('id,title').eq('owner_id', me.id).order('created_at', { ascending: false }));
+    // mes listes, celles que j'ai créées pour un proche, et les listes à plusieurs où je suis invité
+    const mine = await q(sb.from('lists').select('id,title,for_name,subj:for_user_id(first_name)').eq('owner_id', me.id).order('created_at', { ascending: false }));
+    const edIds = (await q(sb.from('list_editors').select('list_id').eq('user_id', me.id).eq('status', 'accepted')).catch(() => [])).map((r) => r.list_id);
+    const others = edIds.length ? await q(sb.from('lists').select('id,title,owner:owner_id(first_name)').in('id', edIds)).catch(() => []) : [];
+    const lists = [...mine, ...others.map((l) => ({ ...l, shared: true }))];
+    const lbl = (l) => l.title + (l.shared ? ' · à plusieurs' : l.subj?.first_name || l.for_name ? ' · pour ' + (l.subj?.first_name || l.for_name) : '');
     const body = openModal('Ajouter à Gratitude', `<p class="fiche-item"><b>${esc(sh.title || sh.url)}</b>${sh.url ? `<br><small>${esc(sh.url.slice(0, 80))}</small>` : ''}</p>
-      <label>Dans quelle liste ?<select id="shList">${lists.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('')}<option value="inbox">${INBOX}</option></select></label>
+      <label>Dans quelle liste ?<select id="shList">${lists.map((l) => `<option value="${l.id}">${esc(lbl(l))}</option>`).join('')}<option value="inbox">${INBOX}</option></select></label>
       <p class="spinner" id="shState"></p>
       <button class="btn primary block" id="shGo">Ajouter</button>`);
     const sel = $('#shList', body), st = $('#shState', body), go = $('#shGo', body);
     const pre = lists.find((l) => l.title === INBOX) ? INBOX : null;
     if (pre) sel.value = lists.find((l) => l.title === INBOX).id;
+    const last = localStorage.getItem('shLast'); if (last && lists.some((l) => l.id === last)) sel.value = last; // la dernière liste utilisée est proposée en premier
     go.onclick = async () => {
       go.disabled = true; st.textContent = 'Lecture de la page…';
       let meta = {};
@@ -3739,6 +3748,7 @@
         await ensureSizes();
         const h = sizeKeyOf(title) ? sizeHint(title) : null;
         await q(sb.from('items').insert({ list_id: listId, title, url: sh.url || null, image_url: safeUrl(meta.image) || null, store: meta.store || null, price: meta.price ?? null, ...(h ? { note: 'Taille : ' + h } : {}) }));
+        try { localStorage.setItem('shLast', listId); } catch (_) { /* facultatif */ }
         closeModal(); toast('Ajouté 🎁'); location.hash = '#/list/' + listId;
       } catch (e) { fail(e); go.disabled = false; st.textContent = ''; }
     };

@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.97 — 2026-12-19 — Partager vers Gratitude
+### Nouveautés
+- Le choix de liste inclut les listes créées pour un proche et les listes à plusieurs
+- La dernière liste utilisée est proposée d'abord
+
 ## 0.96 — 2026-12-19 — Tailles : fausse alerte
 ### Correctifs
 - « Gorges du Fier » (ou tout mot « gorge ») ne déclenche plus la taille de soutien-gorge
