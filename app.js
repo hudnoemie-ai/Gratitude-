@@ -166,7 +166,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.80';
+  const APP_VERSION = '0.81';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -320,6 +320,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19b', big: false, date: '19 décembre 2026', title: 'Budget : réparti à parts égales', items: [
+      { t: 'Le budget global se partage tout seul', p: 'Dans Budget, le montant global est réparti à parts égales entre les personnes que tu coches. Tu en ajoutes ou en retires une, les parts se recalculent.' },
+      { t: 'Puis tu ajustes', p: 'Tu bouges le curseur d’une personne : sa part est « ajustée » et les autres se partagent ce qui reste. Le bouton « Répartir à parts égales » remet tout à plat.' }
+    ] },
     { id: '2026-12-19', big: true, date: '19 décembre 2026', title: 'Listes à plusieurs', items: [
       { t: 'Remplir une liste à deux (ou plus)', p: 'Dans une de tes listes, touche le bouton « Partager » et invite quelqu’un de tes groupes. Quand la personne accepte, vous ajoutez, modifiez et supprimez les idées ensemble : voyage, sorties, week-end…' },
       { t: 'Qui a ajouté quoi', p: 'Sur une liste à plusieurs, chaque idée ajoutée par quelqu’un d’autre indique « Ajouté par … ». Tu es prévenu quand une nouvelle idée arrive.' },
@@ -1902,7 +1906,26 @@
     c.tiers = []; c.precise = true;
     return c;
   };
-  const bperson = (id) => bnorm((bset().people[id] = bset().people[id] || { on: false, max: 50, n: 0, tiers: [], precise: false }));
+  const bperson = (id) => bnorm((bset().people[id] = bset().people[id] || { on: false, max: 50, n: 0, tiers: [], precise: false, manual: false }));
+  /* Répartition du budget global : parts égales entre les personnes cochées (par pas de 5 €).
+     Une personne « ajustée » à la main garde sa part, les autres se partagent le reste. */
+  function bredistribute() {
+    if (!bud.data) return;
+    const st = bset();
+    const on = bud.data.people.filter((p) => st.people[p.id]?.on).map((p) => bnorm(st.people[p.id]));
+    const auto = on.filter((c) => !c.manual);
+    if (!auto.length) return;
+    const left = Math.max(0, Number(st.total || 0) - on.filter((c) => c.manual).reduce((a, c) => a + c.max, 0));
+    const base = Math.floor(left / auto.length / 5) * 5;
+    let extra = Math.floor((left - base * auto.length) / 5); // les pas de 5 € qui restent vont aux premiers
+    auto.forEach((c) => { c.max = Math.min(BMAX, base + (extra-- > 0 ? 5 : 0)); });
+  }
+  const bsplitHtml = () => {
+    const st = bset(), on = bud.data.people.filter((p) => st.people[p.id]?.on).map((p) => bnorm(st.people[p.id]));
+    if (!on.length) return '';
+    const sum = on.reduce((a, c) => a + c.max, 0), total = Number(st.total || 0), over = sum - total;
+    return `<span>Réparti : <b>${eur(sum)}</b> sur ${eur(total)}${over > 0 ? ` · <b class="over">${eur(over)} de trop</b>` : ''}</span>${on.some((c) => c.manual) ? '<button type="button" class="btn small" data-act="bequal">Répartir à parts égales</button>' : ''}`;
+  };
   const rangeOf = (c) => (c.precise ? { lo: 0, hi: c.max }
     : c.tiers.length ? { lo: BT[Math.min(...c.tiers)].lo, hi: BT[Math.max(...c.tiers)].hi } : { lo: 0, hi: BMAX });
   const rangeLabel = (c) => {
@@ -2059,6 +2082,7 @@
   function paintBudget() {
     const v = $('#view');
     if (!v || !bud.data) return;
+    bredistribute(); saveBud();
     const { people } = bud.data;
     const plan = bud.res;
     const keys = [...Object.entries(BKEYS), ...bud.events.map((e) => ['ev:' + e.id, e.title])];
@@ -2068,13 +2092,15 @@
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${keys.map(([k, n]) => `<button type="button" class="chip ${bud.cfg.key === k ? 'on' : ''}" data-act="bkey" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
       <div class="card" style="display:grid;gap:10px">
         <label>Budget global (€)<input id="budTotal" type="number" inputmode="decimal" min="0" step="5" value="${esc(bset().total)}"></label>
-        <p class="muted" style="font-size:.88rem">Pour chaque personne, règle un budget et, si tu veux, un nombre de cadeaux. Règle un budget au curseur et, si tu veux, un nombre de cadeaux. L’appli te propose 3 sélections prises dans ses listes.</p>
+        <div id="bsplit" class="bsplit">${bsplitHtml()}</div>
+        <p class="muted" style="font-size:.88rem">Le budget global est réparti à parts égales entre les personnes cochées : ajuste ensuite le curseur de chacune.</p>
+        <p class="muted" style="font-size:.88rem;display:none">Pour chaque personne, règle un budget et, si tu veux, un nombre de cadeaux. Règle un budget au curseur et, si tu veux, un nombre de cadeaux. L’appli te propose 3 sélections prises dans ses listes.</p>
       </div>
       <h2 class="section-title">À qui offrir ?</h2>
       ${people.length ? people.map((p) => {
         const c = bnorm(bset().people[p.id] || {});
         return `<div class="person ${c.on ? 'sel' : ''}"><label class="row pick-row"><input type="checkbox" data-bp="${p.id}" ${c.on ? 'checked' : ''}>${avatarHtml({ first_name: p.name, avatar_url: p.avatar })}<div class="grow"><strong class="pname">${esc(p.name)}</strong><small class="pgroups">${[...p.groups].map(esc).join(' · ') || 'Liste partagée'}</small></div><span class="count">${p.cands.length}</span></label>
-          ${c.on ? `<small class="blabel bt">${BTARGET} Budget pour ${esc(p.name)}</small>
+          ${c.on ? `<small class="blabel bt">${BTARGET} Budget pour ${esc(p.name)}${c.manual ? ' <em class="adj">ajusté</em>' : ''}</small>
           <div class="range2" data-p="${p.id}"><div class="rv"><b>${c.max >= BMAX ? BMAX + ' €+' : c.max + ' €'}</b></div>
             <div class="rwrap"><div class="rtrack"><i></i></div><input type="range" class="hi" min="0" max="${BMAX}" step="5" value="${c.max}" aria-label="Budget pour ${esc(p.name)}"></div></div>
           <div class="seg"><small style="align-self:center">Nombre de cadeaux</small>${[[0, 'Peu importe'], [1, '1'], [2, '2'], [3, '3'], [4, '4+']].map(([n, l]) => `<button type="button" class="chip ${(c.n || 0) === n ? 'on' : ''}" data-act="bcount" data-p="${p.id}" data-n="${n}">${l}</button>`).join('')}</div></div>` : ''}
@@ -2908,6 +2934,7 @@
       ui.hlItem = el.dataset.id; ui.fromBudget = true;
       location.hash = '#/list/' + el.dataset.list + '/' + el.dataset.id;
     },
+    bequal: () => { const st = bset(); bud.data.people.forEach((p) => { if (st.people[p.id]) st.people[p.id].manual = false; }); bredistribute(); saveBud(); bud.res = null; paintBudget(); },
     bcount: (el) => { bperson(el.dataset.p).n = Number(el.dataset.n); saveBud(); bud.res = null; paintBudget(); },
     bban: (el) => {
       const t = bud.res.tiers[bud.tier ?? 2], o = t.out.find((x) => x.p.id === el.dataset.p);
@@ -3359,7 +3386,12 @@
     const w = e.target.closest?.('.range2');
     if (!w) return;
     const [mn, mx, c] = syncRange(w);
-    c.max = mx; saveBud(); bud.res = null;
+    c.max = mx; c.manual = true; bud.res = null;
+    bredistribute(); saveBud();
+    // les autres curseurs suivent sans tout redessiner (le doigt reste sur celui qu'on bouge)
+    $$('.range2').forEach((o) => { if (o !== w) { const pc = bset().people[o.dataset.p]; if (pc) { $('.hi', o).value = pc.max; syncRange(o); } } });
+    const lab = w.previousElementSibling; if (lab && !lab.querySelector('.adj')) lab.insertAdjacentHTML('beforeend', ' <em class="adj">ajusté</em>');
+    const sp = $('#bsplit'); if (sp) sp.innerHTML = bsplitHtml();
   });
   document.addEventListener('input', (e) => {
     if (e.target.id !== 'itemSearch') return;
@@ -3369,10 +3401,10 @@
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'sortSel') { ui.sort = e.target.value; ui.limit = 30; paintList(); }
-    if (e.target.id === 'budTotal') { bset().total = Math.max(0, Number(e.target.value) || 0); saveBud(); bud.res = null; paintBudget(); }
+    if (e.target.id === 'budTotal') { bset().total = Math.max(0, Number(e.target.value) || 0); bredistribute(); saveBud(); bud.res = null; paintBudget(); }
     if (e.target.dataset && e.target.dataset.bp) {
       const c = bperson(e.target.dataset.bp);
-      c.on = e.target.checked; saveBud(); bud.res = null; paintBudget();
+      c.on = e.target.checked; c.manual = false; bredistribute(); saveBud(); bud.res = null; paintBudget();
     }
   });
   document.addEventListener('error', (e) => {

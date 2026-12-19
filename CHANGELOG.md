@@ -8,6 +8,11 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.81 — 2026-12-19 — Budget réparti à parts égales
+### Nouveautés
+- Dans Budget, le budget global est réparti à parts égales (par pas de 5 €) entre les personnes cochées, et se recalcule quand on en coche ou décoche une ou quand on change le total.
+- Quand on bouge le curseur d'une personne, sa part est « ajustée » et les autres se partagent le reste. Bouton « Répartir à parts égales » pour tout remettre à plat, et ligne « Réparti : X sur Y ».
+
 ## 0.80 — 2026-12-19 — Listes à plusieurs
 ### Nouveautés
 - Une liste peut être remplie à deux (ou plus) : le créateur invite quelqu'un de ses groupes avec le bouton « Partager ».

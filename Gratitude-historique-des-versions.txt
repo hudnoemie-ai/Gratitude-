@@ -45,6 +45,9 @@ Nouveautés : listes Concerts & événements (lien, ville, fosse ou gradin), ré
 0.80 - 19 déc. 2026
 Nouveautés : listes à plusieurs (inviter quelqu'un à remplir une liste avec soi), « ajouté par », notification d'invitation et de nouvelle idée.
 
+0.81 - 19 déc. 2026
+Nouveautés : budget global réparti à parts égales entre les personnes cochées, puis ajustable personne par personne.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

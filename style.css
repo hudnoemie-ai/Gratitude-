@@ -1091,3 +1091,8 @@ html, body { touch-action: manipulation; }
 .shrow .grow { flex: 1; min-width: 0; }
 .shrow small { display: block; opacity: .7; }
 .item.note .body .meta.by { display: block; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: .72rem; opacity: .8; }
+
+/* Budget : répartition (0.81) */
+.bsplit { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bsplit b.over { color: var(--danger, #b3261e); }
+.adj { font-style: normal; font-size: .68rem; font-weight: 800; background: var(--lavender); color: var(--ink); padding: 1px 6px; margin-left: 6px; text-transform: uppercase; letter-spacing: .04em; }
