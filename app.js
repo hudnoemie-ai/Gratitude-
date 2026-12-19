@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.94';
+  const APP_VERSION = '0.95';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -323,6 +323,7 @@
   const NEWS = [
     { id: '2026-12-19e', big: false, date: '19 décembre 2026', title: 'Réserver en secret sur une liste à plusieurs', items: [
       { t: 'Je le prends en secret', p: 'Sur une liste à plusieurs, tu peux réserver un cadeau pour vous deux sans que l’autre personne le voie : elle ne reçoit aucune notification et ne voit pas ta réservation. Tu peux annuler quand tu veux.' },
+      { t: 'Pas de doublon', p: 'Si l’autre personne a déjà réservé un cadeau, tu ne peux pas le réserver aussi : tu vois « Quelqu’un s’en occupe déjà ». Rien d’autre n’est révélé.' },
       { t: 'Ajouté par', p: 'Chaque cadeau d’une liste à plusieurs indique maintenant qui l’a ajouté, toi compris.' }
     ] },
     { id: '2026-12-19c', big: false, date: '19 décembre 2026', title: 'Dossiers sur leur propre page', items: [
@@ -3185,8 +3186,8 @@
     'reserve-go': async (el) => {
       closeModal();
       if (el && el.tagName === 'BUTTON' && el.isConnected) busy(el);
-      try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast('C’est réservé pour toi 🎁'); }
-      catch (e) { fail(e); }
+      try { await q(sb.from('reservations').insert({ item_id: el.dataset.id, user_id: me.id })); toast(cur?.secretRes ? 'C’est réservé, en secret 🎁' : 'C’est réservé pour toi 🎁'); }
+      catch (e) { if (/duplicate|23505|reservations_pkey/.test(e?.message || '')) toast('Quelqu’un s’en occupe déjà'); else fail(e); }
       refresh();
     },
     gave: (el) => {

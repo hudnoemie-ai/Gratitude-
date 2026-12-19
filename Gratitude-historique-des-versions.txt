@@ -54,6 +54,9 @@ Nouveautés : dossiers qui s'ouvrent, vue « Dossiers » avec les cadeaux hors d
 0.94 - 19 déc. 2026
 Nouveautés : réservation secrète sur une liste à plusieurs (invisible et sans notification pour l'autre), « Ajouté par » sur tous les cadeaux.
 
+0.95 - 19 déc. 2026
+Nouveautés : sur une liste à plusieurs, un cadeau déjà réservé par l'autre ne peut pas être réservé deux fois.
+
 ------------------------------------------------------------
 Améliorations prévues
 - Fusionner la 0.9 et tester sur téléphone : appareil photo, Maison, budget, thèmes.

@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.95 — 2026-12-19 — Pas de doublon sur les réservations secrètes
+### Correctifs
+- Sur une liste à plusieurs, on ne peut pas réserver un cadeau déjà réservé par l'autre : « Quelqu'un s'en occupe déjà »
+
 ## 0.93 — 2026-12-19 — Bouton Dossiers plus discret
 ### Correctifs
 - Le nombre de dossiers n'est plus dans une pastille colorée, qui faisait penser à une notification : c'est un simple chiffre gris.
