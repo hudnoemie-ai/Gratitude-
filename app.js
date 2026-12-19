@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.111';
+  const APP_VERSION = '0.112';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,10 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-19q', big: false, date: '19 décembre 2026', title: '8 nouvelles médailles', items: [
+      'Dossiers, cadeaux offerts, merci, listes à plusieurs, surnoms de groupe et listes secrètes ont maintenant leurs médailles.',
+      'Certaines peuvent se débloquer tout de suite si tu as déjà fait ces gestes.'
+    ] },
     { id: '2026-12-19p', big: false, date: '19 décembre 2026', title: 'Plus de liste « Concerts & événements »', items: [
       'À la création d’une liste, il n’y a plus que des listes de cadeaux : le type « Concerts & événements » est retiré.',
     ] },
@@ -2678,7 +2682,7 @@
     ['organisation-07-pensee-pour-un-proche', 'organisation', 'Pensée pour un proche', 'proche', 1, 'Une liste', 'Fais une liste pour quelqu’un qui n’a pas de compte.'],
     ['collection-07-montagne-d-idees', 'collection', 'Montagne d’idées', 'items', 300, '300 cadeaux', 'Ajoute 300 cadeaux à tes listes.'],
     ['collection-08-mille-et-une-envies', 'collection', 'Mille et une envies', 'items', 1000, '1 000 cadeaux', 'Ajoute 1 000 cadeaux à tes listes.'],
-    ['collection-09-coups-de-coeur', 'collection', 'Coups de cœur', 'favs', 10, '10 favoris', 'Mets 10 cadeaux en favori dans tes listes.'],
+    ['collection-09-coups-de-coeur', 'collection', 'Coups de cœur', 'favs', 10, '10 cœurs', 'Mets 10 cœurs sur des cadeaux de tes listes.'],
     ['collection-10-range-en-listes', 'collection', 'Rangé en listes', 'lists', 5, '5 listes', 'Crée 5 listes.'],
     ['offrir-05-hotte-legendaire', 'offrir', 'Hotte légendaire', 'res', 100, '100 réservés', 'Réserve 100 cadeaux pour tes proches.'],
     ['offrir-06-porte-bonheur', 'offrir', 'Porte-bonheur', 'eur', 500, '500 €', 'Réserve pour 500 € de cadeaux au total.', ' €'],
@@ -2687,9 +2691,17 @@
     ['organisation-09-grande-tribu', 'organisation', 'Grande tribu', 'grande', 1, '8 personnes', 'Fais partie d’un groupe d’au moins 8 personnes.'],
     ['organisation-10-grande-discussion', 'organisation', 'Grande discussion', 'msgs', 10, '10 messages', 'Écris 10 messages dans les discussions de cadeaux.'],
     ['organisation-11-fete-organisee', 'organisation', 'Fête organisée', 'events', 1, 'Un événement', 'Crée un événement dans un groupe.'],
-    ['organisation-12-memoire-d-elephant', 'organisation', 'Mémoire d’éléphant', 'history', 5, '5 cadeaux', 'Note 5 cadeaux dans l’historique des cadeaux offerts.'],
+    ['organisation-12-memoire-d-elephant', 'organisation', 'Mémoire d’éléphant', 'history', 5, '5 offerts', 'Marque 5 cadeaux comme offerts dans ton historique.'],
     ['organisation-13-visage-connu', 'organisation', 'Visage connu', 'avatar', 1, 'Ta photo', 'Ajoute une photo de profil.'],
-    ['organisation-14-toujours-prevenu', 'organisation', 'Toujours prévenu', 'push', 1, 'Notifications', 'Active les notifications du téléphone dans Réglages.']
+    ['organisation-14-toujours-prevenu', 'organisation', 'Toujours prévenu', 'push', 1, 'Notifications', 'Active les notifications du téléphone dans Réglages.'],
+    ['collection-11-premier-dossier', 'collection', 'Premier dossier', 'folders', 1, 'Un dossier', 'Crée un dossier dans une de tes listes.'],
+    ['collection-12-bien-range', 'collection', 'Bien rangé', 'folders', 5, '5 dossiers', 'Crée 5 dossiers pour ranger tes listes.'],
+    ['offrir-08-cadeau-remis', 'offrir', 'Cadeau remis', 'given', 1, '1 offert', 'Marque ton premier cadeau comme offert.'],
+    ['offrir-09-tournee-de-cadeaux', 'offrir', 'Tournée de cadeaux', 'given', 10, '10 offerts', 'Marque 10 cadeaux comme offerts.'],
+    ['offrir-10-merci', 'offrir', 'Merci !', 'thanks', 1, 'Un merci', 'Dis merci pour un cadeau que tu as reçu.'],
+    ['organisation-15-a-plusieurs-mains', 'organisation', 'À plusieurs mains', 'coedit', 1, 'Une liste', 'Modifie une liste avec quelqu’un d’autre.'],
+    ['organisation-16-mon-petit-nom', 'organisation', 'Mon petit nom', 'aliases', 1, 'Un surnom', 'Donne un surnom à un groupe, rien que pour toi.'],
+    ['organisation-17-secret-bien-garde', 'organisation', 'Secret bien gardé', 'secrets', 1, 'Une liste secrète', 'Crée une liste secrète protégée par un code.']
   ].map(([id, g, n, stat, min, lab, d, u]) => ({ id, g, n, stat, min, lab, d, u: u || '' }));
   const medDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const medImg = (m, w = 92) => `<img src="medailles/${m.id}.webp" alt="" width="${w}" height="${w}" loading="lazy" decoding="async">`;
