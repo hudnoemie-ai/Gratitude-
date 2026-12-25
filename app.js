@@ -167,7 +167,7 @@
   }
 
   /* ------------------------------------------------------------ réglages */
-  const APP_VERSION = '0.113';
+  const APP_VERSION = '0.114';
   const getTheme = () => localStorage.getItem('theme') || 'auto';
   /* ---- thèmes de saison : couleurs + décors (désactivables dans Réglages) ---- */
   const { SEASONS, FETES, seasonNow } = window.GTheme;
@@ -321,6 +321,9 @@
   /* ------------------------------------------------------------ nouveautés */
   // Règle : un changement important = une entrée ici (big: true déclenche la fenêtre « Quoi de neuf ? » pour tout le monde).
   const NEWS = [
+    { id: '2026-12-25a', big: false, date: '25 décembre 2026', title: 'Mot de passe oublié : le lien marche', items: [
+      'Le lien reçu par e-mail pour changer de mot de passe (ou confirmer une adresse) ouvre maintenant bien la page « Nouveau mot de passe ». Il était effacé à l’ouverture de l’appli.',
+    ] },
     { id: '2026-12-19r', big: false, date: '19 décembre 2026', title: 'Suivi des cadeaux : code et mode flou', items: [
       { t: 'Un code à 4 chiffres', p: 'Sur la page « Suivi des cadeaux », touche « Mettre un code » : la page demandera ce code à chaque ouverture, sur tous tes appareils. Le suivi se reverrouille quand tu le quittes.' },
       { t: 'Mode flou', p: 'Le bouton « Flouter » cache les images, les titres et les prénoms. Il reste actif même si tu fermes l’appli. Touche un cadeau flouté pour le montrer.' },
@@ -4017,7 +4020,7 @@
       if (fromPush) history.replaceState(null, '', location.pathname + location.hash);
       if (!sessionStorage.getItem('gStarted')) {
         sessionStorage.setItem('gStarted', '1');
-        if (!fromPush && !/^#\/join\//.test(location.hash) && !localStorage.getItem('pendingShare')) history.replaceState(null, '', location.pathname + '#/');
+        if (!fromPush && !/^#\/join\//.test(location.hash) && !/[#&](type=(recovery|signup|invite|magiclink|email_change)|access_token=|error_code=|error=)/.test(location.hash) && !localStorage.getItem('pendingShare')) history.replaceState(null, '', location.pathname + '#/');
       }
     }
     if ('serviceWorker' in navigator) {

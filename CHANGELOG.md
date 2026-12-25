@@ -8,6 +8,10 @@
 - Traiter les avertissements de sécurité de Supabase
 - Piste : choisir par groupe si la section Maison est visible
 
+## 0.114 — 2026-12-25 — Mot de passe oublié : le lien marche
+### Correctifs
+- Le lien de réinitialisation du mot de passe (et de confirmation d'adresse) n'était plus lu : l'appli le remplaçait par l'accueil à l'ouverture, donc la page « Nouveau mot de passe » ne s'affichait jamais. C'est corrigé.
+
 ## 0.113 — 2026-12-19 — Suivi des cadeaux : code et mode flou
 ### Nouveautés
 - Code à 4 chiffres sur la page Suivi des cadeaux, valable sur tous les appareils ; la page se reverrouille quand on la quitte.
